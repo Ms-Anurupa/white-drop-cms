@@ -174,11 +174,11 @@ const CreateExpense = () => {
         </p>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Category" required>
+          <Field label="Expense Head" required>
             <CategorySelect
               value={form.categoryId}
               onChange={setField("categoryId")}
-              placeholder="Select category"
+              placeholder="Select Expense Head"
             />
             {errors.categoryId && (
               <p className="mt-1 text-xs text-red-500 dark:text-red-400">{errors.categoryId}</p>
