@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
@@ -30,9 +38,12 @@ import {
   ChevronRight,
   Layers,
   Package,
+  PanelRightClose,
+  PanelRightOpen,
   PieChart as PieChartIcon,
   RefreshCw,
   RotateCcw,
+  Search,
   ShoppingBag,
   TrendingUp,
   Users,
@@ -67,7 +78,6 @@ const CATEGORY_COLORS = [
   "#CA8A04",
   "#475569",
 ];
-
 const CATEGORY_COLORS_DARK = [
   "#60A5FA",
   "#2DD4BF",
@@ -86,13 +96,11 @@ const CATEGORY_COLORS_DARK = [
   "#FACC15",
   "#94A3B8",
 ];
-
 const getCategoryColor = (i, isDark = false) =>
   (isDark ? CATEGORY_COLORS_DARK : CATEGORY_COLORS)[i % CATEGORY_COLORS.length];
 
 const YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 5 }, (_, i) => YEAR - i);
-
 const MONTHS = [
   "January",
   "February",
@@ -117,7 +125,7 @@ const TABS = [
   {
     id: "product",
     label: "Product",
-    title: "Product Sales",
+    title: "Product sales",
     blurb: "Units sold across product categories.",
     metric: "Units sold",
     prefix: "",
@@ -126,13 +134,14 @@ const TABS = [
     managePath: "/dashboard/product",
     icon: Package,
     isDynamic: true,
+    fetcher: "getProductAnalytics",
     categoryLabel: "Product",
     inverse: false,
   },
   {
     id: "expenses",
     label: "Expenses",
-    title: "Expense Analytics",
+    title: "Expense analytics",
     blurb: "Where the money goes, by expense type.",
     metric: "Spend",
     prefix: "₹",
@@ -141,14 +150,16 @@ const TABS = [
     managePath: "/dashboard/expense",
     icon: Wallet,
     isDynamic: true,
+    fetcher: "getExpenseAnalytics",
     categoryLabel: "Expense",
     inverse: true, // rising spend is "bad"
   },
   {
     id: "orders",
     label: "Orders",
-    title: "Order Analytics",
-    blurb: "Order revenue across Mini, Subscription, Corporate, Adhoc, and Special orders.",
+    title: "Order analytics",
+    blurb:
+      "Order revenue across Mini, Subscription, Corporate, Adhoc, and Special orders.",
     metric: "Order value",
     prefix: "₹",
     hue: "#EA580C",
@@ -156,6 +167,7 @@ const TABS = [
     managePath: "/dashboard/orders",
     icon: ShoppingBag,
     isDynamic: true,
+    fetcher: "getOrderAnalytics",
     categoryLabel: "Order type",
     inverse: false,
     categories: [
@@ -169,7 +181,7 @@ const TABS = [
   {
     id: "customers",
     label: "Customers",
-    title: "Customer Analytics",
+    title: "Customer analytics",
     blurb: "New customer acquisitions, by source.",
     metric: "New customers",
     prefix: "",
@@ -185,18 +197,34 @@ const TABS = [
   },
 ];
 
+// Only the active tab's store is subscribed to (the old code subscribed to all three).
+const STORES = {
+  product: productSaleStore,
+  expenses: expenseAnalyticsStore,
+  orders: orderAnalyticsStore,
+};
+
 const sum = (arr = []) => arr.reduce((t, v) => t + (Number(v) || 0), 0);
 
-const fmt = (v, pre = "") => {
-  const value = Number(v) || 0;
-  return pre + Math.round(value).toLocaleString("en-IN");
-};
+const fmt = (v, pre = "") =>
+  pre + Math.round(Number(v) || 0).toLocaleString("en-IN");
+
+const compactFmt = new Intl.NumberFormat("en-IN", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const fmtAxis = (v, pre = "") => pre + compactFmt.format(Number(v) || 0);
 
 const pct = (part, whole, digits = 0) =>
   whole ? ((part / whole) * 100).toFixed(digits) : "0";
 
 const truncateLabel = (str = "", max = 12) =>
   str.length > max ? `${str.slice(0, max - 1)}…` : str;
+
+const tint = (hex, isDark, light, dark) => `${hex}${isDark ? dark : light}`;
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:focus-visible:outline-slate-300";
 
 /* Deterministic mock data for tabs that have no API yet. */
 const getStaticSeries = (tab, filters) => {
@@ -255,34 +283,61 @@ const getStaticSeries = (tab, filters) => {
   return { labels, per, rows };
 };
 
+/* ---------- Small hooks ---------- */
+
+const usePersistedBool = (key, initial) => {
+  const [value, setValue] = useState(() => {
+    try {
+      const s = localStorage.getItem(key);
+      return s == null ? initial : s === "1";
+    } catch {
+      return initial;
+    }
+  });
+  const set = useCallback(
+    (next) => {
+      setValue(next);
+      try {
+        localStorage.setItem(key, next ? "1" : "0");
+      } catch {
+        /* storage unavailable */
+      }
+    },
+    [key],
+  );
+  return [value, set];
+};
+
+/** Measures the sticky header so the sidebar can stick right under it. */
+const useElementHeight = () => {
+  const ref = useRef(null);
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setHeight(Math.round(el.getBoundingClientRect().height));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, height];
+};
+
 /* ============================================================
-   2. DATA HOOK  (all derived numbers live here, not in JSX)
+   2. DATA HOOK
    ============================================================ */
 
 const useAnalyticsData = (activeTab) => {
-  // Hooks must be called unconditionally.
-  const productStore = productSaleStore();
-  const expenseStore = expenseAnalyticsStore();
-  const orderStore = orderAnalyticsStore();
-  const isDark = useThemeStore((s) => s.resolvedTheme) === "dark";
-
   const tab = useMemo(
     () => TABS.find((t) => t.id === activeTab) || TABS[0],
     [activeTab],
   );
+  const useStore = STORES[activeTab] || productSaleStore;
+  const store = useStore();
+  const isDark = useThemeStore((s) => s.resolvedTheme) === "dark";
   const tabHue = isDark ? tab.darkHue || tab.hue : tab.hue;
-  const storeMap = {
-    product: productStore,
-    expenses: expenseStore,
-    orders: orderStore,
-  };
-  const fetchMap = {
-    product: productStore.getProductAnalytics,
-    expenses: expenseStore.getExpenseAnalytics,
-    orders: orderStore.getOrderAnalytics,
-  };
-  const store = storeMap[activeTab] || productStore;
-  const fetchData = fetchMap[activeTab] || productStore.getProductAnalytics;
+  const fetchData = store[tab.fetcher || "getProductAnalytics"];
 
   const {
     filters,
@@ -296,7 +351,7 @@ const useAnalyticsData = (activeTab) => {
   } = store;
 
   useEffect(() => {
-    if (tab.isDynamic) fetchData().catch(() => {});
+    if (tab.isDynamic) fetchData?.().catch(() => {});
   }, [tab.id, tab.isDynamic, fetchData]);
 
   const source = useMemo(() => {
@@ -313,7 +368,7 @@ const useAnalyticsData = (activeTab) => {
 
   const { labels, per, loading } = source;
 
-  // Color is assigned ONCE from API order, so every widget agrees on it.
+  // Colour is assigned once from API order so every widget agrees on it.
   const rows = useMemo(
     () =>
       source.rows.map((r, i) => ({
@@ -334,7 +389,8 @@ const useAnalyticsData = (activeTab) => {
             ...r,
             total,
             prevTotal,
-            g: prevTotal ? (total / prevTotal - 1) * 100 : 0,
+            // null = no previous data, so we show "–" instead of a fake 0%
+            g: prevTotal ? (total / prevTotal - 1) * 100 : null,
           };
         })
         .sort((a, b) => b.total - a.total),
@@ -378,7 +434,7 @@ const useAnalyticsData = (activeTab) => {
     const prev = pick("prev");
     const total = sum(cur);
     const previousTotal = sum(prev);
-    const peak = cur.length ? cur.indexOf(Math.max(...cur)) : 0;
+    const max = cur.length ? Math.max(...cur) : 0;
     const grand = sum(rows.map((r) => sum(r.cur)));
 
     return {
@@ -387,8 +443,8 @@ const useAnalyticsData = (activeTab) => {
       total,
       previousTotal,
       grand,
-      peak,
-      growth: previousTotal ? (total / previousTotal - 1) * 100 : 0,
+      peak: max > 0 ? cur.indexOf(max) : -1,
+      growth: previousTotal ? (total / previousTotal - 1) * 100 : null,
       selectedColor:
         rows.find((r) => r.name === selectedCategory)?.color ?? tabHue,
       trend: labels.map((l, i) => ({
@@ -405,10 +461,8 @@ const useAnalyticsData = (activeTab) => {
         .map((r) => ({
           name: r.name,
           value: r.total,
-          prevValue: r.prevTotal,
           color: r.color,
           share: Number(pct(r.total, grand, 1)),
-          growth: r.g,
         })),
     };
   }, [rows, table, labels, selectedCategory, tabHue]);
@@ -446,10 +500,13 @@ const getAxisProps = (tickColor) => ({
   tickLine: false,
 });
 
+const tooltipShell =
+  "rounded-xl border border-slate-700/70 bg-[#0F172A]/95 px-3 py-2 text-[11px] text-white shadow-xl backdrop-blur-sm";
+
 const ChartTooltip = ({ active, payload, label, pre = "" }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-slate-700/70 bg-[#0F172A]/95 px-3 py-2 text-[11px] text-white shadow-xl backdrop-blur-sm">
+    <div className={tooltipShell}>
       {label && (
         <p className="mb-1.5 border-b border-white/10 pb-1 font-semibold text-slate-300">
           {label}
@@ -469,8 +526,7 @@ const ChartTooltip = ({ active, payload, label, pre = "" }) => {
               <span className="max-w-[140px] truncate">{p.name}</span>
             </span>
             <span className="font-bold tabular-nums text-white">
-              {pre}
-              {Math.round(Number(p.value) || 0).toLocaleString("en-IN")}
+              {fmt(p.value, pre)}
             </span>
           </div>
         ))}
@@ -484,18 +540,17 @@ const PieTooltip = ({ active, payload, pre = "" }) => {
   const item = payload[0]?.payload;
   if (!item) return null;
   return (
-    <div className="rounded-xl border border-slate-700/70 bg-[#0F172A]/95 px-3 py-2 text-[11px] text-white shadow-xl backdrop-blur-sm">
+    <div className={tooltipShell}>
       <div className="flex items-center gap-2 font-semibold">
         <i
           className="h-2.5 w-2.5 shrink-0 rounded-sm"
           style={{ background: item.color }}
         />
-        <span>{item.name}</span>
+        {item.name}
       </div>
       <div className="mt-1.5 flex items-baseline justify-between gap-4 tabular-nums">
-        <span className="text-[13px] font-extrabold text-white">
-          {pre}
-          {Math.round(Number(item.value) || 0).toLocaleString("en-IN")}
+        <span className="text-[13px] font-extrabold">
+          {fmt(item.value, pre)}
         </span>
         <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-200">
           {item.share}% share
@@ -505,8 +560,18 @@ const PieTooltip = ({ active, payload, pre = "" }) => {
   );
 };
 
-/** `inverse` flips the colors for metrics where "up" is bad (e.g. expenses). */
+/** `inverse` flips colours for metrics where "up" is bad (e.g. expenses). */
 const Delta = ({ v, inverse = false }) => {
+  if (v == null || !Number.isFinite(v)) {
+    return (
+      <span
+        title="No previous period to compare"
+        className="inline-flex shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+      >
+        –
+      </span>
+    );
+  }
   const up = v >= 0;
   const good = inverse ? !up : up;
   return (
@@ -523,31 +588,6 @@ const Delta = ({ v, inverse = false }) => {
   );
 };
 
-const Spark = ({ values = [], color }) => {
-  if (values.length < 2) return null;
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const points = values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * 52 + 2;
-      const y = 16 - ((v - min) / (max - min || 1)) * 14;
-      return `${x},${y}`;
-    })
-    .join(" ");
-  return (
-    <svg width="56" height="18" aria-hidden className="shrink-0">
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-};
-
 const Panel = ({
   title,
   sub,
@@ -558,9 +598,9 @@ const Panel = ({
   children,
 }) => (
   <section
-    className={`flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)] transition-all hover:shadow-[0_8px_24px_-8px_rgba(16,24,40,0.08)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.5)] sm:p-5 ${className}`}
+    className={`flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${className}`}
   >
-    <header className="mb-3.5 flex shrink-0 flex-wrap items-start justify-between gap-2.5">
+    <header className="mb-2.5 flex shrink-0 flex-wrap items-start justify-between gap-2">
       <div className="flex min-w-0 items-start gap-2.5">
         {Icon && (
           <span
@@ -574,11 +614,11 @@ const Panel = ({
           </span>
         )}
         <div className="min-w-0">
-          <h3 className="text-[14px] font-bold tracking-tight text-[#101828] dark:text-slate-100">
+          <h3 className="truncate text-[13.5px] font-bold tracking-tight text-[#101828] dark:text-slate-100">
             {title}
           </h3>
           {sub && (
-            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
               {sub}
             </p>
           )}
@@ -590,9 +630,12 @@ const Panel = ({
   </section>
 );
 
+const controlBase =
+  "flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#E6E8EC] bg-[#F8FAFC] px-2.5 text-[12px] transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-600";
+
 const Select = ({ label, value, onChange, disabled, children }) => (
   <label
-    className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[#E6E8EC] bg-[#F8FAFC] px-2.5 py-1.5 text-[12px] transition-colors focus-within:border-slate-900 focus-within:bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 dark:focus-within:border-slate-500 dark:focus-within:bg-slate-800 dark:hover:border-slate-600 ${
+    className={`${controlBase} cursor-pointer focus-within:border-slate-900 dark:focus-within:border-slate-400 ${
       disabled ? "pointer-events-none opacity-45" : ""
     }`}
   >
@@ -616,20 +659,25 @@ const Skeleton = ({ className = "" }) => (
   />
 );
 
-const EmptyChart = ({ message = "No data available for this period." }) => (
-  <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 text-center dark:border-slate-800 dark:bg-slate-800/40">
+const EmptyChart = ({ message = "No data for this period." }) => (
+  <div className="flex h-full min-h-[160px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 text-center dark:border-slate-800 dark:bg-slate-800/40">
     <p className="text-[12px] font-semibold text-slate-500 dark:text-slate-300">
       {message}
     </p>
     <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
-      Try selecting a wider year or month range.
+      Try a wider year or month range.
     </p>
   </div>
 );
 
+const scrollClasses =
+  "[scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.4)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700/80 [&::-webkit-scrollbar-track]:bg-transparent";
+
 /* ============================================================
-   4. CATEGORY DROPDOWN
+   4. CATEGORY DROPDOWN (filter bar)
    ============================================================ */
+
+const MENU_WIDTH = 288;
 
 const CategoryDropdown = ({
   label,
@@ -646,24 +694,24 @@ const CategoryDropdown = ({
   const btnRef = useRef(null);
   const menuRef = useRef(null);
 
-  const MENU_WIDTH = 288; // w-72
-
-  const updatePosition = () => {
+  const updatePosition = useCallback(() => {
     const el = btnRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     const maxLeft =
       window.innerWidth - Math.min(MENU_WIDTH, window.innerWidth - 32) - 16;
+    // Flip above the button when there isn't room below.
+    const menuH = menuRef.current?.offsetHeight ?? 280;
+    const flip = r.bottom + 6 + menuH > window.innerHeight && r.top > menuH;
     setPos({
-      top: r.bottom + 6,
+      top: flip ? r.top - menuH - 6 : r.bottom + 6,
       left: Math.max(16, Math.min(r.left, maxLeft)),
     });
-  };
+  }, []);
 
-  // Position before paint so the menu never flashes in the wrong place.
   useLayoutEffect(() => {
     if (open) updatePosition();
-  }, [open]);
+  }, [open, updatePosition]);
 
   useEffect(() => {
     if (!open) return;
@@ -672,9 +720,12 @@ const CategoryDropdown = ({
       if (menuRef.current?.contains(e.target)) return;
       setOpen(false);
     };
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
-
-    // capture = true so scrolling the filter bar (or any parent) re-anchors the menu
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
     window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
     document.addEventListener("mousedown", onDown);
@@ -685,7 +736,7 @@ const CategoryDropdown = ({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   const active = items.find((i) => i.name === value);
   const activeColor = active?.color ?? hue;
@@ -693,7 +744,11 @@ const CategoryDropdown = ({
   const choose = (name) => {
     onChange(name);
     setOpen(false);
+    btnRef.current?.focus();
   };
+
+  const rowBase =
+    "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12px] transition-colors";
 
   return (
     <div className="relative shrink-0">
@@ -701,38 +756,38 @@ const CategoryDropdown = ({
         ref={btnRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
+        aria-haspopup="true"
         aria-expanded={open}
-        className="flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-[12px] font-bold text-[#101828] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:text-slate-100 dark:focus-visible:outline-slate-300"
+        className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-[12px] font-bold text-[#101828] transition-colors dark:text-slate-100 ${focusRing}`}
         style={{
           background: value
-            ? `${activeColor}${isDark ? "22" : "12"}`
+            ? tint(activeColor, isDark, "12", "22")
             : isDark
               ? "#1E293B"
               : "#F8FAFC",
           borderColor: value
-            ? `${activeColor}${isDark ? "80" : "70"}`
+            ? tint(activeColor, isDark, "70", "80")
             : isDark
               ? "#334155"
               : "#E6E8EC",
         }}
       >
-        <Layers size={14} style={{ color: activeColor }} />
+        <Layers size={13} style={{ color: activeColor }} />
         <span className="font-medium text-slate-500 dark:text-slate-400">
-          {label}:
+          {label}
         </span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex max-w-[120px] items-center gap-1.5 truncate">
           {value && (
             <i
-              className="h-2 w-2 rounded-full"
+              className="h-2 w-2 shrink-0 rounded-full"
               style={{ background: activeColor }}
             />
           )}
-          {value ?? "All"}
+          <span className="truncate">{value ?? "All"}</span>
         </span>
         <ChevronDown
-          size={14}
-          className={`ml-0.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+          size={13}
+          className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -743,13 +798,11 @@ const CategoryDropdown = ({
             style={{ position: "fixed", top: pos.top, left: pos.left }}
             className="z-[100] w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[#E6E8EC] bg-white p-1.5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
           >
-            {/* "All" row stays pinned, outside the scroll area */}
             <button
               type="button"
-              role="option"
-              aria-selected={value === null}
+              aria-pressed={value === null}
               onClick={() => choose(null)}
-              className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-[12px] font-bold ${
+              className={`${rowBase} font-bold ${
                 value === null
                   ? "bg-slate-100 text-[#101828] dark:bg-slate-800 dark:text-slate-100"
                   : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/70"
@@ -767,29 +820,26 @@ const CategoryDropdown = ({
               aria-hidden
             />
 
-            {/* Scrolls after 5 items */}
             <ul
-              role="listbox"
               aria-label={`Filter by ${label}`}
-              className="max-h-[188px] overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.4)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700/80 [&::-webkit-scrollbar-track]:bg-transparent"
+              className={`max-h-[188px] overflow-y-auto overscroll-contain pr-0.5 ${scrollClasses}`}
             >
               {items.map((item) => {
                 const selected = value === item.name;
                 return (
-                  <li key={item.name} role="option" aria-selected={selected}>
+                  <li key={item.name}>
                     <button
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => choose(item.name)}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors ${
+                      className={`${rowBase} ${
                         selected
                           ? "font-bold text-[#101828] dark:text-slate-100"
                           : "font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/70"
                       }`}
                       style={
                         selected
-                          ? {
-                              background: `${item.color}${isDark ? "22" : "12"}`,
-                            }
+                          ? { background: tint(item.color, isDark, "12", "22") }
                           : undefined
                       }
                     >
@@ -804,7 +854,7 @@ const CategoryDropdown = ({
                         <span className="font-bold text-[#101828] dark:text-slate-100">
                           {fmt(item.total, prefix)}
                         </span>
-                        <span className="w-8 text-right text-slate-400 dark:text-slate-500">
+                        <span className="w-9 text-right text-slate-400 dark:text-slate-500">
                           {pct(item.total, grand)}%
                         </span>
                         <span className="w-3.5">
@@ -824,19 +874,10 @@ const CategoryDropdown = ({
     </div>
   );
 };
-/* ============================================================
-   5. SECTIONS
-   ============================================================ */
 
-const ManageButton = ({ className, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`shrink-0 cursor-pointer items-center gap-0.5 rounded-xl border border-[#E6E8EC] bg-white px-3 py-1.5 text-[12px] font-bold text-[#101828] transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-700/80 ${className}`}
-  >
-    Manage <ChevronRight size={13} />
-  </button>
-);
+/* ============================================================
+   5. FILTER BAR + KPIs
+   ============================================================ */
 
 const FilterBar = ({ d }) => {
   const navigate = useNavigate();
@@ -853,13 +894,6 @@ const FilterBar = ({ d }) => {
     resetFilters,
     loading,
   } = d;
-
-  const accent = d.selectedColor || tabHue || "#2563EB";
-  const thumbColor = isDark ? `${accent}88` : `${accent}66`;
-  const thumbHoverColor = accent;
-  const trackColor = isDark
-    ? "rgba(30, 41, 59, 0.55)"
-    : "rgba(241, 245, 249, 0.9)";
 
   const previousPeriod =
     filters.year == null ? "prev yr" : `${filters.year - 1}`;
@@ -879,219 +913,161 @@ const FilterBar = ({ d }) => {
     filters.month !== null ||
     filters.week !== null;
 
+  const optionCls = "dark:bg-slate-900 dark:text-slate-100";
+
   return (
-    <div className="relative w-full min-w-0 overflow-visible">
-      <div
-        style={{
-          "--sb-thumb": thumbColor,
-          "--sb-thumb-hover": thumbHoverColor,
-          "--sb-track": trackColor,
-          scrollbarWidth: "thin",
-          scrollbarColor: `${thumbColor} ${trackColor}`,
-        }}
-        className="
-        flex w-full min-w-0 flex-nowrap items-center justify-between gap-2
-        overflow-x-auto overflow-y-hidden
-        pb-1 rounded-xl border border-slate-200/80
-        bg-white px-3 pt-1.5
-        shadow-[0_1px_2px_rgba(16,24,40,0.03)]
-        scroll-smooth
-        [&::-webkit-scrollbar]:h-1.5
-        [&::-webkit-scrollbar-track]:rounded-full
-        [&::-webkit-scrollbar-track]:bg-[var(--sb-track)]
-        [&::-webkit-scrollbar-thumb]:rounded-full
-        [&::-webkit-scrollbar-thumb]:bg-[var(--sb-thumb)]
-        hover:[&::-webkit-scrollbar-thumb]:bg-[var(--sb-thumb-hover)]
-        dark:border-slate-800 dark:bg-slate-900
-        dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)]
-      "
-      >
-        {/* Left: Title & active status pills in a single flex row */}
-        <div className="flex shrink-0 items-center gap-1.5">
-          <h1
-            title={tab.blurb}
-            className="whitespace-nowrap text-[14px] font-extrabold tracking-tight text-[#101828] dark:text-slate-100"
-          >
-            {tab.title}
-          </h1>
-
-          <span className="whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            {when}
-          </span>
-
-          {selectedCategory && (
-            <button
-              type="button"
-              onClick={() => setSelectedCategory(null)}
-              title="Clear category filter"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-opacity hover:opacity-85"
-              style={{
-                backgroundColor: `${d.selectedColor}${isDark ? "24" : "15"}`,
-                color: d.selectedColor,
-              }}
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: d.selectedColor }}
-              />
-              {selectedCategory}
-              <X size={10} />
-            </button>
-          )}
-
-          {loading && (
-            <span
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-              style={{
-                background: `${tabHue}${isDark ? "24" : "15"}`,
-                color: tabHue,
-              }}
-            >
-              <RefreshCw size={10} className="animate-spin" /> Syncing
-            </span>
-          )}
-        </div>
-
-        {/* Right: All controls in one strict non-wrapping flex row */}
-        <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
-          <CategoryDropdown
-            label={tab.categoryLabel}
-            items={d.table}
-            grand={d.grand}
-            prefix={tab.prefix}
-            hue={tabHue}
-            isDark={isDark}
-            value={selectedCategory}
-            onChange={setSelectedCategory}
-          />
-
-          <span className="h-4 w-px shrink-0 bg-[#E6E8EC] dark:bg-slate-800" />
-
-          <Select
-            label="Year"
-            value={filters.year ?? "all"}
-            onChange={(e) => {
-              const year = num(e.target.value);
-              setFilters({
-                year,
-                month: year == null ? null : filters.month,
-                week: null,
-              });
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-slate-800 dark:bg-slate-900">
+      {/* Title + status chips */}
+      <div className="flex min-w-0 items-center gap-2">
+        <h1
+          title={tab.blurb}
+          className="whitespace-nowrap text-[14px] font-extrabold tracking-tight text-[#101828] dark:text-slate-100"
+        >
+          {tab.title}
+        </h1>
+        <span className="whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          {when}
+        </span>
+        {loading && (
+          <span
+            role="status"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold"
+            style={{
+              background: tint(tabHue, isDark, "15", "24"),
+              color: tabHue,
             }}
           >
-            <option
-              value="all"
-              className="dark:bg-slate-900 dark:text-slate-100"
-            >
-              All years
-            </option>
-            {YEARS.map((y) => (
-              <option
-                key={y}
-                value={y}
-                className="dark:bg-slate-900 dark:text-slate-100"
-              >
-                {y}
-              </option>
-            ))}
-          </Select>
+            <RefreshCw size={10} className="animate-spin" /> Syncing
+          </span>
+        )}
+      </div>
 
-          <Select
-            label="Month"
-            value={filters.month ?? "all"}
-            disabled={filters.year == null}
-            onChange={(e) =>
-              setFilters({ ...filters, month: num(e.target.value), week: null })
-            }
+      {/* Controls */}
+      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5">
+        <CategoryDropdown
+          label={tab.categoryLabel}
+          items={d.table}
+          grand={d.grand}
+          prefix={tab.prefix}
+          hue={tabHue}
+          isDark={isDark}
+          value={selectedCategory}
+          onChange={setSelectedCategory}
+        />
+
+        <span
+          className="mx-0.5 hidden h-4 w-px bg-[#E6E8EC] dark:bg-slate-800 sm:block"
+          aria-hidden
+        />
+
+        <Select
+          label="Year"
+          value={filters.year ?? "all"}
+          onChange={(e) => {
+            const year = num(e.target.value);
+            setFilters({
+              year,
+              month: year == null ? null : filters.month,
+              week: null,
+            });
+          }}
+        >
+          <option value="all" className={optionCls}>
+            All years
+          </option>
+          {YEARS.map((y) => (
+            <option key={y} value={y} className={optionCls}>
+              {y}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Month"
+          value={filters.month ?? "all"}
+          disabled={filters.year == null}
+          onChange={(e) =>
+            setFilters({ ...filters, month: num(e.target.value), week: null })
+          }
+        >
+          <option value="all" className={optionCls}>
+            All months
+          </option>
+          {MONTHS.map((m, i) => (
+            <option key={m} value={i} className={optionCls}>
+              {m}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Week"
+          value={filters.week ?? "all"}
+          disabled={filters.month == null}
+          onChange={(e) =>
+            setFilters({ ...filters, week: num(e.target.value) })
+          }
+        >
+          <option value="all" className={optionCls}>
+            All weeks
+          </option>
+          {filters.month != null &&
+            Array.from(
+              { length: weeksIn(filters.year, filters.month) },
+              (_, w) => {
+                const [s, e] = weekRange(filters.year, filters.month, w);
+                return (
+                  <option key={w} value={w} className={optionCls}>
+                    W{w + 1} ({s}–{e})
+                  </option>
+                );
+              },
+            )}
+        </Select>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={compare}
+          onClick={() => setCompare(!compare)}
+          className={`${controlBase} cursor-pointer whitespace-nowrap font-semibold text-slate-700 dark:text-slate-200 ${focusRing}`}
+        >
+          <span
+            className="relative h-3.5 w-6 shrink-0 rounded-full transition-colors"
+            style={{
+              background: compare
+                ? d.selectedColor
+                : isDark
+                  ? "#475569"
+                  : "#CBD5E1",
+            }}
           >
-            <option
-              value="all"
-              className="dark:bg-slate-900 dark:text-slate-100"
-            >
-              All months
-            </option>
-            {MONTHS.map((m, i) => (
-              <option
-                key={m}
-                value={i}
-                className="dark:bg-slate-900 dark:text-slate-100"
-              >
-                {m}
-              </option>
-            ))}
-          </Select>
+            <i
+              className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all ${
+                compare ? "left-3" : "left-0.5"
+              }`}
+            />
+          </span>
+          vs {previousPeriod}
+        </button>
 
-          <Select
-            label="Week"
-            value={filters.week ?? "all"}
-            disabled={filters.month == null}
-            onChange={(e) =>
-              setFilters({ ...filters, week: num(e.target.value) })
-            }
-          >
-            <option
-              value="all"
-              className="dark:bg-slate-900 dark:text-slate-100"
-            >
-              All weeks
-            </option>
-            {filters.month != null &&
-              Array.from(
-                { length: weeksIn(filters.year, filters.month) },
-                (_, w) => {
-                  const [s, e] = weekRange(filters.year, filters.month, w);
-                  return (
-                    <option
-                      key={w}
-                      value={w}
-                      className="dark:bg-slate-900 dark:text-slate-100"
-                    >
-                      W{w + 1} ({s}–{e})
-                    </option>
-                  );
-                },
-              )}
-          </Select>
-
+        {hasActiveFilters && (
           <button
             type="button"
-            role="switch"
-            aria-checked={compare}
-            onClick={() => setCompare(!compare)}
-            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E6E8EC] bg-[#F8FAFC] px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-600"
+            onClick={resetFilters}
+            className={`flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#101828] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${focusRing}`}
           >
-            <span
-              className="relative h-3.5 w-6 rounded-full transition-colors"
-              style={{
-                background: compare
-                  ? d.selectedColor
-                  : isDark
-                    ? "#475569"
-                    : "#CBD5E1",
-              }}
-            >
-              <i
-                className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all ${compare ? "left-3" : "left-0.5"}`}
-              />
-            </span>
-            vs {previousPeriod}
+            <RotateCcw size={12} /> Reset
           </button>
+        )}
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[10.5px] font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#101828] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <RotateCcw size={11} /> Reset
-            </button>
-          )}
-
-          <ManageButton
-            className="flex shrink-0"
-            onClick={() => navigate(tab.managePath)}
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => navigate(tab.managePath)}
+          className={`flex h-8 shrink-0 cursor-pointer items-center gap-0.5 rounded-lg border border-[#E6E8EC] bg-white px-2.5 text-[12px] font-bold text-[#101828] transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-700/80 ${focusRing}`}
+        >
+          Manage <ChevronRight size={13} />
+        </button>
       </div>
     </div>
   );
@@ -1133,14 +1109,14 @@ const KpiCards = ({ d }) => {
     {
       key: `Average per ${per}`,
       value: fmt(labels.length ? total / labels.length : 0, tab.prefix),
-      note: `Across ${labels.length || 0} ${per}${labels.length === 1 ? "" : "s"}`,
+      note: `Across ${labels.length} ${per}${labels.length === 1 ? "" : "s"}`,
       icon: Calendar,
       accent: isDark ? "#94A3B8" : "#475569",
     },
     {
-      key: "Peak performance",
-      value: fmt(cur[peak] ?? 0, tab.prefix),
-      note: labels[peak] ? `Best in ${labels[peak]}` : "–",
+      key: "Peak",
+      value: peak >= 0 ? fmt(cur[peak], tab.prefix) : "–",
+      note: peak >= 0 ? `Best in ${labels[peak]}` : "No activity yet",
       icon: Award,
       accent: isDark ? "#FBBF24" : "#D97706",
     },
@@ -1164,72 +1140,54 @@ const KpiCards = ({ d }) => {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
       {kpis.map((k, i) => {
         const Icon = k.icon;
         return (
           <div
             key={k.key}
-            className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/90 hover:shadow-[0_6px_18px_-6px_rgba(16,24,40,0.08)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)] dark:hover:border-slate-700/90 dark:hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.45)]"
+            aria-busy={loading}
+            className="relative flex min-w-0 flex-col justify-between gap-1.5 overflow-hidden rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-slate-800 dark:bg-slate-900"
             style={
               i === 0
                 ? {
-                    backgroundImage: `radial-gradient(200px 70px at 0% 0%, ${selectedColor}${isDark ? "28" : "18"}, transparent)`,
-                    borderColor: `${selectedColor}${isDark ? "55" : "38"}`,
+                    backgroundImage: `radial-gradient(200px 70px at 0% 0%, ${tint(selectedColor, isDark, "18", "28")}, transparent)`,
+                    borderColor: tint(selectedColor, isDark, "38", "55"),
                   }
                 : undefined
             }
           >
-            {/* Subtle top accent hairline on hover */}
-            <span
-              className="pointer-events-none absolute inset-x-2.5 top-0 h-[1.5px] rounded-full opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-              style={{
-                background: `linear-gradient(90deg, transparent, ${k.accent}, transparent)`,
-              }}
-            />
-
-            <div>
-              <div className="flex items-center justify-between gap-1.5">
-                <p className="truncate text-[9.5px] font-semibold uppercase tracking-[0.04em] text-slate-500/90 dark:text-slate-400">
-                  {k.key}
-                </p>
-                <span
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded ring-1 ring-inset transition-transform duration-200 group-hover:scale-105"
-                  style={{
-                    backgroundColor: `${k.accent}14`,
-                    color: k.accent,
-                    boxShadow: `inset 0 0 0 1px ${k.accent}24`,
-                  }}
-                >
-                  <Icon size={10} strokeWidth={2.25} />
-                </span>
-              </div>
-
-              {loading && !k.value ? (
-                <Skeleton className="mt-1 h-4 w-20" />
-              ) : (
-                <div className="mt-0.5 flex flex-wrap items-baseline gap-1">
-                  <p
-                    className={`truncate font-bold leading-tight tracking-tight text-[#101828] tabular-nums dark:text-slate-100 ${
-                      i === 0
-                        ? "text-[15px] sm:text-[16px]"
-                        : "text-[14px] sm:text-[15px]"
-                    }`}
-                  >
-                    {k.value}
-                  </p>
-                  {k.delta && (
-                    <span className="origin-left scale-85">{k.delta}</span>
-                  )}
-                </div>
-              )}
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {k.key}
+              </p>
+              <span
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md"
+                style={{ backgroundColor: `${k.accent}18`, color: k.accent }}
+              >
+                <Icon size={11} strokeWidth={2.25} />
+              </span>
             </div>
 
-            <div className="mt-1">
+            {loading && k.value === "–" ? (
+              <Skeleton className="h-5 w-24" />
+            ) : (
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                <p
+                  title={String(k.value)}
+                  className="truncate text-[18px] font-bold leading-tight tracking-tight text-[#101828] tabular-nums dark:text-slate-100"
+                >
+                  {k.value}
+                </p>
+                {k.delta}
+              </div>
+            )}
+
+            <div>
               {k.shareBar != null && (
                 <div className="mb-1 h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/90">
                   <div
-                    className="h-full rounded-full transition-all duration-500 ease-out"
+                    className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${Math.min(100, Math.max(0, k.shareBar))}%`,
                       backgroundColor: k.accent,
@@ -1237,12 +1195,9 @@ const KpiCards = ({ d }) => {
                   />
                 </div>
               )}
-
-              {k.note && (
-                <p className="truncate text-[9.5px] font-normal leading-tight text-slate-400 dark:text-slate-500">
-                  {k.note}
-                </p>
-              )}
+              <p className="truncate text-[10.5px] leading-tight text-slate-400 dark:text-slate-500">
+                {k.note}
+              </p>
             </div>
           </div>
         );
@@ -1251,8 +1206,11 @@ const KpiCards = ({ d }) => {
   );
 };
 
-/* ---------- Chart 1: Area Trend ---------- */
-const TrendPanel = ({ d }) => {
+/* ============================================================
+   6. CHART PANELS
+   ============================================================ */
+
+const TrendPanel = memo(({ d }) => {
   const {
     tab,
     chartTheme,
@@ -1276,10 +1234,10 @@ const TrendPanel = ({ d }) => {
       accent={selectedColor}
       title={
         compare
-          ? `${prefixName}${tab.metric} trend: ${filters.year ?? "all years"} vs ${previousPeriod}`
+          ? `${prefixName}${tab.metric}: ${filters.year ?? "all years"} vs ${previousPeriod}`
           : `${prefixName}${tab.metric} over time`
       }
-      sub={`Area trajectory · one point per ${per}`}
+      sub={`One point per ${per}`}
       right={
         compare && (
           <div className="flex items-center gap-3 rounded-lg bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -1301,7 +1259,7 @@ const TrendPanel = ({ d }) => {
         )
       }
     >
-      <div className="h-[260px] w-full min-w-0">
+      <div className="h-[240px] w-full min-w-0">
         {loading && trend.length === 0 ? (
           <Skeleton className="h-full w-full" />
         ) : trend.length === 0 ? (
@@ -1310,7 +1268,7 @@ const TrendPanel = ({ d }) => {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={trend}
-              margin={{ left: 0, right: 10, top: 10, bottom: 0 }}
+              margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
             >
               <defs>
                 <linearGradient id={`g-${tab.id}`} x1="0" y1="0" x2="0" y2="1">
@@ -1332,7 +1290,11 @@ const TrendPanel = ({ d }) => {
                 strokeDasharray="3 3"
               />
               <XAxis dataKey="l" {...axisProps} minTickGap={18} />
-              <YAxis {...axisProps} width={64} tickFormatter={(v) => fmt(v, tab.prefix)} />
+              <YAxis
+                {...axisProps}
+                width={44}
+                tickFormatter={(v) => fmtAxis(v, tab.prefix)}
+              />
               <Tooltip
                 wrapperStyle={{ zIndex: 20 }}
                 content={<ChartTooltip pre={tab.prefix} />}
@@ -1368,10 +1330,9 @@ const TrendPanel = ({ d }) => {
       </div>
     </Panel>
   );
-};
+});
 
-/* ---------- Chart 2: Pie / Donut Share Chart ---------- */
-const CategoryPiePanel = ({ d }) => {
+const CategoryPiePanel = memo(({ d }) => {
   const {
     tab,
     tabHue,
@@ -1388,10 +1349,9 @@ const CategoryPiePanel = ({ d }) => {
     [pieData, selectedCategory],
   );
 
-  const handleSliceToggle = (entry) => {
+  const toggle = (entry) => {
     const name = entry?.name ?? entry?.payload?.name;
-    if (!name) return;
-    setSelectedCategory(selectedCategory === name ? null : name);
+    if (name) setSelectedCategory(selectedCategory === name ? null : name);
   };
 
   return (
@@ -1402,23 +1362,19 @@ const CategoryPiePanel = ({ d }) => {
       title={`${tab.categoryLabel} share`}
       sub={
         selectedCategory
-          ? `${selectedCategory} highlighted · click slice to clear`
-          : "Click any slice to filter dashboard"
+          ? "Click the slice again to clear"
+          : "Click a slice to focus"
       }
     >
-      {loading && pieData.length === 0 ? (
-        <div className="flex h-[260px] flex-col items-center justify-center gap-3">
-          <Skeleton className="h-40 w-40 rounded-full" />
-          <Skeleton className="h-6 w-48" />
-        </div>
-      ) : pieData.length === 0 ? (
-        <div className="h-[260px]">
+      <div className="relative h-[240px] w-full min-w-0">
+        {loading && pieData.length === 0 ? (
+          <div className="flex h-full items-center justify-center">
+            <Skeleton className="h-44 w-44 rounded-full" />
+          </div>
+        ) : pieData.length === 0 ? (
           <EmptyChart message={`No ${tab.categoryLabel.toLowerCase()} data.`} />
-        </div>
-      ) : (
-        <div className="flex h-[260px] flex-col justify-between">
-          {/* Donut Chart + Center Readout */}
-          <div className="relative h-[180px] w-full min-w-0">
+        ) : (
+          <>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Tooltip
@@ -1432,88 +1388,60 @@ const CategoryPiePanel = ({ d }) => {
                   cx="50%"
                   cy="50%"
                   innerRadius="64%"
-                  outerRadius="90%"
+                  outerRadius="92%"
                   paddingAngle={pieData.length > 1 ? 2.5 : 0}
                   cornerRadius={5}
                   stroke={chartTheme.surfaceBorder}
                   strokeWidth={2}
-                  onClick={handleSliceToggle}
-                  className="cursor-pointer outline-none"
+                  onClick={toggle}
+                  className="outline-none"
                 >
-                  {pieData.map((entry) => {
-                    const dim =
-                      selectedCategory && selectedCategory !== entry.name;
-                    return (
-                      <Cell
-                        key={entry.name}
-                        fill={entry.color}
-                        fillOpacity={dim ? 0.22 : 1}
-                        className="cursor-pointer transition-opacity duration-200"
-                      />
-                    );
-                  })}
+                  {pieData.map((entry) => (
+                    <Cell
+                      key={entry.name}
+                      fill={entry.color}
+                      fillOpacity={
+                        selectedCategory && selectedCategory !== entry.name
+                          ? 0.22
+                          : 1
+                      }
+                      className="cursor-pointer transition-opacity duration-200"
+                    />
+                  ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
 
-            {/* Center Label */}
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-              <span className="max-w-[96px] truncate text-[10px] font-semibold uppercase tracking-[0.04em] text-slate-400">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-14 text-center">
+              <span className="max-w-[110px] truncate text-[11px] font-semibold text-slate-400">
                 {activeSlice ? activeSlice.name : "Total"}
               </span>
-              <span className="mt-0.5 max-w-[100px] truncate text-[15px] font-extrabold leading-tight tracking-tight text-[#101828] tabular-nums dark:text-slate-100">
+              <span className="max-w-[110px] truncate text-[17px] font-extrabold leading-tight tracking-tight text-[#101828] tabular-nums dark:text-slate-100">
                 {activeSlice
                   ? `${activeSlice.share}%`
-                  : fmt(grand, tab.prefix)}
+                  : fmtAxis(grand, tab.prefix)}
               </span>
-              <span className="max-w-[96px] truncate text-[10px] font-semibold text-slate-500 tabular-nums dark:text-slate-400">
+              <span className="max-w-[110px] truncate text-[11px] font-semibold text-slate-500 tabular-nums dark:text-slate-400">
                 {activeSlice
                   ? fmt(activeSlice.value, tab.prefix)
                   : `${pieData.length} ${pieData.length === 1 ? "item" : "items"}`}
               </span>
             </div>
-          </div>
-
-          {/* Interactive Legend */}
-          <ul className="flex max-h-[72px] flex-wrap items-center justify-center gap-1.5 overflow-y-auto pt-1">
-            {pieData.map((entry) => {
-              const selected = selectedCategory === entry.name;
-              const dim = selectedCategory && !selected;
-              return (
-                <li key={entry.name}>
-                  <button
-                    type="button"
-                    onClick={() => handleSliceToggle(entry)}
-                    aria-pressed={selected}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition-all ${
-                      selected
-                        ? "border-slate-300 bg-slate-50 text-[#101828] shadow-2xs dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-                        : dim
-                          ? "border-transparent bg-slate-50/70 text-slate-400 opacity-55 hover:opacity-100 dark:bg-slate-800/40 dark:text-slate-500"
-                          : "border-slate-100 bg-slate-50/80 text-slate-700 hover:border-slate-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <i
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: entry.color }}
-                    />
-                    <span className="max-w-[90px] truncate">{entry.name}</span>
-                    <span className="font-bold tabular-nums text-slate-500 dark:text-slate-400">
-                      {entry.share}%
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </Panel>
   );
-};
+});
 
-/* ---------- Chart 3: Bar Comparison Chart ---------- */
-const CategoryBarPanel = ({ d }) => {
+const segBtn = (active) =>
+  `cursor-pointer rounded-md px-2.5 py-1 transition-colors ${focusRing} ${
+    active
+      ? "bg-white font-bold text-[#101828] shadow-2xs dark:bg-slate-900 dark:text-slate-100"
+      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+  }`;
+
+const CategoryBarPanel = memo(({ d }) => {
   const {
     tab,
     chartTheme,
@@ -1528,10 +1456,11 @@ const CategoryBarPanel = ({ d }) => {
     loading,
   } = d;
 
-  const [mode, setMode] = useState("category"); // "category" | "period"
+  const [mode, setMode] = useState("category");
   const previousPeriod =
     filters.year == null ? "previous year" : `${filters.year - 1}`;
   const axisProps = getAxisProps(chartTheme.tick);
+  const isCategoryMode = mode === "category";
 
   const categoryBars = useMemo(
     () =>
@@ -1544,15 +1473,12 @@ const CategoryBarPanel = ({ d }) => {
       })),
     [table],
   );
-
-  const isCategoryMode = mode === "category";
   const barData = isCategoryMode ? categoryBars : trend;
 
   const handleBarClick = (entry) => {
     if (!isCategoryMode) return;
     const name = entry?.name ?? entry?.payload?.name;
-    if (!name) return;
-    setSelectedCategory(selectedCategory === name ? null : name);
+    if (name) setSelectedCategory(selectedCategory === name ? null : name);
   };
 
   return (
@@ -1567,41 +1493,35 @@ const CategoryBarPanel = ({ d }) => {
       }
       sub={
         isCategoryMode
-          ? `${table.length > 8 ? "Top 8 items · " : ""}Click a bar to filter${compare ? ` · vs ${previousPeriod}` : ""}`
-          : `Bar comparison per ${per}${compare ? ` · vs ${previousPeriod}` : ""}`
+          ? `${table.length > 8 ? "Top 8 · " : ""}Click a bar to focus`
+          : `One bar per ${per}`
       }
       right={
         <div
           role="group"
           aria-label="Bar chart mode"
-          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
+          className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
         >
           <button
             type="button"
+            aria-pressed={isCategoryMode}
             onClick={() => setMode("category")}
-            className={`cursor-pointer rounded-lg px-2.5 py-1 transition-all ${
-              isCategoryMode
-                ? "bg-white font-bold text-[#101828] shadow-2xs dark:bg-slate-900 dark:text-slate-100"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-            }`}
+            className={segBtn(isCategoryMode)}
           >
-            By {tab.categoryLabel}
+            By {tab.categoryLabel.toLowerCase()}
           </button>
           <button
             type="button"
+            aria-pressed={!isCategoryMode}
             onClick={() => setMode("period")}
-            className={`cursor-pointer rounded-lg px-2.5 py-1 transition-all ${
-              !isCategoryMode
-                ? "bg-white font-bold text-[#101828] shadow-2xs dark:bg-slate-900 dark:text-slate-100"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-            }`}
+            className={segBtn(!isCategoryMode)}
           >
             By {per}
           </button>
         </div>
       }
     >
-      <div className="h-[270px] w-full min-w-0">
+      <div className="h-[240px] w-full min-w-0">
         {loading && barData.length === 0 ? (
           <Skeleton className="h-full w-full" />
         ) : barData.length === 0 ? (
@@ -1610,7 +1530,7 @@ const CategoryBarPanel = ({ d }) => {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={barData}
-              margin={{ left: 0, right: 8, top: 10, bottom: 0 }}
+              margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
               barGap={4}
             >
               <CartesianGrid
@@ -1624,7 +1544,11 @@ const CategoryBarPanel = ({ d }) => {
                 interval={isCategoryMode ? 0 : "preserveStartEnd"}
                 minTickGap={12}
               />
-              <YAxis {...axisProps} width={64} tickFormatter={(v) => fmt(v, tab.prefix)} />
+              <YAxis
+                {...axisProps}
+                width={44}
+                tickFormatter={(v) => fmtAxis(v, tab.prefix)}
+              />
               <Tooltip
                 wrapperStyle={{ zIndex: 20 }}
                 cursor={{ fill: chartTheme.barCursor, radius: 6 }}
@@ -1648,7 +1572,7 @@ const CategoryBarPanel = ({ d }) => {
                     ? filters.year != null
                       ? String(filters.year)
                       : "Current"
-                    : selectedCategory ?? tab.metric
+                    : (selectedCategory ?? tab.metric)
                 }
                 dataKey="cur"
                 fill={selectedColor}
@@ -1658,18 +1582,18 @@ const CategoryBarPanel = ({ d }) => {
                 className={isCategoryMode ? "cursor-pointer" : undefined}
               >
                 {isCategoryMode &&
-                  barData.map((entry) => {
-                    const dim =
-                      selectedCategory && selectedCategory !== entry.name;
-                    return (
-                      <Cell
-                        key={entry.name}
-                        fill={entry.color}
-                        fillOpacity={dim ? 0.22 : 1}
-                        className="cursor-pointer"
-                      />
-                    );
-                  })}
+                  barData.map((entry) => (
+                    <Cell
+                      key={entry.name}
+                      fill={entry.color}
+                      fillOpacity={
+                        selectedCategory && selectedCategory !== entry.name
+                          ? 0.22
+                          : 1
+                      }
+                      className="cursor-pointer"
+                    />
+                  ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -1677,10 +1601,9 @@ const CategoryBarPanel = ({ d }) => {
       </div>
     </Panel>
   );
-};
+});
 
-/* ---------- Chart 4: Multi-Category Line Trajectory ---------- */
-const CategoryLinesPanel = ({ d }) => {
+const CategoryLinesPanel = memo(({ d }) => {
   const {
     tab,
     tabHue,
@@ -1709,7 +1632,6 @@ const CategoryLinesPanel = ({ d }) => {
     const names = selectedCategory
       ? [selectedCategory]
       : table.slice(0, 2).map((r) => r.name);
-
     return Object.fromEntries(
       names.map((name) => {
         const values = rows.find((r) => r.name === name)?.cur ?? [];
@@ -1722,13 +1644,10 @@ const CategoryLinesPanel = ({ d }) => {
     (name, color) =>
     ({ x, y, index, value }) => {
       if (callouts[name] !== index || !value) return null;
-
       const nearEnd = index >= labels.length - 2;
-
       const text = `${labels[index]}${
         filters.year != null && filters.month == null ? ` ${filters.year}` : ""
       }, ${fmt(value, tab.prefix)}`;
-
       return (
         <g key={`${name}-${index}`}>
           <circle
@@ -1758,27 +1677,26 @@ const CategoryLinesPanel = ({ d }) => {
       className="lg:col-span-6"
       icon={Activity}
       accent={tabHue}
-      title={`${tab.metric} trajectory by ${tab.categoryLabel.toLowerCase()}`}
-      sub={`Multi-line trend · ${when}`}
+      title={`${tab.metric} by ${tab.categoryLabel.toLowerCase()} over time`}
+      sub={when}
     >
-      {/* Category Legend */}
       {rows.length > 0 && (
-        <ul className="mb-2 flex max-h-[54px] flex-wrap items-center gap-x-3.5 gap-y-1.5 overflow-y-auto">
+        <ul
+          className={`mb-1.5 flex max-h-[52px] flex-wrap items-center gap-x-1 gap-y-0.5 overflow-y-auto ${scrollClasses}`}
+        >
           {rows.map((row) => {
-            const dim = selectedCategory && selectedCategory !== row.name;
-
+            const selected = selectedCategory === row.name;
+            const dim = selectedCategory && !selected;
             return (
               <li key={row.name}>
                 <button
                   type="button"
                   onClick={() =>
-                    setSelectedCategory(
-                      selectedCategory === row.name ? null : row.name,
-                    )
+                    setSelectedCategory(selected ? null : row.name)
                   }
-                  aria-pressed={selectedCategory === row.name}
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] transition-all hover:bg-slate-100 dark:hover:bg-slate-800 ${
-                    dim ? "opacity-35" : "opacity-100"
+                  aria-pressed={selected}
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] transition-opacity hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing} ${
+                    dim ? "opacity-40" : ""
                   }`}
                 >
                   <i
@@ -1795,8 +1713,7 @@ const CategoryLinesPanel = ({ d }) => {
         </ul>
       )}
 
-      {/* Chart */}
-      <div className="h-[225px] w-full min-w-0 flex-1">
+      <div className="h-[212px] w-full min-w-0 flex-1">
         {loading && stack.length === 0 ? (
           <Skeleton className="h-full w-full" />
         ) : stack.length === 0 || rows.length === 0 ? (
@@ -1805,28 +1722,23 @@ const CategoryLinesPanel = ({ d }) => {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={stack}
-              margin={{ left: 0, right: 16, top: 24, bottom: 0 }}
+              margin={{ left: 0, right: 16, top: 20, bottom: 0 }}
             >
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
-
               <XAxis dataKey="l" {...axisProps} minTickGap={18} />
-
-              <YAxis {...axisProps} width={64} tickFormatter={(v) => fmt(v, tab.prefix)} />
-
+              <YAxis
+                {...axisProps}
+                width={44}
+                tickFormatter={(v) => fmtAxis(v, tab.prefix)}
+              />
               <ReferenceLine y={0} stroke={chartTheme.refLine} />
-
               <Tooltip
                 wrapperStyle={{ zIndex: 20 }}
                 content={<ChartTooltip pre={tab.prefix} />}
-                cursor={{
-                  stroke: chartTheme.cursorLine,
-                  strokeDasharray: 4,
-                }}
+                cursor={{ stroke: chartTheme.cursorLine, strokeDasharray: 4 }}
               />
-
               {rows.map((row) => {
                 const dim = selectedCategory && selectedCategory !== row.name;
-
                 return (
                   <Line
                     key={row.name}
@@ -1857,11 +1769,19 @@ const CategoryLinesPanel = ({ d }) => {
       </div>
     </Panel>
   );
-};
+});
 
-/* ---------- Section 5: Category Performance Breakdown ---------- */
-/* ---------- Section 5: Category Performance Breakdown ---------- */
-const CategoryList = ({ d }) => {
+/* ============================================================
+   7. RIGHT SIDEBAR  (category focus)
+   ============================================================ */
+
+const SORTS = [
+  { id: "total", label: "Value" },
+  { id: "growth", label: "Growth" },
+  { id: "name", label: "A–Z" },
+];
+
+const CategorySidebar = ({ d, open, onToggle, top }) => {
   const {
     tab,
     tabHue,
@@ -1872,45 +1792,190 @@ const CategoryList = ({ d }) => {
     selectedCategory,
     setSelectedCategory,
   } = d;
-  const maxTotal = table[0]?.total || 1;
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("total");
 
+  // Reset local view state when switching tabs.
+  useEffect(() => {
+    setQuery("");
+    setSort("total");
+  }, [tab.id]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q
+      ? table.filter((r) => r.name.toLowerCase().includes(q))
+      : table.slice();
+    if (sort === "growth")
+      list.sort((a, b) => (b.g ?? -Infinity) - (a.g ?? -Infinity));
+    if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
+    return list;
+  }, [table, query, sort]);
+
+  const maxTotal = table[0]?.total || 1;
+  const showTools = table.length > 6;
+
+  // Sticks right under the measured sticky header on desktop; flows normally below xl.
+  const stickyStyle = { "--sb-top": `${top + 8}px` };
+
+  /* ----- Collapsed rail ----- */
+  if (!open) {
+    return (
+      <aside
+        aria-label={`${tab.categoryLabel} focus sidebar (collapsed)`}
+        style={stickyStyle}
+        className={`flex items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-slate-800 dark:bg-slate-900 xl:w-12 xl:flex-col xl:overflow-y-auto`}
+      >
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded="false"
+          aria-label={`Open ${tab.categoryLabel.toLowerCase()} sidebar`}
+          title={`Open ${tab.categoryLabel.toLowerCase()} sidebar`}
+          className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#101828] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white ${focusRing}`}
+        >
+          <PanelRightOpen size={16} />
+        </button>
+        <span
+          className="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-800 xl:h-px xl:w-5"
+          aria-hidden
+        />
+        <ul className="flex min-w-0 items-center gap-1.5 overflow-x-auto xl:flex-col xl:overflow-visible">
+          {table.slice(0, 10).map((row) => {
+            const selected = selectedCategory === row.name;
+            const dim = selectedCategory && !selected;
+            return (
+              <li key={row.name} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedCategory(selected ? null : row.name)
+                  }
+                  aria-pressed={selected}
+                  aria-label={row.name}
+                  title={`${row.name} · ${fmt(row.total, tab.prefix)}`}
+                  className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-opacity hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing} ${
+                    dim ? "opacity-35" : ""
+                  }`}
+                  style={
+                    selected
+                      ? { boxShadow: `inset 0 0 0 1.5px ${row.color}` }
+                      : undefined
+                  }
+                >
+                  <i
+                    className="h-3 w-3 rounded-sm"
+                    style={{ background: row.color }}
+                  />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+    );
+  }
+
+  /* ----- Expanded ----- */
   return (
-    <Panel
-      className="lg:col-span-12"
-      icon={Layers}
-      accent={tabHue}
-      title={`${tab.categoryLabel}-wise ${tab.metric.toLowerCase()}`}
-      sub={`${table.length} ${table.length === 1 ? "item" : "items"} · Select any card to focus every chart`}
-      right={
-        selectedCategory && (
+    <aside
+      aria-label={`${tab.categoryLabel} focus sidebar`}
+      style={stickyStyle}
+      className={`flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-slate-800 dark:bg-slate-900 xl:w-[300px]`}
+    >
+      <header className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
+        <div className="min-w-0">
+          <h2 className="truncate text-[13.5px] font-bold tracking-tight text-[#101828] dark:text-slate-100">
+            {tab.categoryLabel}-wise {tab.metric.toLowerCase()}
+          </h2>
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+            {table.length} {table.length === 1 ? "item" : "items"} ·{" "}
+            {fmt(grand, tab.prefix)} total
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {selectedCategory && (
+            <button
+              type="button"
+              onClick={() => setSelectedCategory(null)}
+              className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#101828] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white ${focusRing}`}
+            >
+              <X size={11} /> Clear
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setSelectedCategory(null)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#101828] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+            onClick={onToggle}
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+            className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#101828] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white ${focusRing}`}
           >
-            <X size={12} /> Show all
+            <PanelRightClose size={15} />
           </button>
-        )
-      }
-    >
-      {loading && table.length === 0 ? (
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
         </div>
-      ) : table.length === 0 ? (
-        <p className="py-8 text-center text-[12px] text-slate-400 dark:text-slate-500">
-          Nothing recorded for this period. Try a wider date range.
-        </p>
-      ) : (
-        <div className="max-h-[268px] overflow-y-auto pr-1 md:max-h-[130px] [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.4)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700/80 [&::-webkit-scrollbar-track]:bg-transparent">
-          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-            {table.map((row, idx) => {
+      </header>
+
+      {showTools && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">
+              Search {tab.categoryLabel.toLowerCase()}
+            </span>
+            <Search
+              size={12}
+              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search"
+              className="h-7 w-full rounded-lg border border-[#E6E8EC] bg-[#F8FAFC] pl-7 pr-2 text-[12px] text-[#101828] outline-none transition-colors placeholder:text-slate-400 focus:border-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-slate-400"
+            />
+          </label>
+          <div
+            role="group"
+            aria-label="Sort"
+            className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
+          >
+            {SORTS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={sort === s.id}
+                onClick={() => setSort(s.id)}
+                className={`${segBtn(sort === s.id)} px-2 py-0.5`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 max-xl:max-h-[360px] ${scrollClasses}`}
+      >
+        {loading && table.length === 0 ? (
+          <div className="space-y-1.5">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-[52px] w-full" />
+            ))}
+          </div>
+        ) : table.length === 0 ? (
+          <p className="px-3 py-8 text-center text-[12px] text-slate-400 dark:text-slate-500">
+            Nothing recorded for this period. Try a wider date range.
+          </p>
+        ) : visible.length === 0 ? (
+          <p className="px-3 py-8 text-center text-[12px] text-slate-400 dark:text-slate-500">
+            No {tab.categoryLabel.toLowerCase()} matches “{query}”.
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {visible.map((row) => {
               const selected = selectedCategory === row.name;
               const dim = selectedCategory && !selected;
-              const share = pct(row.total, grand, 1);
-
               return (
                 <li key={row.name}>
                   <button
@@ -1919,39 +1984,38 @@ const CategoryList = ({ d }) => {
                       setSelectedCategory(selected ? null : row.name)
                     }
                     aria-pressed={selected}
-                    className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 dark:focus-visible:outline-slate-300 ${
+                    className={`w-full cursor-pointer rounded-xl border px-2.5 py-2 text-left transition-colors ${focusRing} ${
                       selected
                         ? "border-transparent"
                         : dim
-                          ? "border-slate-100 bg-slate-50/50 opacity-60 hover:opacity-100 dark:border-slate-800/60 dark:bg-slate-900/30"
-                          : "border-slate-200/75 bg-white hover:border-slate-300 hover:bg-[#F8FAFC] dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-slate-700 dark:hover:bg-slate-800/80"
+                          ? "border-transparent opacity-60 hover:bg-slate-50 hover:opacity-100 dark:hover:bg-slate-800/60"
+                          : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     }`}
                     style={
                       selected
                         ? {
-                            background: `${row.color}${isDark ? "20" : "10"}`,
+                            background: tint(row.color, isDark, "10", "20"),
                             boxShadow: `inset 0 0 0 1.5px ${row.color}`,
                           }
                         : undefined
                     }
                   >
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-extrabold text-white dark:text-slate-950"
-                      style={{ background: row.color }}
-                    >
-                      {idx + 1}
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-[12.5px] font-bold text-[#101828] dark:text-slate-100">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <i
+                          className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                          style={{ background: row.color }}
+                        />
+                        <span className="truncate text-[12.5px] font-bold text-[#101828] dark:text-slate-100">
                           {row.name}
-                        </p>
-                        <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-slate-400 dark:text-slate-500">
-                          {share}%
                         </span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      </span>
+                      <span className="shrink-0 text-[12.5px] font-extrabold tabular-nums text-[#101828] dark:text-slate-100">
+                        {fmt(row.total, tab.prefix)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{
@@ -1960,82 +2024,95 @@ const CategoryList = ({ d }) => {
                           }}
                         />
                       </div>
-                    </div>
-
-                    <Spark values={row.cur} color={row.color} />
-
-                    <div className="min-w-[76px] shrink-0 text-right">
-                      <p className="text-[12.5px] font-extrabold tabular-nums text-[#101828] dark:text-slate-100">
-                        {fmt(row.total, tab.prefix)}
-                      </p>
-                      <div className="mt-0.5 flex items-center justify-end gap-1">
-                        <Delta v={row.g} inverse={tab.inverse} />
-                        {selected && (
-                          <Check size={13} style={{ color: row.color }} />
-                        )}
-                      </div>
+                      <span className="w-10 shrink-0 text-right text-[10.5px] font-semibold tabular-nums text-slate-400 dark:text-slate-500">
+                        {pct(row.total, grand, 1)}%
+                      </span>
+                      <Delta v={row.g} inverse={tab.inverse} />
                     </div>
                   </button>
                 </li>
               );
             })}
           </ul>
-        </div>
-      )}
-    </Panel>
+        )}
+      </div>
+    </aside>
   );
 };
 
 /* ============================================================
-   6. ANALYTICS VIEW
+   8. ANALYTICS VIEW
    ============================================================ */
 
 export const AnalyticsView = ({ activeTab, topNav = null }) => {
   const d = useAnalyticsData(activeTab);
+  const [sidebarOpen, setSidebarOpen] = usePersistedBool(
+    "analytics:sidebar",
+    true,
+  );
+  const [headerRef, headerH] = useElementHeight();
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <div className="sticky top-0 z-40 -mx-4 bg-[#F4F5F7] px-4 py-2 dark:bg-slate-950 md:-mx-6 md:px-6">
-        <div className="relative flex flex-col gap-2 overflow-visible">
+      <div
+        ref={headerRef}
+        className="sticky top-0 z-40 -mx-4 bg-[#F4F5F7] px-4 pb-2 pt-2 dark:bg-slate-950 md:-mx-6 md:px-6"
+      >
+        <div className="flex flex-col gap-2">
           {topNav}
           <FilterBar d={d} />
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3.5 pb-6">
-        {d.tab.isDynamic && d.status?.type === "error" && (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-[12px] font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300"
-          >
-            <span>{d.status.message}</span>
-            <button
-              type="button"
-              onClick={() => d.fetchData().catch(() => {})}
-              className="cursor-pointer rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700"
+      <div
+        id={`panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`tab-${activeTab}`}
+        className="flex min-w-0 flex-1 flex-col gap-3 pb-5 xl:flex-row xl:items-start"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          {d.tab.isDynamic && d.status?.type === "error" && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-[12px] font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300"
             >
-              Retry
-            </button>
+              <span>{d.status.message}</span>
+              <button
+                type="button"
+                onClick={() => d.fetchData?.().catch(() => {})}
+                className={`cursor-pointer rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 ${focusRing}`}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          <KpiCards d={d} />
+
+          <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12">
+            <TrendPanel d={d} />
+            <CategoryPiePanel d={d} />
           </div>
-        )}
 
-        <KpiCards d={d} />
-
-        {/* Row 2: Area Trend (8 cols) + Share Pie/Donut (4 cols) */}
-        <div className="grid min-w-0 grid-cols-1 gap-3.5 lg:grid-cols-12">
-          <TrendPanel d={d} />
-          <CategoryPiePanel d={d} />
+          <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12">
+            <CategoryBarPanel d={d} />
+            <CategoryLinesPanel d={d} />
+          </div>
         </div>
 
-        {/* Row 3: Bar Comparison (6 cols) + Multi-Category Line Trajectory (6 cols) */}
-        <div className="grid min-w-0 grid-cols-1 gap-3.5 lg:grid-cols-12">
-          <CategoryBarPanel d={d} />
-          <CategoryLinesPanel d={d} />
-        </div>
-
-        {/* Row 4: Full-width Category Performance Breakdown */}
-        <div className="grid min-w-0 grid-cols-1 gap-3.5 lg:grid-cols-12">
-          <CategoryList d={d} />
+        <div
+          className={`relative min-w-0 overflow-hidden transition-[width,max-height] duration-300 ease-in-out xl:shrink-0 ${
+            sidebarOpen
+              ? "max-h-[760px] xl:w-[300px]"
+              : "max-h-12 xl:max-h-[420px] xl:w-12"
+          }`}
+        >
+          <CategorySidebar
+            d={d}
+            open={sidebarOpen}
+            onToggle={() => setSidebarOpen(!sidebarOpen)}
+            top={headerH}
+          />
         </div>
       </div>
     </div>
@@ -2043,7 +2120,7 @@ export const AnalyticsView = ({ activeTab, topNav = null }) => {
 };
 
 /* ============================================================
-   7. DASHBOARD PAGE
+   9. DASHBOARD PAGE
    ============================================================ */
 
 const Dashboard = () => {
@@ -2051,11 +2128,9 @@ const Dashboard = () => {
   const isDark = useThemeStore((s) => s.resolvedTheme) === "dark";
 
   const resetProductCategory = productSaleStore((s) => s.setSelectedCategory);
-
   const resetExpenseCategory = expenseAnalyticsStore(
     (s) => s.setSelectedCategory,
   );
-
   const resetOrderCategory = orderAnalyticsStore((s) => s.setSelectedCategory);
 
   const handleTabChange = (tabId) => {
@@ -2066,93 +2141,81 @@ const Dashboard = () => {
   };
 
   const categoryNav = (
-    <div className="w-full">
-      <div className="relative rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-[0_4px_20px_-4px_rgba(16,24,40,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.45)] dark:ring-white/[0.04]">
-        <nav
-          aria-label="Dashboard categories"
-          className="flex items-center gap-1.5 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            const activeHue = isDark ? tab.darkHue || tab.hue : tab.hue;
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleTabChange(tab.id)}
-                aria-current={active ? "page" : undefined}
-                className={`group relative inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-[12.5px] tracking-[-0.01em] transition-all duration-200 ease-out active:scale-[0.98] ${
+    <nav
+      role="tablist"
+      aria-label="Dashboard categories"
+      className="flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] [scrollbar-width:none] dark:border-slate-800 dark:bg-slate-900 [&::-webkit-scrollbar]:hidden"
+    >
+      {TABS.map((tab) => {
+        const Icon = tab.icon;
+        const active = activeTab === tab.id;
+        const hue = isDark ? tab.darkHue || tab.hue : tab.hue;
+        return (
+          <button
+            key={tab.id}
+            id={`tab-${tab.id}`}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            aria-controls={`panel-${tab.id}`}
+            onClick={() => handleTabChange(tab.id)}
+            className={`group inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] transition-colors active:scale-[0.98] ${focusRing} ${
+              active
+                ? "font-semibold"
+                : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-slate-100"
+            }`}
+            style={
+              active
+                ? {
+                    backgroundColor: tint(hue, isDark, "12", "22"),
+                    color: hue,
+                    boxShadow: `inset 0 0 0 1px ${tint(hue, isDark, "30", "50")}`,
+                  }
+                : undefined
+            }
+          >
+            <span
+              className={`flex h-5 w-5 items-center justify-center rounded-md transition-colors ${
+                active
+                  ? "text-white dark:text-slate-950"
+                  : "bg-slate-100 text-slate-500 group-hover:bg-white dark:bg-slate-800 dark:text-slate-400 dark:group-hover:bg-slate-700"
+              }`}
+              style={active ? { backgroundColor: hue } : undefined}
+            >
+              <Icon size={12} strokeWidth={2.25} />
+            </span>
+            {tab.label}
+            {tab.id === "orders" && (
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${
                   active
-                    ? "font-semibold shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
-                    : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-slate-100"
+                    ? "bg-white/90 dark:bg-slate-800/90"
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"
                 }`}
-                style={
-                  active
-                    ? {
-                        backgroundColor: `${activeHue}${isDark ? "22" : "12"}`,
-                        color: activeHue,
-                        boxShadow: `inset 0 0 0 1px ${activeHue}${isDark ? "50" : "30"}, 0 1px 2px rgba(16,24,40,0.04)`,
-                      }
-                    : undefined
-                }
+                style={active ? { color: hue } : undefined}
               >
-                {/* Icon Squircle Container */}
-                <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-md transition-colors duration-200 ${
-                    active
-                      ? "text-white shadow-xs dark:text-slate-950"
-                      : "bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-slate-800 group-hover:shadow-2xs dark:bg-slate-800 dark:text-slate-400 dark:group-hover:bg-slate-700 dark:group-hover:text-slate-100"
-                  }`}
-                  style={active ? { backgroundColor: activeHue } : undefined}
-                >
-                  <Icon size={12} strokeWidth={2.25} />
-                </span>
-
-                <span>{tab.label}</span>
-
-                {/* Orders Count Pill */}
-                {tab.id === "orders" && (
-                  <span
-                    className={`ml-0.5 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums transition-colors ${
-                      active
-                        ? "bg-white/90 shadow-2xs dark:bg-slate-800/90"
-                        : "bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-slate-700 dark:group-hover:text-slate-100"
-                    }`}
-                    style={active ? { color: activeHue } : undefined}
-                  >
-                    {tab.categories.length} types
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-    </div>
+                {tab.categories.length} types
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
   );
 
   return (
     <div
       className="flex min-h-full min-w-0 flex-col overflow-x-clip bg-[#F4F5F7] text-[12px] text-[#101828] dark:bg-slate-950 dark:text-slate-100"
-      style={{
-        fontFamily: "'Bricolage Grotesque', system-ui, sans-serif",
-      }}
+      style={{ fontFamily: "'Bricolage Grotesque', system-ui, sans-serif" }}
     >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap');
-
         @media (prefers-reduced-motion: reduce) {
-          * {
-            transition: none !important;
-            animation: none !important;
-          }
+          * { transition: none !important; animation: none !important; }
         }
       `}</style>
 
-      <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col px-4 md:px-6">
-        {/* ANALYTICS CONTENT (includes sticky category navigation + filter bar) */}
+      <div className="mx-auto flex w-full min-w-0 max-w-[1680px] flex-1 flex-col px-4 md:px-6">
         <AnalyticsView activeTab={activeTab} topNav={categoryNav} />
       </div>
     </div>
