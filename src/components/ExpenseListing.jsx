@@ -207,24 +207,27 @@ const ExpenseListing = () => {
       {/* Control Panel */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-          <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-            {DATE_PILLS.map((pill) => {
-              const active = filters.dateFilter === pill.value;
-              return (
-                <button
-                  key={pill.label}
-                  type="button"
-                  onClick={() => setDateFilter(pill.value)}
-                  className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                    active
-                      ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
-                      : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-col ">
+            <div className="text-[10px]">Filter By Expense Date</div>
+            <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+              {DATE_PILLS.map((pill) => {
+                const active = filters.dateFilter === pill.value;
+                return (
+                  <button
+                    key={pill.label}
+                    type="button"
+                    onClick={() => setDateFilter(pill.value)}
+                    className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                      active
+                        ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
+                        : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <button
