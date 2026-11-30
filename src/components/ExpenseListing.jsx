@@ -328,8 +328,8 @@ const ExpenseListing = () => {
               </tr>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
                 <th className="px-3 py-3 border-r border-slate-100 dark:border-slate-800">#</th>
-                <th className="px-4 py-3">Item Name</th>
-                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Expense Details</th>
+                <th className="px-4 py-3">Expense Head</th>
                 <th className="px-3 py-3">Qty</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3 border-r border-slate-200 dark:border-slate-700">
