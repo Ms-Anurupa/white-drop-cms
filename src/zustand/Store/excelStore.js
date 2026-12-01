@@ -16,7 +16,7 @@ const excelStore = create((set) => ({
           dateFrom,
           dateTo,
           ...(type === "salaryHistory" && employeeId ? { employeeId } : {}),
-          ...(type === "paidSalary" && byPaidDate !== undefined ? { byPaidDate } : {}),
+          ...(byPaidDate !== undefined ? { byPaidDate } : {}),
         },
         withAuth: true,
         responseType: "blob",

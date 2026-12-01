@@ -6,8 +6,10 @@ import { X, FileSpreadsheet } from "lucide-react";
 import { toast } from "react-toastify";
 import excelStore from "@/zustand/Store/excelStore"; 
 
+const BY_PAID_DATE_TYPES = new Set(["paidSalary", "esiReport", "pTaxReport"]);
+
 const ExportExcelButton = ({ type, buttonText = "Export To Excel", employeeId }) => {
-  console.log("type", type === "paidSalary")
+  const supportsByPaidDate = BY_PAID_DATE_TYPES.has(type);
   const [isOpen, setIsOpen] = useState(false);
   
   // Connect directly to your Zustand store
@@ -85,7 +87,13 @@ const ExportExcelButton = ({ type, buttonText = "Export To Excel", employeeId })
 
     try {
       // Call your Zustand store directly
-      await downloadExcel(type, finalFromDate, finalToDate, employeeId, { byPaidDate });
+      await downloadExcel(
+        type,
+        finalFromDate,
+        finalToDate,
+        employeeId,
+        supportsByPaidDate ? { byPaidDate } : {},
+      );
       toast.success("Excel file downloaded successfully!");
       setIsOpen(false);
     } catch (error) {
@@ -156,8 +164,8 @@ const ExportExcelButton = ({ type, buttonText = "Export To Excel", employeeId })
                     </label>
                   </div>
 
-                  {/* By Paid Date option for paidSalary */}
-                  {type === "paidSalary" && (
+                  {/* By Paid Date option */}
+                  {supportsByPaidDate && (
                     <div className="border-gray-100 dark:border-slate-800 pt-2">
                       <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200 select-none">
                         <input
@@ -172,38 +180,7 @@ const ExportExcelButton = ({ type, buttonText = "Export To Excel", employeeId })
                     </div>
                   )}
 
-                  {/* By Paid Date option for esiReport */}
-                  {type === "esiReport" && (
-                    <div className="border-gray-100 dark:border-slate-800 pt-2">
-                      <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200 select-none">
-                        <input
-                          type="checkbox"
-                          checked={byPaidDate}
-                          onChange={(e) => setByPaidDate(e.target.checked)}
-                          disabled={isDownloading}
-                          className="h-4 w-4 cursor-pointer rounded border-gray-300 dark:border-slate-600 text-blue-600 transition focus:ring-blue-500"
-                        />
-                        <span>By paid Date</span>
-                      </label>
-                    </div>
-                  )}
-
-                  {/* By Paid Date option for pTaxReport */}
-                  {type === "pTaxReport" && (
-                    <div className="border-gray-100 dark:border-slate-800 pt-2">
-                      <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200 select-none">
-                        <input
-                          type="checkbox"
-                          checked={byPaidDate}
-                          onChange={(e) => setByPaidDate(e.target.checked)}
-                          disabled={isDownloading}
-                          className="h-4 w-4 cursor-pointer rounded border-gray-300 dark:border-slate-600 text-blue-600 transition focus:ring-blue-500"
-                        />
-                        <span>By paid Date</span>
-                      </label>
-                    </div>
-                  )}
-
+                  
                   {/* Dynamic Inputs */}
                   <div className="min-h-[70px]">
                     {dateType === "preset" ? (
