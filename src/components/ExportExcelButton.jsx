@@ -35,19 +35,25 @@ const ExportExcelButton = ({ type, buttonText = "Export To Excel", employeeId })
 
   const calculatePresetDates = (preset) => {
     const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    // Indian financial year runs April 1 (month 3) to March 31 (month 2 of next year)
+    const fyStartYear = month >= 3 ? year : year - 1;
     let startDate = new Date();
     let endDate = new Date();
 
     if (preset === "this_month") {
-      startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-      endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      startDate = new Date(year, month, 1);
+      endDate = new Date(year, month + 1, 0);
     } else if (preset === "this_quarter") {
-      const quarter = Math.floor(today.getMonth() / 3);
-      startDate = new Date(today.getFullYear(), quarter * 3, 1);
-      endDate = new Date(today.getFullYear(), quarter * 3 + 3, 0);
+      const fyMonth = (month + 9) % 12;
+      const fyQuarter = Math.floor(fyMonth / 3);
+      const qStartMonth = 3 + fyQuarter * 3;
+      startDate = new Date(fyStartYear, qStartMonth, 1);
+      endDate = new Date(fyStartYear, qStartMonth + 3, 0);
     } else if (preset === "this_year") {
-      startDate = new Date(today.getFullYear(), 0, 1);
-      endDate = new Date(today.getFullYear(), 11, 31);
+      startDate = new Date(fyStartYear, 3, 1);
+      endDate = new Date(fyStartYear + 1, 2, 31);
     }
 
     const formatDt = (dt) => {
