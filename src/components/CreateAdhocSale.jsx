@@ -46,15 +46,16 @@ export default function AdHocSaleForm() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    const nextValue = name === "phoneNo" ? value.slice(0, 10) : value;
 
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: nextValue,
     }));
 
     if (name === "phoneNo") {
       setPhoneError(
-        value && !validatePhone(value)
+        nextValue && !validatePhone(nextValue)
           ? "Enter a valid 10-digit Indian mobile number."
           : "",
       );
@@ -275,6 +276,7 @@ export default function AdHocSaleForm() {
             <input
               type="tel"
               name="phoneNo"
+              maxLength={10}
               placeholder="10-digit phone number"
               value={formData.phoneNo}
               onChange={handleInputChange}
