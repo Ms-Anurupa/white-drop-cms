@@ -18,7 +18,7 @@ import {
 } from "../../utils/salaryHelper";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { RefreshCw, FileText, Eye, X, Upload } from "lucide-react";
+import { RefreshCw, FileText, Eye, X, Upload, CalendarClock } from "lucide-react";
 
 const LIST_ROUTE = "/dashboard/employee-list";
 
@@ -433,6 +433,19 @@ const ManageSalary = () => {
     const pkgNet = num(salaryInfo?.finalPay ?? pkgBase - pkgPTax - pkgEmployeeEsi - pkgEmployerEsi);
     const hasSalary = status === "ready" && pkgBase > 0;
     const loading = status === "loading";
+
+    const pendingIncrements = useMemo(() => {
+        const list = Array.isArray(salaryInfo?.increments)
+            ? salaryInfo.increments
+            : [];
+        return list
+            .filter((inc) => inc && inc.isApplied === false)
+            .sort(
+                (a, b) =>
+                    new Date(a.effectiveFrom || a.date || 0) -
+                    new Date(b.effectiveFrom || b.date || 0),
+            );
+    }, [salaryInfo?.increments]);
 
     const hasMore = Boolean(incrementPagination?.hasNextPage);
 
@@ -1251,9 +1264,105 @@ const setPackageEditField = (key) => (e) => {
             role="tabpanel"
             id="panel-payment"
             aria-labelledby="tab-payment"
-            className="grid gap-5 lg:grid-cols-[1fr_320px]"
+            className="space-y-5"
           >
-            <form
+            {status === "ready" && pendingIncrements.length > 0 && (
+              <div
+                role="status"
+                className="rounded-xl border border-sky-200 bg-sky-50/80 p-4 text-sky-950 dark:border-sky-900/70 dark:bg-sky-950/35 dark:text-sky-100 sm:px-5"
+              >
+                <div className="flex items-start gap-3">
+                  <CalendarClock
+                    size={18}
+                    className="mt-0.5 shrink-0 text-sky-700 dark:text-sky-400"
+                  />
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-sky-950 dark:text-sky-100">
+                        {pendingIncrements.length === 1
+                          ? "Scheduled salary increment pending"
+                          : `${pendingIncrements.length} scheduled salary increments pending`}
+                      </h3>
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                        Not yet applied
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-sky-800 dark:text-sky-300">
+                      This increment has not taken effect yet. The form below is
+                      pre-filled with the current active salary package.
+                    </p>
+
+                    <div className="space-y-2">
+                      {pendingIncrements.map((inc, idx) => {
+                        const incAmt = num(inc.incAmount ?? inc.amount);
+                        const nextBase = num(inc.newBasePay ?? inc.basePay);
+                        const prevBase = num(
+                          inc.prevSalary?.basePay ?? pkgBase,
+                        );
+                        const empEsi = num(inc.empeEsi ?? inc.employeeEsi);
+                        const erEsi = num(inc.emplEsi ?? inc.employerEsi);
+                        const pTaxVal = num(inc.pTax);
+                        const effDate = inc.effectiveFrom ?? inc.date;
+
+                        return (
+                          <div
+                            key={inc.id || idx}
+                            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border border-sky-200/80 bg-white/80 px-3.5 py-2.5 text-xs dark:border-sky-800/60 dark:bg-slate-900/70"
+                          >
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                              <div>
+                                <span className="text-sky-700 dark:text-sky-400">
+                                  Effective from:{" "}
+                                </span>
+                                <span className="font-semibold text-stone-900 dark:text-slate-100">
+                                  {fmtDate(effDate)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-sky-700 dark:text-sky-400">
+                                  Increase:{" "}
+                                </span>
+                                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                  +{money(incAmt)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-sky-700 dark:text-sky-400">
+                                  New base pay:{" "}
+                                </span>
+                                <span className="font-semibold tabular-nums text-stone-900 dark:text-slate-100">
+                                  {money(nextBase)}
+                                </span>
+                                {prevBase > 0 && (
+                                  <span className="ml-1 text-stone-500 dark:text-slate-400">
+                                    (from {money(prevBase)})
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-slate-300">
+                              <span>P.Tax: {money(pTaxVal)}</span>
+                              <span>Emp. ESI: {money(empEsi)}</span>
+                              <span>Er. ESI: {money(erEsi)}</span>
+                              {inc.note && (
+                                <span className="italic text-stone-500 dark:text-slate-400">
+                                  Note: {inc.note}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+              <form
               onSubmit={requestPayment}
               noValidate
               className="rounded-xl border border-stone-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
@@ -1470,6 +1579,7 @@ const setPackageEditField = (key) => (e) => {
                 />
               </dl>
             </aside>
+            </div>
           </div>
         )}
 
@@ -1644,6 +1754,234 @@ const setPackageEditField = (key) => (e) => {
                   </form>
                 )}
               </div>
+            )}
+            {/* Increment history toggle */}
+            <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
+              <label
+                htmlFor="showIncrementHistory"
+                className="flex cursor-pointer items-center gap-3"
+              >
+                <input
+                  id="showIncrementHistory"
+                  type="checkbox"
+                  checked={showIncrementHistory}
+                  onChange={(e) => setShowIncrementHistory(e.target.checked)}
+                  className="h-4 w-4 cursor-pointer rounded border-stone-300 text-teal-700 focus:ring-teal-600 dark:border-slate-600 dark:bg-slate-800"
+                />
+
+                <span className="text-sm font-semibold text-stone-900 dark:text-slate-100">
+                  Show increment history
+                </span>
+              </label>
+
+              {showIncrementHistory && (
+                <span className="text-xs text-stone-500 dark:text-slate-400">
+                  {incrementPagination?.totalCount ?? incrementLogs.length}{" "}
+                  entries
+                </span>
+              )}
+            </div>
+
+            {/* Increment history */}
+            {showIncrementHistory && (
+              <section
+                aria-label="Increment history"
+                className="overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex items-baseline justify-between px-5 py-4 sm:px-6">
+                  <h2 className="text-base font-semibold text-stone-900 dark:text-slate-100">
+                    Increment history
+                  </h2>
+                  {!loading && incrementLogs.length > 0 && (
+                    <span className="text-xs text-stone-500 dark:text-slate-400">
+                      {incrementPagination?.totalCount ?? incrementLogs.length}{" "}
+                      {(incrementPagination?.totalCount ??
+                        incrementLogs.length) === 1
+                        ? "entry"
+                        : "entries"}
+                    </span>
+                  )}
+                </div>
+
+                {loading ? (
+                  <div
+                    className="space-y-2 px-5 pb-5 sm:px-6"
+                    aria-hidden="true"
+                  >
+                    <div className="h-9 animate-pulse rounded bg-stone-100 dark:bg-slate-800" />
+                    <div className="h-9 animate-pulse rounded bg-stone-100 dark:bg-slate-800" />
+                  </div>
+                ) : incrementLogs.length === 0 ? (
+                  <p className="border-t border-stone-200 px-6 py-10 text-center text-sm text-stone-500 dark:border-slate-800 dark:text-slate-400">
+                    No increments yet. Each raise you save will be listed here.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto border-t border-stone-200 dark:border-slate-800">
+                    <table className="w-full min-w-[560px] text-left text-sm">
+                      <thead className="bg-stone-50 text-xs text-stone-500 dark:bg-slate-800/70 dark:text-slate-400">
+                        <tr>
+                          <th className="py-3 pl-5 pr-3 font-medium sm:pl-6">
+                            Effective
+                          </th>
+                          <th className="px-3 py-3 text-right font-medium">
+                            Increase
+                          </th>
+                          <th className="px-3 py-3 text-right font-medium">
+                            Base pay after
+                          </th>
+                          <th className="py-3 pl-3 pr-5 text-right font-medium sm:pr-6">
+                            Net pay after
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="tabular-nums">
+                        {incrementLogs.map((r, i) => {
+                          const rawAmt = r.incAmount ?? r.amount ?? r.incrementAmount;
+                          const rawAfterBase = r.newBasePay ?? r.basePay ?? r.currentSalary;
+                          const rawBeforeBase = r.previousBasePay ?? r.prevSalary?.basePay;
+                          const prevRowBase =
+                            incrementLogs[i + 1]?.newBasePay ??
+                            incrementLogs[i + 1]?.basePay ??
+                            incrementLogs[i + 1]?.currentSalary;
+
+                          const before =
+                            rawBeforeBase !== undefined &&
+                            rawBeforeBase !== null &&
+                            rawBeforeBase !== ""
+                              ? num(rawBeforeBase)
+                              : rawAfterBase !== undefined &&
+                                  rawAfterBase !== null &&
+                                  rawAfterBase !== "" &&
+                                  rawAmt !== undefined &&
+                                  rawAmt !== null &&
+                                  rawAmt !== ""
+                                ? Math.max(0, num(rawAfterBase) - num(rawAmt))
+                                : num(prevRowBase);
+
+                          const amt =
+                            rawAmt !== undefined &&
+                            rawAmt !== null &&
+                            rawAmt !== ""
+                              ? num(rawAmt)
+                              : rawAfterBase !== undefined &&
+                                  rawAfterBase !== null &&
+                                  rawAfterBase !== "" &&
+                                  before > 0
+                                ? Math.max(0, num(rawAfterBase) - before)
+                                : 0;
+
+                          const baseAfter =
+                            rawAfterBase !== undefined &&
+                            rawAfterBase !== null &&
+                            rawAfterBase !== "" &&
+                            num(rawAfterBase) > 0 &&
+                            !(amt > 0 && num(rawAfterBase) === before)
+                              ? num(rawAfterBase)
+                              : before + amt;
+
+                          const entryDate =
+                            r.effectiveFrom ??
+                            r.date ??
+                            r.incrementDate ??
+                            r.createdAt;
+                          const pct =
+                            amt > 0 && before > 0 ? (amt / before) * 100 : null;
+                          const netAfter =
+                            r.finalPay !== undefined &&
+                            r.finalPay !== null &&
+                            r.finalPay !== ""
+                              ? r.finalPay
+                              : baseAfter > 0
+                                ? Math.max(
+                                    0,
+                                    baseAfter -
+                                      num(r.pTax) -
+                                      num(r.employeeEsi ?? r.empeEsi) -
+                                      num(r.employerEsi ?? r.emplEsi),
+                                  )
+                                : null;
+
+                          return (
+                            <tr
+                              key={`${entryDate || "inc"}-${i}`}
+                              className={`border-t border-stone-200 dark:border-slate-800 ${
+                                i === 0
+                                  ? "bg-teal-50/40 dark:bg-teal-950/30"
+                                  : "hover:bg-stone-50 dark:hover:bg-slate-800/60"
+                              }`}
+                            >
+                              <td className="py-3 pl-5 pr-3 sm:pl-6">
+                                <div className="flex flex-wrap items-center gap-2 font-medium text-stone-900 dark:text-slate-100">
+                                  <span>{fmtDate(entryDate)}</span>
+                                  {r.isApplied === false && (
+                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                      Pending
+                                    </span>
+                                  )}
+                                </div>
+                                {r.note && (
+                                  <div
+                                    className="mt-0.5 max-w-[240px] truncate text-xs text-stone-500 dark:text-slate-400"
+                                    title={r.note}
+                                  >
+                                    {r.note}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-3 py-3 text-right">
+                                {amt > 0 ? (
+                                  <span className="text-emerald-700 dark:text-emerald-400">
+                                    +{money(amt)}
+                                    {pct !== null && (
+                                      <span className="ml-1 text-xs text-stone-500 dark:text-slate-400">
+                                        {pct.toFixed(1)}%
+                                      </span>
+                                    )}
+                                  </span>
+                                ) : (
+                                  <span className="text-stone-400 dark:text-slate-500">
+                                    Starting pay
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-3 text-right font-semibold text-stone-900 dark:text-slate-100">
+                                {money(baseAfter)}
+                              </td>
+                              <td className="py-3 pl-3 pr-5 text-right text-stone-600 dark:text-slate-300 sm:pr-6">
+                                {moneyOrDash(netAfter)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {!loading && incrementLogs.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3 text-sm text-stone-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400 sm:px-6">
+                    <span>
+                      Showing {incrementLogs.length}
+                      {incrementPagination?.totalCount
+                        ? ` of ${incrementPagination.totalCount}`
+                        : ""}
+                    </span>
+                    {historyError && (
+                      <span className="text-rose-700 dark:text-rose-400">{historyError}</span>
+                    )}
+                    {hasMore && (
+                      <button
+                        type="button"
+                        onClick={loadMore}
+                        disabled={loadingMore}
+                        className="cursor-pointer rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                      >
+                        {loadingMore ? "Loading…" : "Load older entries"}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
             )}
             <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
               {hasSalary || loading ? (
@@ -1921,229 +2259,6 @@ const setPackageEditField = (key) => (e) => {
                 )}
               </aside>
             </div>
-
-            {/* Increment history toggle */}
-            <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
-              <label
-                htmlFor="showIncrementHistory"
-                className="flex cursor-pointer items-center gap-3"
-              >
-                <input
-                  id="showIncrementHistory"
-                  type="checkbox"
-                  checked={showIncrementHistory}
-                  onChange={(e) => setShowIncrementHistory(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded border-stone-300 text-teal-700 focus:ring-teal-600 dark:border-slate-600 dark:bg-slate-800"
-                />
-
-                <span className="text-sm font-semibold text-stone-900 dark:text-slate-100">
-                  Show increment history
-                </span>
-              </label>
-
-              {showIncrementHistory && (
-                <span className="text-xs text-stone-500 dark:text-slate-400">
-                  {incrementPagination?.totalCount ?? incrementLogs.length}{" "}
-                  entries
-                </span>
-              )}
-            </div>
-
-            {/* Increment history */}
-            {showIncrementHistory && (
-              <section
-                aria-label="Increment history"
-                className="overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="flex items-baseline justify-between px-5 py-4 sm:px-6">
-                  <h2 className="text-base font-semibold text-stone-900 dark:text-slate-100">
-                    Increment history
-                  </h2>
-                  {!loading && incrementLogs.length > 0 && (
-                    <span className="text-xs text-stone-500 dark:text-slate-400">
-                      {incrementPagination?.totalCount ?? incrementLogs.length}{" "}
-                      {(incrementPagination?.totalCount ??
-                        incrementLogs.length) === 1
-                        ? "entry"
-                        : "entries"}
-                    </span>
-                  )}
-                </div>
-
-                {loading ? (
-                  <div
-                    className="space-y-2 px-5 pb-5 sm:px-6"
-                    aria-hidden="true"
-                  >
-                    <div className="h-9 animate-pulse rounded bg-stone-100 dark:bg-slate-800" />
-                    <div className="h-9 animate-pulse rounded bg-stone-100 dark:bg-slate-800" />
-                  </div>
-                ) : incrementLogs.length === 0 ? (
-                  <p className="border-t border-stone-200 px-6 py-10 text-center text-sm text-stone-500 dark:border-slate-800 dark:text-slate-400">
-                    No increments yet. Each raise you save will be listed here.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto border-t border-stone-200 dark:border-slate-800">
-                    <table className="w-full min-w-[560px] text-left text-sm">
-                      <thead className="bg-stone-50 text-xs text-stone-500 dark:bg-slate-800/70 dark:text-slate-400">
-                        <tr>
-                          <th className="py-3 pl-5 pr-3 font-medium sm:pl-6">
-                            Effective
-                          </th>
-                          <th className="px-3 py-3 text-right font-medium">
-                            Increase
-                          </th>
-                          <th className="px-3 py-3 text-right font-medium">
-                            Base pay after
-                          </th>
-                          <th className="py-3 pl-3 pr-5 text-right font-medium sm:pr-6">
-                            Net pay after
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="tabular-nums">
-                        {incrementLogs.map((r, i) => {
-                          const rawAmt = r.incAmount ?? r.amount ?? r.incrementAmount;
-                          const rawAfterBase = r.newBasePay ?? r.basePay ?? r.currentSalary;
-                          const rawBeforeBase = r.previousBasePay;
-                          const prevRowBase =
-                            incrementLogs[i + 1]?.basePay ??
-                            incrementLogs[i + 1]?.currentSalary;
-
-                          const before =
-                            rawBeforeBase !== undefined &&
-                            rawBeforeBase !== null &&
-                            rawBeforeBase !== ""
-                              ? num(rawBeforeBase)
-                              : rawAfterBase !== undefined &&
-                                  rawAfterBase !== null &&
-                                  rawAfterBase !== "" &&
-                                  rawAmt !== undefined &&
-                                  rawAmt !== null &&
-                                  rawAmt !== ""
-                                ? Math.max(0, num(rawAfterBase) - num(rawAmt))
-                                : num(prevRowBase);
-
-                          const amt =
-                            rawAmt !== undefined &&
-                            rawAmt !== null &&
-                            rawAmt !== ""
-                              ? num(rawAmt)
-                              : rawAfterBase !== undefined &&
-                                  rawAfterBase !== null &&
-                                  rawAfterBase !== "" &&
-                                  before > 0
-                                ? Math.max(0, num(rawAfterBase) - before)
-                                : 0;
-
-                          const baseAfter =
-                            rawAfterBase !== undefined &&
-                            rawAfterBase !== null &&
-                            rawAfterBase !== "" &&
-                            num(rawAfterBase) > 0 &&
-                            !(amt > 0 && num(rawAfterBase) === before)
-                              ? num(rawAfterBase)
-                              : before + amt;
-
-                          const entryDate =
-                            r.effectiveFrom ??
-                            r.date ??
-                            r.incrementDate ??
-                            r.createdAt;
-                          const pct =
-                            amt > 0 && before > 0 ? (amt / before) * 100 : null;
-                          const netAfter =
-                            r.finalPay !== undefined &&
-                            r.finalPay !== null &&
-                            r.finalPay !== ""
-                              ? r.finalPay
-                              : baseAfter > 0
-                                ? Math.max(
-                                    0,
-                                    baseAfter -
-                                      num(r.pTax) -
-                                      num(r.employeeEsi) -
-                                      num(r.employerEsi),
-                                  )
-                                : null;
-
-                          return (
-                            <tr
-                              key={`${entryDate || "inc"}-${i}`}
-                              className={`border-t border-stone-200 dark:border-slate-800 ${
-                                i === 0
-                                  ? "bg-teal-50/40 dark:bg-teal-950/30"
-                                  : "hover:bg-stone-50 dark:hover:bg-slate-800/60"
-                              }`}
-                            >
-                              <td className="py-3 pl-5 pr-3 sm:pl-6">
-                                <div className="font-medium text-stone-900 dark:text-slate-100">
-                                  {fmtDate(entryDate)}
-                                </div>
-                                {r.note && (
-                                  <div
-                                    className="mt-0.5 max-w-[240px] truncate text-xs text-stone-500 dark:text-slate-400"
-                                    title={r.note}
-                                  >
-                                    {r.note}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="px-3 py-3 text-right">
-                                {amt > 0 ? (
-                                  <span className="text-emerald-700 dark:text-emerald-400">
-                                    +{money(amt)}
-                                    {pct !== null && (
-                                      <span className="ml-1 text-xs text-stone-500 dark:text-slate-400">
-                                        {pct.toFixed(1)}%
-                                      </span>
-                                    )}
-                                  </span>
-                                ) : (
-                                  <span className="text-stone-400 dark:text-slate-500">
-                                    Starting pay
-                                  </span>
-                                )}
-                              </td>
-                              <td className="px-3 py-3 text-right font-semibold text-stone-900 dark:text-slate-100">
-                                {money(baseAfter)}
-                              </td>
-                              <td className="py-3 pl-3 pr-5 text-right text-stone-600 dark:text-slate-300 sm:pr-6">
-                                {moneyOrDash(netAfter)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {!loading && incrementLogs.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3 text-sm text-stone-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400 sm:px-6">
-                    <span>
-                      Showing {incrementLogs.length}
-                      {incrementPagination?.totalCount
-                        ? ` of ${incrementPagination.totalCount}`
-                        : ""}
-                    </span>
-                    {historyError && (
-                      <span className="text-rose-700 dark:text-rose-400">{historyError}</span>
-                    )}
-                    {hasMore && (
-                      <button
-                        type="button"
-                        onClick={loadMore}
-                        disabled={loadingMore}
-                        className="cursor-pointer rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                      >
-                        {loadingMore ? "Loading…" : "Load older entries"}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
           </div>
         )}
 
