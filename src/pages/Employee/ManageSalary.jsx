@@ -1,4 +1,5 @@
 import employeeStore from "@/zustand/Store/employeeStore";
+import deliveryPartnerStore from "@/zustand/Store/deliveryPartnerStore";
 import {
     MONTH_OPTIONS,
     MONTH_MAP,
@@ -15,19 +16,40 @@ import {
     num,
     todayISO,
 } from "../../utils/salaryHelper";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, FileText, Eye, X, Upload } from "lucide-react";
 
 const LIST_ROUTE = "/dashboard/employee-list";
 
 const EXPENSE_ROUTE = "/dashboard/expense";
+const EMPLOYEE_DOCS_FOLDER = "employeeDocs";
 const PAGE_SIZE = 10;
 const FY_OPTIONS = fyOptions(5);
+
+const DOCUMENT_TYPES = [
+    { value: "ADHAR", label: "Aadhaar Card" },
+    { value: "PAN", label: "PAN Card" },
+    { value: "EPIC", label: "EPIC / Voter Card" },
+    { value: "DRIVING_LICENCE", label: "Driving Licence" },
+    { value: "CHEQUE_BOOK", label: "Cheque Book" },
+    { value: "BANK_DETAILS", label: "Bank Details" },
+    { value: "PASSPORT", label: "Passport" },
+    { value: "PHOTO", label: "Photo" },
+    { value: "OTHER", label: "Other" },
+];
+
+const ALLOWED_DOC_EXTENSIONS = new Set(["jpg", "jpeg", "png", "pdf"]);
+const ALLOWED_DOC_MIME_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "application/pdf",
+]);
 
 const TABS = [
     { id: "payment", label: "Pay salary" },
     { id: "package", label: "Salary package" },
+    { id: "documents", label: "Documents" },
 ];
 
 /* ---------- form defaults ---------- */
@@ -277,6 +299,7 @@ const ManageSalary = () => {
     const targetId = params.employeeId || location.state?.employeeId;
 
     const employees = employeeStore((s) => s.employees);
+    const employeeDetails = employeeStore((s) => s.employeeDetails);
     const incrementLogs = employeeStore((s) => s.incrementLogs);
     const incrementPagination = employeeStore((s) => s.incrementPagination);
     const currentPackage = employeeStore((s) => s.currentPackage);
@@ -284,9 +307,12 @@ const ManageSalary = () => {
     const addEmployeeSalary = employeeStore((s) => s.addEmployeeSalary);
     const addOrUpdateEmployeeSalaryInfo = employeeStore((s) => s.addOrUpdateEmployeeSalaryInfo);
     const addSalaryIncrementLog = employeeStore((s) => s.addSalaryIncrementLog);
+    const getEmployeeDetailsById = employeeStore((s) => s.getEmployeeDetailsById);
+    const uploadEmployeeDocs = employeeStore((s) => s.uploadEmployeeDocs);
     const getIncrementLogs = employeeStore((s) => s.getSalaryIncrementLogsById);
     const clearIncrementLogs = employeeStore((s) => s.clearIncrementLogs);
     const salaryEditEligibility = employeeStore((s) => s.salaryEditEligibility);
+    const getSignedUrl = deliveryPartnerStore((s) => s.getSignedUrl);
 
     const canEditPackage = salaryEditEligibility?.canEditPackage === true;
 
@@ -335,23 +361,43 @@ const ManageSalary = () => {
     const [setupErrors, setSetupErrors] = useState({});
     const [showIncrementHistory, setShowIncrementHistory] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [docSignedUrls, setDocSignedUrls] = useState({});
+    const [docErrors, setDocErrors] = useState({});
+    const [docsLoading, setDocsLoading] = useState(false);
+    const [previewDoc, setPreviewDoc] = useState(null);
+    const [uploadModalOpen, setUploadModalOpen] = useState(false);
+    const [uploadDocType, setUploadDocType] = useState("ADHAR");
+    const [uploadCustomType, setUploadCustomType] = useState("");
+    const [uploadFile, setUploadFile] = useState(null);
+    const [uploadError, setUploadError] = useState("");
+    const [uploadingDoc, setUploadingDoc] = useState(false);
+    const docFileInputRef = useRef(null);
 
     const employee = useMemo(
         () =>
+            (employeeDetails?.id === targetId ? employeeDetails : null) ||
             employees.find((e) => e.id === targetId) ||
             location.state?.employee ||
             null,
-        [employees, targetId, location.state],
+        [employeeDetails, employees, targetId, location.state],
     );
 
-    /* ----- current salary package (employeeSalary) ----- */
+    const employeeDocs = useMemo(
+        () => (Array.isArray(employee?.employeeDocs) ? employee.employeeDocs : []),
+        [employee?.employeeDocs],
+    );
 
-    const pkgBase = num(currentPackage?.basePay ?? currentBasePay);
-    const pkgPTax = num(currentPackage?.pTax);
-    const pkgEsiNo = currentPackage?.esiNo ?? "";
-    const pkgEmployeeEsi = num(currentPackage?.employeeEsi);
-    const pkgEmployerEsi = num(currentPackage?.employerEsi);
-    const pkgNet = num(currentPackage?.finalPay ?? pkgBase - pkgPTax - pkgEmployeeEsi - pkgEmployerEsi);
+    /* ----- current salary package (empDetails.salary) ----- */
+
+    const salaryInfo = employeeDetails?.id === targetId
+        ? (employeeDetails?.salary ?? currentPackage)
+        : currentPackage;
+    const pkgBase = num(salaryInfo?.basePay ?? currentBasePay);
+    const pkgPTax = num(salaryInfo?.pTax);
+    const pkgEsiNo = salaryInfo?.esiNo ?? "";
+    const pkgEmployeeEsi = num(salaryInfo?.employeeEsi);
+    const pkgEmployerEsi = num(salaryInfo?.employerEsi);
+    const pkgNet = num(salaryInfo?.finalPay ?? pkgBase - pkgPTax - pkgEmployeeEsi - pkgEmployerEsi);
     const hasSalary = status === "ready" && pkgBase > 0;
     const loading = status === "loading";
 
@@ -360,24 +406,89 @@ const ManageSalary = () => {
     /* ----- loading ----- */
 
     const loadHistory = useCallback(
-        // eslint-disable-next-line react-hooks/preserve-manual-memoization
-        async (extra = {}, append = false) => {
+        async () => {
             if (!targetId) return false;
             setHistoryError(null);
             try {
-                await getIncrementLogs(
-                    targetId,
-                    { limit: PAGE_SIZE, ...extra },
-                    append,
-                );
+                await Promise.all([
+                    getEmployeeDetailsById(targetId),
+                    getIncrementLogs(targetId, { limit: PAGE_SIZE }).catch(
+                        (err) => {
+                            setHistoryError(
+                                apiMessage(
+                                    err,
+                                    "Couldn't load increment history.",
+                                ),
+                            );
+                        },
+                    ),
+                ]);
                 return true;
             } catch (err) {
-                setHistoryError(apiMessage(err, "Couldn't load this salary record."));
+                setHistoryError(apiMessage(err, "Couldn't load employee details."));
                 return false;
             }
         },
-        [targetId, getIncrementLogs],
+        [targetId, getEmployeeDetailsById, getIncrementLogs],
     );
+
+    useEffect(() => {
+        if (!employeeDocs.length) {
+            setDocSignedUrls({});
+            setDocErrors({});
+            setDocsLoading(false);
+            return;
+        }
+
+        let cancelled = false;
+        setDocsLoading(true);
+        setDocErrors({});
+
+        const fetchSignedUrls = async () => {
+            const urls = {};
+            const errs = {};
+
+            await Promise.all(
+                employeeDocs.map(async (doc) => {
+                    const rawUrl = doc?.docUrl;
+                    if (!rawUrl) return;
+
+                    if (
+                        typeof rawUrl === "string" &&
+                        (rawUrl.startsWith("http://") ||
+                            rawUrl.startsWith("https://") ||
+                            rawUrl.startsWith("blob:"))
+                    ) {
+                        urls[doc.id] = rawUrl;
+                        return;
+                    }
+
+                    try {
+                        const signed = await getSignedUrl(rawUrl, EMPLOYEE_DOCS_FOLDER);
+                        if (signed) {
+                            urls[doc.id] = signed;
+                        } else {
+                            errs[doc.id] = "Signed URL was empty.";
+                        }
+                    } catch (err) {
+                        errs[doc.id] = apiMessage(err, "Couldn't load document URL.");
+                    }
+                }),
+            );
+
+            if (!cancelled) {
+                setDocSignedUrls(urls);
+                setDocErrors(errs);
+                setDocsLoading(false);
+            }
+        };
+
+        fetchSignedUrls();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [employeeDocs, getSignedUrl]);
 
     useEffect(() => {
         if (!targetId) return undefined;
@@ -418,9 +529,122 @@ const ManageSalary = () => {
     }, [status, pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi, payDirty]);
 
     const loadMore = async () => {
+        if (!targetId || !incrementPagination?.nextCursor) return;
         setLoadingMore(true);
-        await loadHistory({ cursor: incrementPagination?.nextCursor }, true);
-        setLoadingMore(false);
+        setHistoryError(null);
+        try {
+            await getIncrementLogs(
+                targetId,
+                { limit: PAGE_SIZE, cursor: incrementPagination.nextCursor },
+                true,
+            );
+        } catch (err) {
+            setHistoryError(apiMessage(err, "Couldn't load older entries."));
+        } finally {
+            setLoadingMore(false);
+        }
+    };
+
+    const retrySingleDocUrl = async (doc) => {
+        if (!doc?.docUrl) return;
+        setDocErrors((prev) => ({ ...prev, [doc.id]: undefined }));
+        try {
+            const signed = await getSignedUrl(doc.docUrl, EMPLOYEE_DOCS_FOLDER);
+            if (signed) {
+                setDocSignedUrls((prev) => ({ ...prev, [doc.id]: signed }));
+            } else {
+                setDocErrors((prev) => ({ ...prev, [doc.id]: "Signed URL was empty." }));
+            }
+        } catch (err) {
+            setDocErrors((prev) => ({
+                ...prev,
+                [doc.id]: apiMessage(err, "Couldn't load document URL."),
+            }));
+        }
+    };
+
+    const openUploadModal = () => {
+        setUploadDocType("ADHAR");
+        setUploadCustomType("");
+        setUploadFile(null);
+        setUploadError("");
+        if (docFileInputRef.current) {
+            docFileInputRef.current.value = "";
+        }
+        setUploadModalOpen(true);
+    };
+
+    const closeUploadModal = () => {
+        if (uploadingDoc) return;
+        setUploadModalOpen(false);
+        setUploadError("");
+    };
+
+    const handleDocFileChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+            setUploadFile(null);
+            return;
+        }
+
+        const ext = file.name?.split(".").pop()?.toLowerCase() || "";
+        const isValidType =
+            ALLOWED_DOC_EXTENSIONS.has(ext) ||
+            ALLOWED_DOC_MIME_TYPES.has(file.type);
+
+        if (!isValidType) {
+            setUploadFile(null);
+            setUploadError("Please select a JPG, JPEG, PNG, or PDF file.");
+            e.target.value = "";
+            return;
+        }
+
+        setUploadError("");
+        setUploadFile(file);
+    };
+
+    const handleUploadDocument = async (e) => {
+        e.preventDefault();
+        if (uploadingDoc) return;
+
+        const docKey =
+            uploadDocType === "OTHER"
+                ? uploadCustomType.trim()
+                : uploadDocType;
+
+        if (!docKey) {
+            setUploadError("Please enter a document type name.");
+            return;
+        }
+
+        if (!uploadFile) {
+            setUploadError("Please select a file (JPG, JPEG, PNG, or PDF).");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("employeeId", targetId);
+        formData.append(docKey, uploadFile);
+
+        setUploadingDoc(true);
+        setUploadError("");
+        try {
+            await uploadEmployeeDocs(formData);
+            setUploadModalOpen(false);
+            setUploadFile(null);
+            setUploadCustomType("");
+            if (docFileInputRef.current) {
+                docFileInputRef.current.value = "";
+            }
+            await loadHistory();
+            showToast("success", "Document uploaded successfully.");
+        } catch (err) {
+            setUploadError(
+                apiMessage(err, "Couldn't upload document. Try again."),
+            );
+        } finally {
+            setUploadingDoc(false);
+        }
     };
 
     /* ----- payment form ----- */
@@ -745,7 +969,7 @@ const setPackageEditField = (key) => (e) => {
                         No employee selected
                     </p>
                     <p className="mt-1 text-sm text-stone-500 dark:text-slate-400">
-                        Open this page from the employee list to manage their salary.
+                        Open this page from the employee list to manage this employee.
                     </p>
                     <Link
                         to={LIST_ROUTE}
@@ -795,8 +1019,8 @@ const setPackageEditField = (key) => (e) => {
                 <StatusBadge status={employee?.status} />
               </div>
               <p className="text-sm text-stone-500 dark:text-slate-400">
-                {employee?.empPhone ? `${employee.empPhone} · ` : ""}Manage
-                salary
+                {employee?.empPhone ? `${employee.empPhone} · ` : ""}
+                {employee?.empEmail ? `${employee.empEmail} · ` : ""}Manage employee
               </p>
             </div>
           </div>
@@ -836,8 +1060,8 @@ const setPackageEditField = (key) => (e) => {
 
         <div
           role="tablist"
-          aria-label="Salary actions"
-          className="mb-5 inline-flex rounded-lg border border-stone-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
+          aria-label="Employee actions"
+          className="mb-5 inline-flex flex-wrap rounded-lg border border-stone-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
         >
           {TABS.map((t) => (
             <button
@@ -851,13 +1075,24 @@ const setPackageEditField = (key) => (e) => {
                 setTab(t.id);
                 setNotice(null);
               }}
-              className={`cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${
                 tab === t.id
                   ? "bg-teal-700 text-white"
                   : "text-stone-600 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800"
               }`}
             >
-              {t.label}
+              <span>{t.label}</span>
+              {t.id === "documents" && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                    tab === t.id
+                      ? "bg-white/20 text-white"
+                      : "bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-300"
+                  }`}
+                >
+                  {employeeDocs.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -1667,13 +1902,14 @@ const setPackageEditField = (key) => (e) => {
                       </thead>
                       <tbody className="tabular-nums">
                         {incrementLogs.map((r, i) => {
-                          const amt = num(r.amount);
+                          const amt = num(r.amount ?? r.incrementAmount);
                           const before = num(r.previousBasePay);
+                          const entryDate = r.date ?? r.incrementDate ?? r.createdAt;
                           const pct =
                             amt > 0 && before > 0 ? (amt / before) * 100 : null;
                           return (
                             <tr
-                              key={`${r.date}-${i}`}
+                              key={`${entryDate || "inc"}-${i}`}
                               className={`border-t border-stone-200 dark:border-slate-800 ${
                                 i === 0
                                   ? "bg-teal-50/40 dark:bg-teal-950/30"
@@ -1682,7 +1918,7 @@ const setPackageEditField = (key) => (e) => {
                             >
                               <td className="py-3 pl-5 pr-3 sm:pl-6">
                                 <div className="font-medium text-stone-900 dark:text-slate-100">
-                                  {fmtDate(r.date)}
+                                  {fmtDate(entryDate)}
                                 </div>
                                 {r.note && (
                                   <div
@@ -1748,6 +1984,367 @@ const setPackageEditField = (key) => (e) => {
                 )}
               </section>
             )}
+          </div>
+        )}
+
+        {/* ---------- Documents ---------- */}
+        {tab === "documents" && (
+          <div
+            role="tabpanel"
+            id="panel-documents"
+            aria-labelledby="tab-documents"
+            className="rounded-xl border border-stone-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+          >
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-stone-900 dark:text-slate-100">
+                  Employee Documents
+                </h2>
+                <p className="mt-0.5 text-sm text-stone-500 dark:text-slate-400">
+                  Uploaded identity and verification documents for{" "}
+                  {employee?.empName || "this employee"}.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-600 dark:bg-slate-800 dark:text-slate-300">
+                  {employeeDocs.length}{" "}
+                  {employeeDocs.length === 1 ? "document" : "documents"}
+                </span>
+                <button
+                  type="button"
+                  onClick={openUploadModal}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                >
+                  <Upload size={14} />
+                  Upload Document
+                </button>
+              </div>
+            </div>
+
+            {loading && !employeeDocs.length ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="h-64 animate-pulse rounded-xl border border-stone-200 bg-stone-50 dark:border-slate-800 dark:bg-slate-800/70"
+                  />
+                ))}
+              </div>
+            ) : employeeDocs.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-stone-200 px-6 py-14 text-center dark:border-slate-800">
+                <FileText
+                  size={28}
+                  className="mx-auto text-stone-400 dark:text-slate-500"
+                />
+                <p className="mt-3 text-sm font-medium text-stone-800 dark:text-slate-200">
+                  No documents uploaded
+                </p>
+                <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
+                  Documents attached to this employee will appear here.
+                </p>
+                <button
+                  type="button"
+                  onClick={openUploadModal}
+                  className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-teal-800"
+                >
+                  <Upload size={14} />
+                  Upload Document
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {employeeDocs.map((doc) => {
+                  const signedUrl = docSignedUrls[doc.id];
+                  const docErr = docErrors[doc.id];
+                  const isPdf =
+                    doc?.docUrl?.toLowerCase().endsWith(".pdf") ||
+                    signedUrl?.toLowerCase().includes(".pdf");
+
+                  return (
+                    <div
+                      key={doc.id}
+                      className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-stone-50/50 dark:border-slate-800 dark:bg-slate-800/40"
+                    >
+                      {/* Preview area */}
+                      <div className="relative flex h-48 items-center justify-center overflow-hidden border-b border-stone-200 bg-stone-100 dark:border-slate-800 dark:bg-slate-950">
+                        {docsLoading && !signedUrl && !docErr ? (
+                          <div className="flex flex-col items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
+                            <RefreshCw size={18} className="animate-spin" />
+                            <span>Loading preview...</span>
+                          </div>
+                        ) : docErr ? (
+                          <div className="px-4 text-center">
+                            <p className="text-xs text-rose-600 dark:text-rose-400">
+                              {docErr}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => retrySingleDocUrl(doc)}
+                              className="mt-2 cursor-pointer rounded-md border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                            >
+                              Retry
+                            </button>
+                          </div>
+                        ) : signedUrl ? (
+                          isPdf ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewDoc({
+                                  label: doc.docName || "Document",
+                                  url: signedUrl,
+                                  isPdf: true,
+                                })
+                              }
+                              className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 text-stone-600 transition hover:bg-stone-200/60 dark:text-slate-300 dark:hover:bg-slate-900/60"
+                            >
+                              <FileText size={34} className="text-teal-700 dark:text-teal-400" />
+                              <span className="text-xs font-medium">
+                                PDF Document
+                              </span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewDoc({
+                                  label: doc.docName || "Document",
+                                  url: signedUrl,
+                                  isPdf: false,
+                                })
+                              }
+                              className="group relative h-full w-full cursor-pointer overflow-hidden"
+                              title="Click to view full image"
+                            >
+                              <img
+                                src={signedUrl}
+                                alt={doc.docName || "Employee document"}
+                                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                              />
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/35 group-hover:opacity-100">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-medium">
+                                  <Eye size={14} /> View
+                                </span>
+                              </span>
+                            </button>
+                          )
+                        ) : (
+                          <span className="text-xs text-stone-400 dark:text-slate-500">
+                            No preview available
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Details & View action */}
+                      <div className="flex flex-1 flex-col gap-3 p-4">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-semibold text-stone-900 dark:text-slate-100">
+                            {doc.docName || "Document"}
+                          </h3>
+                          <p className="mt-0.5 text-[11px] text-stone-500 dark:text-slate-400">
+                            Uploaded {fmtDate(doc.createdAt)}
+                          </p>
+                        </div>
+
+                        {signedUrl && (
+                          <div className="mt-auto pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewDoc({
+                                  label: doc.docName || "Document",
+                                  url: signedUrl,
+                                  isPdf,
+                                })
+                              }
+                              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800"
+                            >
+                              <Eye size={13} />
+                              View
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Document upload modal */}
+        {uploadModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm dark:bg-black/70"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeUploadModal();
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="upload-doc-modal-title"
+              className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-center justify-between border-b border-stone-200 pb-3 dark:border-slate-800">
+                <div>
+                  <h3
+                    id="upload-doc-modal-title"
+                    className="text-base font-semibold text-stone-900 dark:text-slate-100"
+                  >
+                    Upload Employee Document
+                  </h3>
+                  <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                    Accepted formats: JPG, JPEG, PNG, or PDF
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeUploadModal}
+                  disabled={uploadingDoc}
+                  className="cursor-pointer rounded-full p-1 text-stone-500 hover:bg-stone-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800"
+                  aria-label="Close upload modal"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleUploadDocument} className="mt-4 space-y-4">
+                <div>
+                  <label
+                    htmlFor="emp-doc-type"
+                    className="mb-1 block text-sm font-medium text-stone-800 dark:text-slate-200"
+                  >
+                    Document type
+                  </label>
+                  <select
+                    id="emp-doc-type"
+                    value={uploadDocType}
+                    onChange={(e) => {
+                      setUploadDocType(e.target.value);
+                      setUploadError("");
+                    }}
+                    disabled={uploadingDoc}
+                    className={`${inputBase} cursor-pointer border-stone-300 pl-3 dark:border-slate-700`}
+                  >
+                    {DOCUMENT_TYPES.map((dt) => (
+                      <option key={dt.value} value={dt.value}>
+                        {dt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {uploadDocType === "OTHER" && (
+                  <Field
+                    label="Document name"
+                    type="text"
+                    placeholder="e.g. EXPERIENCE_LETTER"
+                    value={uploadCustomType}
+                    onChange={(e) => {
+                      setUploadCustomType(e.target.value);
+                      setUploadError("");
+                    }}
+                    disabled={uploadingDoc}
+                  />
+                )}
+
+                <div>
+                  <label
+                    htmlFor="emp-doc-file"
+                    className="mb-1 block text-sm font-medium text-stone-800 dark:text-slate-200"
+                  >
+                    Document file
+                  </label>
+                  <input
+                    ref={docFileInputRef}
+                    id="emp-doc-file"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                    onChange={handleDocFileChange}
+                    disabled={uploadingDoc}
+                    className="block w-full cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:file:bg-teal-950/60 dark:file:text-teal-300 dark:hover:file:bg-teal-900/60"
+                  />
+                  {uploadFile && (
+                    <p className="mt-1.5 truncate text-xs text-stone-500 dark:text-slate-400">
+                      Selected: <span className="font-medium text-stone-800 dark:text-slate-200">{uploadFile.name}</span>
+                    </p>
+                  )}
+                </div>
+
+                {uploadError && (
+                  <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                    {uploadError}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeUploadModal}
+                    disabled={uploadingDoc}
+                    className={ghostBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={uploadingDoc}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {uploadingDoc && <RefreshCw size={14} className="animate-spin" />}
+                    {uploadingDoc ? "Uploading..." : "Upload"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Document preview modal */}
+        {previewDoc && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setPreviewDoc(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={previewDoc.label}
+              className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5 dark:border-slate-800">
+                <h3 className="text-sm font-semibold text-stone-900 dark:text-slate-100">
+                  {previewDoc.label}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="cursor-pointer rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  aria-label="Close preview"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="flex max-h-[78vh] items-center justify-center overflow-auto bg-stone-100 p-4 dark:bg-slate-950">
+                {previewDoc.isPdf ? (
+                  <iframe
+                    src={previewDoc.url}
+                    title={previewDoc.label}
+                    className="h-[70vh] w-full rounded-lg bg-white"
+                  />
+                ) : (
+                  <img
+                    src={previewDoc.url}
+                    alt={previewDoc.label}
+                    className="max-h-[72vh] w-auto rounded-lg object-contain shadow-md"
+                  />
+                )}
+              </div>
+            </div>
           </div>
         )}
         {/* Toast notification */}

@@ -3,7 +3,7 @@ import  { useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 const LIST_ROUTE = "/dashboard/employee-list";
-const MANAGE_SALARY_ROUTE = "/dashboard/manage-salary";
+const MANAGE_EMPLOYEE_ROUTE = "/dashboard/manage-employee";
 
 
 const EMPTY_FORM = {
@@ -231,7 +231,7 @@ const RegisterEmployee = () => {
           const created = res?.data ?? res?.employee ?? res;
 
           if (created?.id) {
-            navigate(MANAGE_SALARY_ROUTE, {
+            navigate(`${MANAGE_EMPLOYEE_ROUTE}/${created.id}`, {
               state: {
                 employeeId: created.id,
                 employee: created,

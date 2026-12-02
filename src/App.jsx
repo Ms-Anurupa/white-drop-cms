@@ -128,6 +128,7 @@ const App = () => {
                 <Route path="salary-list" element={<SalaryPaymentLogs />} />
                 <Route path="employee-salary/:employeeId" element={<EmployeeSalary />} />
                 <Route path="create-salary" element={<ExpenseListing />} />
+                <Route path="manage-employee/:employeeId" element={<ManageSalary />} />
                 <Route path="manage-salary/:employeeId" element={<ManageSalary />} />
                 <Route path="create-expense" element={<CreateExpense />} />
                 <Route path="expense-category" element={<ExpenseCategory />} />

@@ -112,14 +112,13 @@ function EmployeeRow({ emp }) {
           <button
             type="button"
             onClick={() =>
-              navigate(`/dashboard/manage-salary/${emp.id}`, {
+              navigate(`/dashboard/manage-employee/${emp.id}`, {
                 state: { employeeId: emp.id, employee: emp },
               })
             }
             className="cursor-pointer rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-          {console.log(emp.id, emp)}
-            Manage Salary
+            Manage Employee
           </button>
         </td>
 
@@ -315,7 +314,7 @@ const EmployeeList = () => {
 
 
                 <th className="px-3 py-3 text-center font-medium">
-                  Manage Salary
+                  Manage Employee
                 </th>
                 <th className="px-3 py-3 pr-4 font-medium sm:pr-6">Salary History</th>
               </tr>

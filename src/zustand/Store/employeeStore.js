@@ -20,9 +20,10 @@ const employeeStore = create((set, get) => ({
   salaryEmployee: null,
 
   // Per-employee salary package + increment history (employeeSalary)
+  employeeDetails: null,
   incrementLogs: [],
   incrementPagination: null,
-  currentPackage: null, // { basePay, pTax, esi, finalPay, lastUpdated }
+  currentPackage: null, // { basePay, pTax, esiNo, employeeEsi, employerEsi, finalPay, lastUpdated }
   currentBasePay: null,
 
   // All-employee payment log listing
@@ -232,6 +233,68 @@ const employeeStore = create((set, get) => ({
     }
   },
 
+  // Full employee details including salary, employeeDocs, and paidSalaries
+  getEmployeeDetailsById: async (employeeId) => {
+    const response = await api.get("/admin/getEmployeeDetailsById", {
+      params: { employeeId },
+      withAuth: true,
+    });
+
+    const empDetails = response.data?.empDetails || response.data?.data || null;
+    const salary = empDetails?.salary || null;
+    const increments = Array.isArray(salary?.increments)
+      ? salary.increments
+      : [];
+    const paidSalaries = Array.isArray(empDetails?.paidSalaries)
+      ? empDetails.paidSalaries
+      : [];
+
+    const hasSalary = Boolean(salary && Number(salary.basePay) > 0);
+    const hasAnyIncrement = increments.length > 0;
+    const hasAnySalaryPaid = paidSalaries.length > 0;
+    const canEditPackage =
+      empDetails?.canEditPackage ??
+      salary?.canEditPackage ??
+      (hasSalary && !hasAnyIncrement && !hasAnySalaryPaid);
+
+    set({
+      employeeDetails: empDetails,
+      currentPackage: salary,
+      currentBasePay: salary?.basePay ?? 0,
+      salaryEditEligibility: {
+        hasSalary,
+        hasAnyIncrement,
+        hasAnySalaryPaid,
+        canEditPackage,
+      },
+    });
+
+    return empDetails;
+  },
+
+  // Upload employee documents (multipart/form-data)
+  uploadEmployeeDocs: async (formData) => {
+    set({ loading: true, error: null });
+
+    try {
+      const response = await api.post("/admin/uploadEmployeeDocs", formData, {
+        withAuth: true,
+      });
+
+      set({ loading: false });
+
+      return response.data;
+    } catch (error) {
+      set({
+        loading: false,
+        error:
+          error.response?.data?.message ||
+          "Failed to upload employee document",
+      });
+      throw error;
+    }
+  },
+
   // Salary package + increment history (cursor = ISO date of the last entry)
   getSalaryIncrementLogsById: async (
     employeeId,
@@ -243,20 +306,16 @@ const employeeStore = create((set, get) => ({
       withAuth: true,
     });
 
-    const payload = response.data.data || {};
-    const newLogs = payload.increments || [];
+    const rawData = response.data?.data;
+    const newLogs = Array.isArray(rawData)
+      ? rawData
+      : Array.isArray(rawData?.increments)
+        ? rawData.increments
+        : [];
 
     set((state) => ({
       incrementLogs: append ? [...state.incrementLogs, ...newLogs] : newLogs,
-      incrementPagination: response.data.pagination || null,
-      currentPackage: payload.currentPackage || null,
-      currentBasePay: payload.currentBasePay ?? 0,
-      salaryEditEligibility: {
-        hasSalary: payload.hasSalary ?? false,
-        hasAnyIncrement: payload.hasAnyIncrement ?? false,
-        hasAnySalaryPaid: payload.hasAnySalaryPaid ?? false,
-        canEditPackage: payload.canEditPackage ?? false,
-      },
+      incrementPagination: response.data?.pagination || null,
     }));
 
     return response.data;
@@ -273,10 +332,12 @@ const employeeStore = create((set, get) => ({
 
   clearIncrementLogs: () =>
     set({
+      employeeDetails: null,
       incrementLogs: [],
       incrementPagination: null,
       currentPackage: null,
       currentBasePay: null,
+      salaryEditEligibility: null,
     }),
 
   clearError: () => set({ error: null }),
