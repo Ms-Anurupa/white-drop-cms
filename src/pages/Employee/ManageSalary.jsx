@@ -49,6 +49,7 @@ const ALLOWED_DOC_MIME_TYPES = new Set([
 const TABS = [
     { id: "payment", label: "Pay salary" },
     { id: "package", label: "Salary package" },
+    { id: "profile", label: "Employee info" },
     { id: "documents", label: "Documents" },
 ];
 
@@ -73,7 +74,6 @@ const blankRevision = () => ({
     amount: "",
     date: todayISO(),
     pTax: "",
-    esiNo: "",
     employeeEsi: "",
     employerEsi: "",
     note: "",
@@ -308,6 +308,7 @@ const ManageSalary = () => {
     const addOrUpdateEmployeeSalaryInfo = employeeStore((s) => s.addOrUpdateEmployeeSalaryInfo);
     const addSalaryIncrementLog = employeeStore((s) => s.addSalaryIncrementLog);
     const getEmployeeDetailsById = employeeStore((s) => s.getEmployeeDetailsById);
+    const updateEmployeeInfo = employeeStore((s) => s.updateEmployeeInfo);
     const uploadEmployeeDocs = employeeStore((s) => s.uploadEmployeeDocs);
     const getIncrementLogs = employeeStore((s) => s.getSalaryIncrementLogsById);
     const clearIncrementLogs = employeeStore((s) => s.clearIncrementLogs);
@@ -358,6 +359,7 @@ const ManageSalary = () => {
     const [rev, setRev] = useState(blankRevision);
     const [revErrors, setRevErrors] = useState({});
     const [setup, setSetup] = useState(blankSetup);
+    const [setupDirty, setSetupDirty] = useState(false);
     const [setupErrors, setSetupErrors] = useState({});
     const [showIncrementHistory, setShowIncrementHistory] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
@@ -372,6 +374,15 @@ const ManageSalary = () => {
     const [uploadError, setUploadError] = useState("");
     const [uploadingDoc, setUploadingDoc] = useState(false);
     const docFileInputRef = useRef(null);
+    const [infoForm, setInfoForm] = useState({
+        empName: "",
+        empPhone: "",
+        empEmail: "",
+        empAddress: "",
+        esiNo: "",
+    });
+    const [infoDirty, setInfoDirty] = useState(false);
+    const [infoErrors, setInfoErrors] = useState({});
 
     const employee = useMemo(
         () =>
@@ -394,7 +405,7 @@ const ManageSalary = () => {
         : currentPackage;
     const pkgBase = num(salaryInfo?.basePay ?? currentBasePay);
     const pkgPTax = num(salaryInfo?.pTax);
-    const pkgEsiNo = salaryInfo?.esiNo ?? "";
+    const pkgEsiNo = salaryInfo?.esiNo ?? employee?.esiNo ?? "";
     const pkgEmployeeEsi = num(salaryInfo?.employeeEsi);
     const pkgEmployerEsi = num(salaryInfo?.employerEsi);
     const pkgNet = num(salaryInfo?.finalPay ?? pkgBase - pkgPTax - pkgEmployeeEsi - pkgEmployerEsi);
@@ -503,6 +514,9 @@ const ManageSalary = () => {
         setConfirming(false);
         setRev(blankRevision());
         setSetup(blankSetup());
+        setSetupDirty(false);
+        setInfoDirty(false);
+        setInfoErrors({});
 
         loadHistory().then((ok) => {
             if (cancelled) return;
@@ -527,6 +541,26 @@ const ManageSalary = () => {
             setPay((p) => ({ ...p, ...payDefaults(pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi) }));
         }
     }, [status, pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi, payDirty]);
+
+    // Pre-fill ESI number in first-time salary setup if present on employee details
+    useEffect(() => {
+        if (status === "ready" && !setupDirty && pkgEsiNo) {
+            setSetup((s) => ({ ...s, esiNo: String(pkgEsiNo) }));
+        }
+    }, [status, pkgEsiNo, setupDirty]);
+
+    // Pre-fill employee profile form when details load
+    useEffect(() => {
+        if (status === "ready" && !infoDirty && employee) {
+            setInfoForm({
+                empName: employee.empName || "",
+                empPhone: employee.empPhone || "",
+                empEmail: employee.empEmail || "",
+                empAddress: employee.empAddress || "",
+                esiNo: pkgEsiNo ? String(pkgEsiNo) : "",
+            });
+        }
+    }, [status, infoDirty, employee, pkgEsiNo]);
 
     const loadMore = async () => {
         if (!targetId || !incrementPagination?.nextCursor) return;
@@ -647,6 +681,93 @@ const ManageSalary = () => {
         }
     };
 
+    /* ----- employee info update ----- */
+
+    const setInfoField = (key) => (e) => {
+        const raw = e.target.value;
+        const value =
+            key === "empPhone" || key === "esiNo"
+                ? raw.replace(/\D/g, "").slice(0, 10)
+                : raw;
+        setInfoForm((prev) => ({ ...prev, [key]: value }));
+        setInfoDirty(true);
+        setInfoErrors((prev) => ({ ...prev, [key]: undefined }));
+    };
+
+    const resetEmployeeInfo = () => {
+        setInfoForm({
+            empName: employee?.empName || "",
+            empPhone: employee?.empPhone || "",
+            empEmail: employee?.empEmail || "",
+            empAddress: employee?.empAddress || "",
+            esiNo: pkgEsiNo ? String(pkgEsiNo) : "",
+        });
+        setInfoDirty(false);
+        setInfoErrors({});
+    };
+
+    const validateEmployeeInfo = () => {
+        const errs = {};
+        const name = infoForm.empName.trim();
+        if (!name) {
+            errs.empName = "Full name is required.";
+        } else if (name.length < 2 || name.length > 60) {
+            errs.empName = "Name must be between 2 and 60 characters.";
+        } else if (!/^[a-zA-Z\s.'-]+$/.test(name)) {
+            errs.empName = "Please enter a valid name.";
+        }
+
+        const phoneDigits = infoForm.empPhone.replace(/\D/g, "");
+        if (!phoneDigits) {
+            errs.empPhone = "Phone number is required.";
+        } else if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+            errs.empPhone = "Enter a valid 10-digit Indian mobile number.";
+        }
+
+        const email = infoForm.empEmail.trim();
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            errs.empEmail = "Enter a valid email address.";
+        }
+
+        if (infoForm.empAddress.trim().length > 250) {
+            errs.empAddress = "Address cannot exceed 250 characters.";
+        }
+
+        return errs;
+    };
+
+    const submitEmployeeInfo = async (e) => {
+        e.preventDefault();
+        if (submitting) return;
+
+        const errs = validateEmployeeInfo();
+        setInfoErrors(errs);
+        if (Object.values(errs).some(Boolean)) return;
+
+        setSubmitting(true);
+        setNotice(null);
+        try {
+            await updateEmployeeInfo({
+                employeeId: targetId,
+                empName: infoForm.empName.trim(),
+                empPhone: infoForm.empPhone.trim(),
+                empEmail: infoForm.empEmail.trim() || null,
+                empAddress: infoForm.empAddress.trim() || null,
+                esiNo: infoForm.esiNo.trim() || null,
+            });
+            setInfoDirty(false);
+            await loadHistory();
+            showToast("success", "Employee details updated successfully.");
+        } catch (err) {
+            showToast(
+                "error",
+                apiMessage(err, "Couldn't update employee details. Try again."),
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     /* ----- payment form ----- */
 
     const paidBase = num(pay.paidAmount);
@@ -755,6 +876,7 @@ const ManageSalary = () => {
     const setSetupField = (key) => (e) => {
         const value = e.target.value;
         setSetup((f) => ({ ...f, [key]: value }));
+        if (key === "esiNo") setSetupDirty(true);
         setSetupErrors((errs) => ({ ...errs, [key]: undefined }));
     };
 
@@ -778,7 +900,7 @@ const ManageSalary = () => {
                 employeeId: targetId,
                 basePay: num(setup.basePay),
                 pTax: num(setup.pTax),
-                esiNo: num(setup.esiNo),
+                esiNo: String(setup.esiNo ?? "").trim() || undefined,
                 employeeEsi: num(setup.employeeEsi),
                 employerEsi: num(setup.employerEsi),
             });
@@ -787,6 +909,7 @@ const ManageSalary = () => {
                 `Salary package saved successfully. Base pay: ${money(setup.basePay)}.`,
             );
             setSetup(blankSetup());
+            setSetupDirty(false);
             await loadHistory();
         } catch (err) {
             showToast(
@@ -930,17 +1053,14 @@ const setPackageEditField = (key) => (e) => {
         try {
             await addSalaryIncrementLog({
                 employeeId: targetId,
+                incAmount: revAmount,
+                effectiveFrom: rev.date,
+                employeeEsi: revEmployeeEsi,
+                employerEsi: revEmployerEsi,
                 basePay: revBase,
-                ...(rev.pTax !== "" && { pTax: num(rev.pTax) }),
-                ...(rev.esiNo !== "" && { esiNo: rev.esiNo }),
-                ...(rev.employeeEsi !== "" && { employeeEsi: num(rev.employeeEsi) }),
-                ...(rev.employerEsi !== "" && { employerEsi: num(rev.employerEsi) }),
-                increments: {
-                    incrementAmount: revAmount,
-                    incrementDate: rev.date,
-                    currentSalary: revBase,
-                    ...(rev.note.trim() && { note: rev.note.trim() }),
-                },
+                pTax: revPTax,
+                finalPay: revNet,
+                note: rev.note.trim() || null,
             });
             await loadHistory();
             setRev(blankRevision());
@@ -1566,17 +1686,6 @@ const setPackageEditField = (key) => (e) => {
                     />
 
                     <Field
-                      className="sm:col-span-2"
-                      label="ESI NO"
-                      type="text"
-                      placeholder={String(pkgEsiNo ?? "")}
-                      value={rev.esiNo ?? ""}
-                      onChange={setRevField("esiNo")}
-                      error={revErrors.esiNo}
-                      disabled={loading}
-                    />
-
-                    <Field
                       label="New Employer Contribution(ESI)"
                       prefix="₹"
                       type="number"
@@ -1731,7 +1840,11 @@ const setPackageEditField = (key) => (e) => {
                     <button
                       type="button"
                       onClick={() => {
-                        setSetup(blankSetup());
+                        setSetup({
+                          ...blankSetup(),
+                          esiNo: pkgEsiNo ? String(pkgEsiNo) : "",
+                        });
+                        setSetupDirty(false);
                         setSetupErrors({});
                       }}
                       className={ghostBtn}
@@ -1902,11 +2015,70 @@ const setPackageEditField = (key) => (e) => {
                       </thead>
                       <tbody className="tabular-nums">
                         {incrementLogs.map((r, i) => {
-                          const amt = num(r.amount ?? r.incrementAmount);
-                          const before = num(r.previousBasePay);
-                          const entryDate = r.date ?? r.incrementDate ?? r.createdAt;
+                          const rawAmt = r.incAmount ?? r.amount ?? r.incrementAmount;
+                          const rawAfterBase = r.basePay ?? r.currentSalary;
+                          const rawBeforeBase = r.previousBasePay;
+                          const prevRowBase =
+                            incrementLogs[i + 1]?.basePay ??
+                            incrementLogs[i + 1]?.currentSalary;
+
+                          const before =
+                            rawBeforeBase !== undefined &&
+                            rawBeforeBase !== null &&
+                            rawBeforeBase !== ""
+                              ? num(rawBeforeBase)
+                              : rawAfterBase !== undefined &&
+                                  rawAfterBase !== null &&
+                                  rawAfterBase !== "" &&
+                                  rawAmt !== undefined &&
+                                  rawAmt !== null &&
+                                  rawAmt !== ""
+                                ? Math.max(0, num(rawAfterBase) - num(rawAmt))
+                                : num(prevRowBase);
+
+                          const amt =
+                            rawAmt !== undefined &&
+                            rawAmt !== null &&
+                            rawAmt !== ""
+                              ? num(rawAmt)
+                              : rawAfterBase !== undefined &&
+                                  rawAfterBase !== null &&
+                                  rawAfterBase !== "" &&
+                                  before > 0
+                                ? Math.max(0, num(rawAfterBase) - before)
+                                : 0;
+
+                          const baseAfter =
+                            rawAfterBase !== undefined &&
+                            rawAfterBase !== null &&
+                            rawAfterBase !== "" &&
+                            num(rawAfterBase) > 0 &&
+                            !(amt > 0 && num(rawAfterBase) === before)
+                              ? num(rawAfterBase)
+                              : before + amt;
+
+                          const entryDate =
+                            r.effectiveFrom ??
+                            r.date ??
+                            r.incrementDate ??
+                            r.createdAt;
                           const pct =
                             amt > 0 && before > 0 ? (amt / before) * 100 : null;
+                          const netAfter =
+                            r.finalPay !== undefined &&
+                            r.finalPay !== null &&
+                            r.finalPay !== ""
+                              ? r.finalPay
+                              : baseAfter > 0
+                                ? Math.max(
+                                    0,
+                                    baseAfter -
+                                      num(r.pTax) -
+                                      num(r.employeeEsi) -
+                                      num(r.employerEsi),
+                                  )
+                                : null;
+
                           return (
                             <tr
                               key={`${entryDate || "inc"}-${i}`}
@@ -1946,10 +2118,10 @@ const setPackageEditField = (key) => (e) => {
                                 )}
                               </td>
                               <td className="px-3 py-3 text-right font-semibold text-stone-900 dark:text-slate-100">
-                                {money(r.basePay ?? r.currentSalary)}
+                                {money(baseAfter)}
                               </td>
                               <td className="py-3 pl-3 pr-5 text-right text-stone-600 dark:text-slate-300 sm:pr-6">
-                                {moneyOrDash(r.finalPay)}
+                                {moneyOrDash(netAfter)}
                               </td>
                             </tr>
                           );
@@ -2170,6 +2342,175 @@ const setPackageEditField = (key) => (e) => {
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ---------- Employee info ---------- */}
+        {tab === "profile" && (
+          <div
+            role="tabpanel"
+            id="panel-profile"
+            aria-labelledby="tab-profile"
+            className="grid gap-5 lg:grid-cols-[1fr_320px]"
+          >
+            <form
+              onSubmit={submitEmployeeInfo}
+              noValidate
+              className="rounded-xl border border-stone-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+            >
+              <h2 className="text-base font-semibold text-stone-900 dark:text-slate-100">
+                Edit employee info
+              </h2>
+              <p className="mt-0.5 text-sm text-stone-500 dark:text-slate-400">
+                Update the employee&apos;s contact details and ESIC number.
+              </p>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <Field
+                  className="sm:col-span-2"
+                  label="Full name"
+                  type="text"
+                  placeholder="e.g. Ramesh Das"
+                  value={infoForm.empName}
+                  onChange={setInfoField("empName")}
+                  error={infoErrors.empName}
+                  disabled={loading || submitting}
+                />
+
+                <Field
+                  label="Phone number"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="9876543210"
+                  value={infoForm.empPhone}
+                  onChange={setInfoField("empPhone")}
+                  error={infoErrors.empPhone}
+                  disabled={loading || submitting}
+                  hint="10-digit Indian mobile number."
+                />
+
+                <Field
+                  label="Email"
+                  optional
+                  type="email"
+                  inputMode="email"
+                  placeholder="name@example.com"
+                  value={infoForm.empEmail}
+                  onChange={setInfoField("empEmail")}
+                  error={infoErrors.empEmail}
+                  disabled={loading || submitting}
+                />
+
+                <Field
+                  className="sm:col-span-2"
+                  label="ESI No"
+                  optional
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="Enter 10-digit ESI number"
+                  value={infoForm.esiNo}
+                  onChange={setInfoField("esiNo")}
+                  error={infoErrors.esiNo}
+                  disabled={loading || submitting}
+                  hint="Employee's 10-digit ESIC insurance number, if applicable."
+                />
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="emp-info-address"
+                    className="mb-1 flex items-baseline justify-between text-sm font-medium text-stone-800 dark:text-slate-200"
+                  >
+                    Address
+                    <span className="text-xs font-normal text-stone-400 dark:text-slate-500">
+                      Optional
+                    </span>
+                  </label>
+                  <textarea
+                    id="emp-info-address"
+                    rows={3}
+                    value={infoForm.empAddress}
+                    onChange={setInfoField("empAddress")}
+                    disabled={loading || submitting}
+                    placeholder="House / street, area, city, PIN"
+                    className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:bg-stone-100 disabled:text-stone-400 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800/50 ${
+                      infoErrors.empAddress
+                        ? "border-rose-400 dark:border-rose-500"
+                        : "border-stone-300 dark:border-slate-700"
+                    }`}
+                  />
+                  {infoErrors.empAddress && (
+                    <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+                      {infoErrors.empAddress}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={resetEmployeeInfo}
+                  disabled={loading || submitting}
+                  className={ghostBtn}
+                >
+                  Reset
+                </button>
+                <PrimaryButton busy={loading || submitting}>
+                  {submitting ? "Saving..." : "Save changes"}
+                </PrimaryButton>
+              </div>
+            </form>
+
+            <aside
+              aria-label="Current employee profile"
+              className="h-fit rounded-xl border border-stone-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-6"
+            >
+              <h2 className="text-sm font-medium text-stone-800 dark:text-slate-200">
+                Current details
+              </h2>
+              <dl className="mt-3 space-y-3 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-stone-500 dark:text-slate-400">Name</dt>
+                  <dd className="text-right font-medium text-stone-900 dark:text-slate-100">
+                    {employee?.empName || "—"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-stone-500 dark:text-slate-400">Phone</dt>
+                  <dd className="tabular-nums text-stone-800 dark:text-slate-200">
+                    {employee?.empPhone || "—"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-stone-500 dark:text-slate-400">Email</dt>
+                  <dd className="truncate text-right text-stone-800 dark:text-slate-200">
+                    {employee?.empEmail || "—"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-stone-500 dark:text-slate-400">ESI No</dt>
+                  <dd className="tabular-nums text-stone-800 dark:text-slate-200">
+                    {pkgEsiNo || "—"}
+                  </dd>
+                </div>
+                <div className="border-t border-stone-200 pt-3 dark:border-slate-800">
+                  <dt className="text-stone-500 dark:text-slate-400">Address</dt>
+                  <dd className="mt-1 whitespace-pre-line text-stone-800 dark:text-slate-200">
+                    {employee?.empAddress || "—"}
+                  </dd>
+                </div>
+                {employee?.createdAt && (
+                  <div className="flex items-baseline justify-between gap-3 border-t border-stone-200 pt-3 dark:border-slate-800">
+                    <dt className="text-stone-500 dark:text-slate-400">Joined</dt>
+                    <dd className="text-stone-700 dark:text-slate-300">
+                      {fmtDate(employee.createdAt)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </aside>
           </div>
         )}
 

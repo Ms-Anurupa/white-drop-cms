@@ -10,6 +10,7 @@ const EMPTY_FORM = {
     empName: "",
     empPhone: "",
     empEmail: "",
+    esiNo: "",
     empAddress: "",
     status: "ACTIVE",
 };
@@ -189,7 +190,9 @@ const RegisterEmployee = () => {
       const { name, value } = e.target;
 
       const updatedValue =
-        name === "empPhone" ? value.replace(/\D/g, "").slice(0, 10) : value;
+        name === "empPhone" || name === "esiNo"
+          ? value.replace(/\D/g, "").slice(0, 10)
+          : value;
 
       setForm((prev) => ({
         ...prev,
@@ -223,6 +226,7 @@ const RegisterEmployee = () => {
           empName: form.empName.trim(),
           empPhone: cleanPhone(form.empPhone),
           empEmail: form.empEmail.trim() || undefined,
+          esiNo: form.esiNo.trim() || undefined,
           empAddress: form.empAddress.trim() || undefined,
           status: form.status,
         });
@@ -344,6 +348,22 @@ const RegisterEmployee = () => {
                   />
 
                   <Field
+                    className="sm:col-span-2"
+                    label="ESI No"
+                    name="esiNo"
+                    optional
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={10}
+                    autoComplete="off"
+                    placeholder="Enter 10-digit ESI number"
+                    value={form.esiNo}
+                    onChange={setField}
+                    error={errors.esiNo}
+                    hint="Employee's 10-digit ESIC insurance number, if applicable."
+                  />
+
+                  <Field
                     as="textarea"
                     rows={3}
                     className="sm:col-span-2"
@@ -407,6 +427,12 @@ const RegisterEmployee = () => {
                 <dt className="text-stone-500 dark:text-slate-400">Phone</dt>
                 <dd className="tabular-nums text-stone-800 dark:text-slate-200">
                   {form.empPhone.trim() || "—"}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-stone-500 dark:text-slate-400">ESI No</dt>
+                <dd className="tabular-nums text-stone-800 dark:text-slate-200">
+                  {form.esiNo.trim() || "—"}
                 </dd>
               </div>
               <div>

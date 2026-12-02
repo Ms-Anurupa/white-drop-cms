@@ -60,6 +60,28 @@ const employeeStore = create((set, get) => ({
     }
   },
 
+  // Update employee basic details (employeeId, empName, empPhone, empEmail, empAddress, esiNo)
+  updateEmployeeInfo: async (payload) => {
+    set({ loading: true, error: null });
+
+    try {
+      const response = await api.post("/admin/updateEmployeeInfo", payload, {
+        withAuth: true,
+      });
+
+      set({ loading: false });
+
+      return response.data;
+    } catch (error) {
+      set({
+        loading: false,
+        error:
+          error.response?.data?.message || "Failed to update employee info",
+      });
+      throw error;
+    }
+  },
+
   // Get paginated employee list
   getEmployeeList: async (params = {}) => {
     set({ loading: true, error: null });
