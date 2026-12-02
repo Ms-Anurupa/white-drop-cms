@@ -1058,6 +1058,7 @@ const setPackageEditField = (key) => (e) => {
                 employeeEsi: revEmployeeEsi,
                 employerEsi: revEmployerEsi,
                 basePay: revBase,
+                newBasePay: revBase,
                 pTax: revPTax,
                 finalPay: revNet,
                 note: rev.note.trim() || null,
@@ -2016,7 +2017,7 @@ const setPackageEditField = (key) => (e) => {
                       <tbody className="tabular-nums">
                         {incrementLogs.map((r, i) => {
                           const rawAmt = r.incAmount ?? r.amount ?? r.incrementAmount;
-                          const rawAfterBase = r.basePay ?? r.currentSalary;
+                          const rawAfterBase = r.newBasePay ?? r.basePay ?? r.currentSalary;
                           const rawBeforeBase = r.previousBasePay;
                           const prevRowBase =
                             incrementLogs[i + 1]?.basePay ??
