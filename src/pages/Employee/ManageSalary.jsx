@@ -115,10 +115,24 @@ function Field({
     prefix,
     optional,
     className = "",
+    onClick,
     ...props
 }) {
     const id = useId();
     const descId = `${id}-desc`;
+    const isDateInput = props.type === "date";
+
+    const handleClick = (e) => {
+        if (isDateInput && typeof e.currentTarget.showPicker === "function") {
+            try {
+                e.currentTarget.showPicker();
+            } catch {
+                // Ignore if browser blocks showPicker
+            }
+        }
+        onClick?.(e);
+    };
+
     return (
         <div className={className}>
             <label
@@ -140,9 +154,10 @@ function Field({
                     id={id}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error || hint ? descId : undefined}
-                    className={`${inputBase} ${prefix ? "pl-7" : "pl-3"} ${error ? "border-rose-400 dark:border-rose-500" : "border-stone-300 dark:border-slate-700"
+                    className={`${inputBase} ${prefix ? "pl-7" : "pl-3"} ${isDateInput ? "cursor-pointer" : ""} ${error ? "border-rose-400 dark:border-rose-500" : "border-stone-300 dark:border-slate-700"
                         }`}
                     {...props}
+                    onClick={handleClick}
                 />
             </div>
             {error ? (
@@ -1061,7 +1076,11 @@ const setPackageEditField = (key) => (e) => {
         e.preventDefault();
         const errs = {};
         if (!(revAmount > 0)) errs.amount = "Enter an increment above ₹0.";
-        if (!rev.date) errs.date = "Pick the date this takes effect.";
+        if (!rev.date) {
+            errs.date = "Pick the date this takes effect.";
+        } else if (rev.date < todayISO()) {
+            errs.date = "Effective date cannot be in the past.";
+        }
         if (num(rev.pTax) < 0) errs.pTax = "Can't be negative.";
         if (num(rev.employeeEsi) < 0) errs.employeeEsi = "Can't be negative.";
         if (num(rev.employerEsi) < 0) errs.employerEsi = "Can't be negative.";
@@ -2013,6 +2032,7 @@ const setPackageEditField = (key) => (e) => {
                     <Field
                       label="Effective from"
                       type="date"
+                      min={todayISO()}
                       value={rev.date}
                       onChange={setRevField("date")}
                       error={revErrors.date}
