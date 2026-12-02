@@ -79,7 +79,7 @@ const blankRevision = () => ({
     note: "",
 });
 
-const blankSetup = () => ({ basePay: "", pTax: "", esiNo:"", employeeEsi: "", employerEsi: ""});
+const blankSetup = () => ({ basePay: "", pTax: "", employeeEsi: "", employerEsi: "" });
 
 /* ---------- UI pieces ---------- */
 
@@ -291,6 +291,30 @@ function PrimaryButton({ busy, children, ...props }) {
 const ghostBtn =
     "cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-300 dark:hover:bg-slate-800";
 
+function ReadOnlyEsiCard({ esiNo, onEditInfo }) {
+    return (
+        <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/70">
+            <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-stone-500 dark:text-slate-400">
+                    ESI NO
+                </p>
+                {onEditInfo && (
+                    <button
+                        type="button"
+                        onClick={onEditInfo}
+                        className="cursor-pointer text-[11px] font-medium text-teal-700 hover:underline dark:text-teal-400"
+                    >
+                        Edit in Employee info
+                    </button>
+                )}
+            </div>
+            <p className="mt-1 text-sm font-semibold tabular-nums text-stone-900 dark:text-slate-100">
+                {esiNo || "—"}
+            </p>
+        </div>
+    );
+}
+
 /* ---------- page ---------- */
 
 const ManageSalary = () => {
@@ -329,7 +353,6 @@ const ManageSalary = () => {
     const [packageEdit, setPackageEdit] = useState({
       basePay: "",
       pTax: "",
-      esiNo: "",
       employeeEsi: "",
       employerEsi: ""
     });
@@ -359,7 +382,6 @@ const ManageSalary = () => {
     const [rev, setRev] = useState(blankRevision);
     const [revErrors, setRevErrors] = useState({});
     const [setup, setSetup] = useState(blankSetup);
-    const [setupDirty, setSetupDirty] = useState(false);
     const [setupErrors, setSetupErrors] = useState({});
     const [showIncrementHistory, setShowIncrementHistory] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
@@ -514,7 +536,6 @@ const ManageSalary = () => {
         setConfirming(false);
         setRev(blankRevision());
         setSetup(blankSetup());
-        setSetupDirty(false);
         setInfoDirty(false);
         setInfoErrors({});
 
@@ -541,13 +562,6 @@ const ManageSalary = () => {
             setPay((p) => ({ ...p, ...payDefaults(pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi) }));
         }
     }, [status, pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi, payDirty]);
-
-    // Pre-fill ESI number in first-time salary setup if present on employee details
-    useEffect(() => {
-        if (status === "ready" && !setupDirty && pkgEsiNo) {
-            setSetup((s) => ({ ...s, esiNo: String(pkgEsiNo) }));
-        }
-    }, [status, pkgEsiNo, setupDirty]);
 
     // Pre-fill employee profile form when details load
     useEffect(() => {
@@ -842,7 +856,7 @@ const ManageSalary = () => {
                 employeeId: targetId,
                 paidAmount: paidBase,
                 pTax: pay.pTax === "" ? undefined : num(pay.pTax),
-                esiNo: pay.esiNo ?? null,
+                esiNo: pkgEsiNo || null,
                 employeeEsi: pay.employeeEsi === "" ? undefined : num(pay.employeeEsi),
                 employerEsi: pay.employerEsi === "" ? undefined : num(pay.employerEsi),
                 bonus: num(pay.bonus),
@@ -876,7 +890,6 @@ const ManageSalary = () => {
     const setSetupField = (key) => (e) => {
         const value = e.target.value;
         setSetup((f) => ({ ...f, [key]: value }));
-        if (key === "esiNo") setSetupDirty(true);
         setSetupErrors((errs) => ({ ...errs, [key]: undefined }));
     };
 
@@ -900,7 +913,7 @@ const ManageSalary = () => {
                 employeeId: targetId,
                 basePay: num(setup.basePay),
                 pTax: num(setup.pTax),
-                esiNo: String(setup.esiNo ?? "").trim() || undefined,
+                esiNo: pkgEsiNo ? String(pkgEsiNo).trim() : undefined,
                 employeeEsi: num(setup.employeeEsi),
                 employerEsi: num(setup.employerEsi),
             });
@@ -909,7 +922,6 @@ const ManageSalary = () => {
                 `Salary package saved successfully. Base pay: ${money(setup.basePay)}.`,
             );
             setSetup(blankSetup());
-            setSetupDirty(false);
             await loadHistory();
         } catch (err) {
             showToast(
@@ -925,7 +937,6 @@ const ManageSalary = () => {
     setPackageEdit({
         basePay: String(pkgBase),
         pTax: String(pkgPTax),
-        esiNo: String(pkgEsiNo),
         employeeEsi: String(pkgEmployeeEsi),
         employerEsi: String(pkgEmployerEsi),
     });
@@ -955,7 +966,6 @@ const setPackageEditField = (key) => (e) => {
 
         const basePay = num(packageEdit.basePay);
         const pTax = num(packageEdit.pTax);
-        const esiNo = packageEdit.esiNo;
         const employeeEsi = num(packageEdit.employeeEsi);
         const employerEsi = num(packageEdit.employerEsi);
 
@@ -994,7 +1004,7 @@ const setPackageEditField = (key) => (e) => {
                 employeeId: targetId,
                 basePay,
                 pTax,
-                esiNo,
+                esiNo: pkgEsiNo ? String(pkgEsiNo).trim() : undefined,
                 employeeEsi,
                 employerEsi,
             });
@@ -1554,24 +1564,9 @@ const setPackageEditField = (key) => (e) => {
                         onChange={setPackageEditField("basePay")}
                         error={packageEditErrors.basePay}
                       />
-                      <Field
-                        label="ESI NO"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={10}
-                        placeholder="Enter 10-digit ESI number"
-                        value={packageEdit.esiNo ?? ""}
-                        onChange={(e) =>
-                          setPackageEditField("esiNo")({
-                            target: {
-                              value: e.target.value
-                                .replace(/\D/g, "")
-                                .slice(0, 10),
-                            },
-                          })
-                        }
-                        error={packageEditErrors.esiNo}
-                        hint="Enter the employee's 10-digit ESIC insurance number."
+                      <ReadOnlyEsiCard
+                        esiNo={pkgEsiNo}
+                        onEditInfo={() => setTab("profile")}
                       />
 
                       <Field
@@ -1790,13 +1785,9 @@ const setPackageEditField = (key) => (e) => {
                       error={setupErrors.basePay}
                     />
 
-                    <Field
-                      label="ESI NO"
-                      type="text"
-                      inputMode="decimal"
-                      value={setup.esiNo}
-                      onChange={setSetupField("esiNo")}
-                      error={setupErrors.esiNo}
+                    <ReadOnlyEsiCard
+                      esiNo={pkgEsiNo}
+                      onEditInfo={() => setTab("profile")}
                     />
                     <Field
                       label="Employer Contribution(ESI)"
@@ -1841,11 +1832,7 @@ const setPackageEditField = (key) => (e) => {
                     <button
                       type="button"
                       onClick={() => {
-                        setSetup({
-                          ...blankSetup(),
-                          esiNo: pkgEsiNo ? String(pkgEsiNo) : "",
-                        });
-                        setSetupDirty(false);
+                        setSetup(blankSetup());
                         setSetupErrors({});
                       }}
                       className={ghostBtn}
