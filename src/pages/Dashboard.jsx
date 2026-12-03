@@ -32,6 +32,7 @@ import {
   ArrowUpRight,
   Award,
   BarChart3,
+  Building2,
   Calendar,
   Check,
   ChevronDown,
@@ -51,6 +52,7 @@ import {
   X,
 } from "lucide-react";
 import productSaleStore, {
+  customerAnalyticsStore,
   expenseAnalyticsStore,
   orderAnalyticsStore,
 } from "@/zustand/Store/analyticsStore";
@@ -115,7 +117,6 @@ const MONTHS = [
   "November",
   "December",
 ];
-const SHORT_MONTHS = MONTHS.map((m) => m.slice(0, 3));
 
 const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
 const weeksIn = (y, m) => Math.ceil(daysIn(y, m) / 7);
@@ -123,36 +124,21 @@ const weekRange = (y, m, w) => [w * 7 + 1, Math.min(w * 7 + 7, daysIn(y, m))];
 
 const TABS = [
   {
-    id: "product",
-    label: "Product",
-    title: "Product sales",
-    blurb: "Units sold across product categories.",
-    metric: "Units sold",
-    prefix: "",
-    hue: "#2563EB",
-    darkHue: "#60A5FA",
-    managePath: "/dashboard/product",
-    icon: Package,
-    isDynamic: true,
-    fetcher: "getProductAnalytics",
-    categoryLabel: "Product",
-    inverse: false,
-  },
-  {
-    id: "expenses",
-    label: "Expenses",
-    title: "Expense analytics",
-    blurb: "Where the money goes, by expense type.",
-    metric: "Spend",
+    id: "corporate",
+    label: "Corporate/Bulk Order",
+    title: "Corporate/Bulk Order analytics",
+    blurb: "Order revenue and trends for Corporate/Bulk orders.",
+    metric: "Order value",
     prefix: "₹",
-    hue: "#0D9488",
-    darkHue: "#2DD4BF",
-    managePath: "/dashboard/expense",
-    icon: Wallet,
+    hue: "#4F46E5",
+    darkHue: "#818CF8",
+    managePath: "/dashboard/corporate-orders",
+    icon: Building2,
     isDynamic: true,
-    fetcher: "getExpenseAnalytics",
-    categoryLabel: "Expense",
-    inverse: true, // rising spend is "bad"
+    fetcher: "getOrderAnalytics",
+    categoryLabel: "Order type",
+    inverse: false,
+    rowFilter: (r) => r.key === "CORPORATE" || r.name === "Corporate Order",
   },
   {
     id: "orders",
@@ -179,29 +165,64 @@ const TABS = [
     ],
   },
   {
+    id: "expenses",
+    label: "Expenses",
+    title: "Expense analytics",
+    blurb: "Where the money goes, by expense type.",
+    metric: "Spend",
+    prefix: "₹",
+    hue: "#0D9488",
+    darkHue: "#2DD4BF",
+    managePath: "/dashboard/expense",
+    icon: Wallet,
+    isDynamic: true,
+    fetcher: "getExpenseAnalytics",
+    categoryLabel: "Expense",
+    inverse: true, // rising spend is "bad"
+  },
+  {
+    id: "product",
+    label: "Product",
+    title: "Product sales",
+    blurb: "Units sold across product categories.",
+    metric: "Units sold",
+    prefix: "",
+    hue: "#2563EB",
+    darkHue: "#60A5FA",
+    managePath: "/dashboard/product",
+    icon: Package,
+    isDynamic: true,
+    fetcher: "getProductAnalytics",
+    categoryLabel: "Product",
+    inverse: false,
+  },
+  {
     id: "customers",
     label: "Customers",
     title: "Customer analytics",
-    blurb: "New customer acquisitions, by source.",
+    blurb:
+      "New customer acquisitions across Online, Offline, and Corporate accounts.",
     metric: "New customers",
     prefix: "",
     hue: "#7C3AED",
     darkHue: "#A78BFA",
     managePath: "/dashboard/customer",
     icon: Users,
-    isDynamic: false,
-    categoryLabel: "Source",
+    isDynamic: true,
+    fetcher: "getCustomerAnalytics",
+    categoryLabel: "Customer type",
     inverse: false,
-    dailyBase: 32,
-    categories: ["App", "Website", "Referral", "Corporate"],
+    categories: ["Online Customer", "Offline Customer", "Corporate Customer"],
   },
 ];
 
 // Only the active tab's store is subscribed to (the old code subscribed to all three).
 const STORES = {
-  product: productSaleStore,
-  expenses: expenseAnalyticsStore,
+  corporate: orderAnalyticsStore,
   orders: orderAnalyticsStore,
+  expenses: expenseAnalyticsStore,
+  product: productSaleStore,
+  customers: customerAnalyticsStore,
 };
 
 const sum = (arr = []) => arr.reduce((t, v) => t + (Number(v) || 0), 0);
@@ -225,63 +246,6 @@ const tint = (hex, isDark, light, dark) => `${hex}${isDark ? dark : light}`;
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:focus-visible:outline-slate-300";
-
-/* Deterministic mock data for tabs that have no API yet. */
-const getStaticSeries = (tab, filters) => {
-  let labels, mults, per;
-
-  if (filters.year == null) {
-    labels = YEARS.slice().reverse().map(String);
-    mults = labels.map(() => 365);
-    per = "year";
-  } else if (filters.month == null) {
-    labels = SHORT_MONTHS;
-    mults = MONTHS.map((_, m) => daysIn(filters.year, m));
-    per = "month";
-  } else if (filters.week == null) {
-    const n = weeksIn(filters.year, filters.month);
-    labels = Array.from({ length: n }, (_, w) => `Week ${w + 1}`);
-    mults = labels.map((_, w) => {
-      const [a, b] = weekRange(filters.year, filters.month, w);
-      return b - a + 1;
-    });
-    per = "week";
-  } else {
-    const [a, b] = weekRange(filters.year, filters.month, filters.week);
-    labels = Array.from(
-      { length: b - a + 1 },
-      (_, i) => `${a + i} ${SHORT_MONTHS[filters.month]}`,
-    );
-    mults = labels.map(() => 1);
-    per = "day";
-  }
-
-  let seed = 11;
-  for (const ch of tab.id + JSON.stringify(filters)) {
-    seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
-  }
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-  const cats = tab.categories || [];
-  const weights = [5, 3.5, 2.5, 1.8, 1.2].slice(0, cats.length);
-  const totalWeight = sum(weights) || 1;
-
-  const rows = cats.map((name, idx) => {
-    const cur = labels.map((_, j) =>
-      Math.round(
-        (tab.dailyBase || 100) *
-          mults[j] *
-          (weights[idx] / totalWeight) *
-          (1 + j * 0.02) *
-          (0.85 + rand() * 0.3),
-      ),
-    );
-    const prev = cur.map((v) => Math.round(v * (0.78 + rand() * 0.2)));
-    return { name, cur, prev };
-  });
-
-  return { labels, per, rows };
-};
 
 /* ---------- Small hooks ---------- */
 
@@ -354,29 +318,29 @@ const useAnalyticsData = (activeTab) => {
     if (tab.isDynamic) fetchData?.().catch(() => {});
   }, [tab.id, tab.isDynamic, fetchData]);
 
-  const source = useMemo(() => {
-    if (tab.isDynamic) {
-      return {
-        labels: store.labels || [],
-        per: store.per || "month",
-        rows: store.rows || [],
-        loading: Boolean(store.loading),
-      };
-    }
-    return { ...getStaticSeries(tab, filters), loading: false };
-  }, [tab, filters, store.labels, store.per, store.rows, store.loading]);
+  const source = useMemo(
+    () => ({
+      labels: store.labels || [],
+      per: store.per || "month",
+      rows: store.rows || [],
+      loading: Boolean(store.loading),
+    }),
+    [store.labels, store.per, store.rows, store.loading],
+  );
 
   const { labels, per, loading } = source;
 
   // Colour is assigned once from API order so every widget agrees on it.
   const rows = useMemo(
     () =>
-      source.rows.map((r, i) => ({
-        ...r,
-        name: r.name || r.key || "Unknown",
-        color: getCategoryColor(i, isDark),
-      })),
-    [source.rows, isDark],
+      source.rows
+        .filter((r) => !tab.rowFilter || tab.rowFilter(r))
+        .map((r, i) => ({
+          ...r,
+          name: r.name || r.key || "Unknown",
+          color: tab.rowFilter ? tabHue : getCategoryColor(i, isDark),
+        })),
+    [source.rows, tab, tabHue, isDark],
   );
 
   const table = useMemo(
@@ -1169,7 +1133,7 @@ const KpiCards = ({ d }) => {
               </span>
             </div>
 
-            {loading && k.value === "–" ? (
+            {loading && (labels.length === 0 || k.value === "–") ? (
               <Skeleton className="h-5 w-24" />
             ) : (
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
@@ -2124,7 +2088,7 @@ export const AnalyticsView = ({ activeTab, topNav = null }) => {
    ============================================================ */
 
 const Dashboard = () => {
-  const [activeTab, setActiveTab] = useState("product");
+  const [activeTab, setActiveTab] = useState("corporate");
   const isDark = useThemeStore((s) => s.resolvedTheme) === "dark";
 
   const resetProductCategory = productSaleStore((s) => s.setSelectedCategory);
@@ -2132,12 +2096,16 @@ const Dashboard = () => {
     (s) => s.setSelectedCategory,
   );
   const resetOrderCategory = orderAnalyticsStore((s) => s.setSelectedCategory);
+  const resetCustomerCategory = customerAnalyticsStore(
+    (s) => s.setSelectedCategory,
+  );
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
     resetProductCategory(null);
     resetExpenseCategory(null);
     resetOrderCategory(null);
+    resetCustomerCategory(null);
   };
 
   const categoryNav = (
@@ -2185,7 +2153,7 @@ const Dashboard = () => {
               <Icon size={12} strokeWidth={2.25} />
             </span>
             {tab.label}
-            {tab.id === "orders" && (
+            {tab.categories?.length > 0 && (
               <span
                 className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${
                   active

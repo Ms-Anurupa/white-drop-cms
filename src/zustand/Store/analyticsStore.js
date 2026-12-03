@@ -122,4 +122,10 @@ export const orderAnalyticsStore = createAnalyticsStore({
   errorLabel: "order analytics",
 });
 
+export const customerAnalyticsStore = createAnalyticsStore({
+  endpoint: "/admin/getCustomerAnalytics",
+  fetchKey: "getCustomerAnalytics",
+  errorLabel: "customer analytics",
+});
+
 export default productSaleStore;
