@@ -26,6 +26,13 @@ const employeeStore = create((set, get) => ({
   currentPackage: null, // { basePay, pTax, esiNo, employeeEsi, employerEsi, finalPay, lastUpdated }
   currentBasePay: null,
 
+  // Per-employee loans / advances
+  employeeLoans: [],
+  loanPagination: null,
+  loanSummary: null,
+  activeLoanDetails: null,
+  loanLoading: false,
+
   // All-employee payment log listing
   salaryLogs: [],
   salaryLogPagination: null,
@@ -360,6 +367,101 @@ const employeeStore = create((set, get) => ({
       currentPackage: null,
       currentBasePay: null,
       salaryEditEligibility: null,
+    }),
+
+  // Issue an advance / loan to an employee
+  issueEmployeeLoan: async (payload) => {
+    set({ loanLoading: true, error: null });
+    try {
+      const response = await api.post("/admin/issueEmployeeLoan", payload, {
+        withAuth: true,
+      });
+      set({ loanLoading: false });
+      return response.data;
+    } catch (error) {
+      set({
+        loanLoading: false,
+        error:
+          error.response?.data?.message ||
+          "Failed to issue employee loan/advance",
+      });
+      throw error;
+    }
+  },
+
+  // Get paginated loans for an employee (or all employees)
+  getEmployeeLoans: async (params = {}) => {
+    set({ loanLoading: true, error: null });
+    try {
+      const response = await api.get("/admin/getEmployeeLoans", {
+        params,
+        withAuth: true,
+      });
+      set({
+        employeeLoans: response.data?.data || [],
+        loanPagination: response.data?.pagination || null,
+        loanSummary: response.data?.summary || null,
+        loanLoading: false,
+      });
+      return response.data;
+    } catch (error) {
+      set({
+        loanLoading: false,
+        error:
+          error.response?.data?.message || "Failed to fetch employee loans",
+      });
+      throw error;
+    }
+  },
+
+  // Get single loan with full transaction history
+  getEmployeeLoanById: async (loanId) => {
+    set({ loanLoading: true, error: null });
+    try {
+      const response = await api.get("/admin/getEmployeeLoanById", {
+        params: { loanId },
+        withAuth: true,
+      });
+      set({
+        activeLoanDetails: response.data?.loan || null,
+        loanLoading: false,
+      });
+      return response.data?.loan || null;
+    } catch (error) {
+      set({
+        loanLoading: false,
+        error:
+          error.response?.data?.message || "Failed to fetch loan details",
+      });
+      throw error;
+    }
+  },
+
+  // Record a manual repayment or adjustment against an active loan
+  recordLoanRepayment: async (payload) => {
+    set({ loanLoading: true, error: null });
+    try {
+      const response = await api.post("/admin/recordLoanRepayment", payload, {
+        withAuth: true,
+      });
+      set({ loanLoading: false });
+      return response.data;
+    } catch (error) {
+      set({
+        loanLoading: false,
+        error:
+          error.response?.data?.message || "Failed to record loan repayment",
+      });
+      throw error;
+    }
+  },
+
+  clearEmployeeLoans: () =>
+    set({
+      employeeLoans: [],
+      loanPagination: null,
+      loanSummary: null,
+      activeLoanDetails: null,
     }),
 
   clearError: () => set({ error: null }),

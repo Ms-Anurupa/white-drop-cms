@@ -18,7 +18,18 @@ import {
 } from "../../utils/salaryHelper";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { RefreshCw, FileText, Eye, X, Upload, CalendarClock } from "lucide-react";
+import {
+    RefreshCw,
+    FileText,
+    Eye,
+    X,
+    Upload,
+    CalendarClock,
+    Wallet,
+    Plus,
+    History,
+    ArrowDownCircle,
+} from "lucide-react";
 
 const LIST_ROUTE = "/dashboard/employee-list";
 
@@ -48,6 +59,7 @@ const ALLOWED_DOC_MIME_TYPES = new Set([
 
 const TABS = [
     { id: "payment", label: "Pay salary" },
+    { id: "loans", label: "Loans & advances" },
     { id: "package", label: "Salary package" },
     { id: "profile", label: "Employee info" },
     { id: "documents", label: "Documents" },
@@ -59,6 +71,8 @@ const blankPay = () => ({
     bonus: "",
     overtime: "",
     lop: "",
+    loanDeduction: "",
+    loanId: "",
     month: getCurrentMonthNumber(),
     fy: getCurrentFY(),
     note: "",
@@ -352,6 +366,15 @@ const ManageSalary = () => {
     const getIncrementLogs = employeeStore((s) => s.getSalaryIncrementLogsById);
     const clearIncrementLogs = employeeStore((s) => s.clearIncrementLogs);
     const salaryEditEligibility = employeeStore((s) => s.salaryEditEligibility);
+    const employeeLoans = employeeStore((s) => s.employeeLoans);
+    const loanSummary = employeeStore((s) => s.loanSummary);
+    const loanLoading = employeeStore((s) => s.loanLoading);
+    const activeLoanDetails = employeeStore((s) => s.activeLoanDetails);
+    const getEmployeeLoans = employeeStore((s) => s.getEmployeeLoans);
+    const getEmployeeLoanById = employeeStore((s) => s.getEmployeeLoanById);
+    const issueEmployeeLoan = employeeStore((s) => s.issueEmployeeLoan);
+    const recordLoanRepayment = employeeStore((s) => s.recordLoanRepayment);
+    const clearEmployeeLoans = employeeStore((s) => s.clearEmployeeLoans);
     const getSignedUrl = deliveryPartnerStore((s) => s.getSignedUrl);
 
     const canEditPackage = salaryEditEligibility?.canEditPackage === true;
@@ -390,9 +413,30 @@ const ManageSalary = () => {
         employerEsi: "",
         ...blankPay(),
     }));
+    const [grossBaseAmount, setGrossBaseAmount] = useState(0);
     const [payDirty, setPayDirty] = useState(false);
     const [payErrors, setPayErrors] = useState({});
     const [confirming, setConfirming] = useState(false);
+
+    // Loan management modal & filter state
+    const [loanStatusFilter, setLoanStatusFilter] = useState("ALL");
+    const [issueLoanOpen, setIssueLoanOpen] = useState(false);
+    const [issueLoanForm, setIssueLoanForm] = useState({
+        amount: "",
+        issuedDate: todayISO(),
+        reason: "",
+    });
+    const [issueLoanErrors, setIssueLoanErrors] = useState({});
+    const [repayModalLoan, setRepayModalLoan] = useState(null);
+    const [repayForm, setRepayForm] = useState({
+        amount: "",
+        type: "MANUAL_REPAYMENT",
+        note: "",
+    });
+    const [repayErrors, setRepayErrors] = useState({});
+    const [ledgerModalOpen, setLedgerModalOpen] = useState(false);
+    const [ledgerLoading, setLedgerLoading] = useState(false);
+    const [ledgerError, setLedgerError] = useState("");
 
     const [rev, setRev] = useState(blankRevision);
     const [revErrors, setRevErrors] = useState({});
@@ -434,6 +478,28 @@ const ManageSalary = () => {
         () => (Array.isArray(employee?.employeeDocs) ? employee.employeeDocs : []),
         [employee?.employeeDocs],
     );
+
+    const activeLoans = useMemo(
+        () =>
+            Array.isArray(employeeLoans)
+                ? employeeLoans.filter(
+                      (l) => l?.status === "ACTIVE" && num(l.remainingAmount) > 0,
+                  )
+                : [],
+        [employeeLoans],
+    );
+
+    const totalLoanRemaining = useMemo(
+        () => activeLoans.reduce((sum, l) => sum + num(l.remainingAmount), 0),
+        [activeLoans],
+    );
+
+    const totalLoanPrincipal = useMemo(
+        () => activeLoans.reduce((sum, l) => sum + num(l.principalAmount), 0),
+        [activeLoans],
+    );
+
+    const hasActiveLoan = activeLoans.length > 0 && totalLoanRemaining > 0;
 
     /* ----- current salary package (empDetails.salary) ----- */
 
@@ -483,6 +549,9 @@ const ManageSalary = () => {
                             );
                         },
                     ),
+                    getEmployeeLoans({ employeeId: targetId, limit: 100 }).catch(
+                        () => {},
+                    ),
                 ]);
                 return true;
             } catch (err) {
@@ -490,7 +559,7 @@ const ManageSalary = () => {
                 return false;
             }
         },
-        [targetId, getEmployeeDetailsById, getIncrementLogs],
+        [targetId, getEmployeeDetailsById, getIncrementLogs, getEmployeeLoans],
     );
 
     useEffect(() => {
@@ -558,14 +627,20 @@ const ManageSalary = () => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setStatus("loading");
         clearIncrementLogs();
+        clearEmployeeLoans();
         setNotice(null);
         setPay({ paidAmount: "", pTax: "", esiNo: "", employeeEsi: "", employerEsi: "", ...blankPay() });
+        setGrossBaseAmount(0);
         setPayDirty(false);
         setConfirming(false);
         setRev(blankRevision());
         setSetup(blankSetup());
         setInfoDirty(false);
         setInfoErrors({});
+        setLoanStatusFilter("ALL");
+        setIssueLoanOpen(false);
+        setRepayModalLoan(null);
+        setLedgerModalOpen(false);
 
         loadHistory().then((ok) => {
             if (cancelled) return;
@@ -588,6 +663,7 @@ const ManageSalary = () => {
         if (status === "ready" && !payDirty) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setPay((p) => ({ ...p, ...payDefaults(pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi) }));
+            setGrossBaseAmount(pkgBase);
         }
     }, [status, pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi, payDirty]);
 
@@ -812,7 +888,15 @@ const ManageSalary = () => {
 
     /* ----- payment form ----- */
 
+    const selectedActiveLoan = useMemo(
+        () => activeLoans.find((l) => l.id === pay.loanId) || activeLoans[0] || null,
+        [activeLoans, pay.loanId],
+    );
+
+    const loanDeductionAmt = hasActiveLoan ? num(pay.loanDeduction) : 0;
     const paidBase = num(pay.paidAmount);
+    const baseBeforeLoan =
+        grossBaseAmount > 0 ? grossBaseAmount : paidBase + loanDeductionAmt;
     // Same formula the backend uses for the mirrored expense
     const payTotal = paidBase + num(pay.bonus) + num(pay.overtime) - num(pay.lop);
     const withheld = num(pay.pTax) + num(pay.employeeEsi) + num(pay.employerEsi);
@@ -820,10 +904,46 @@ const ManageSalary = () => {
 
     const setPayField = (key) => (e) => {
         const value = e.target.value;
+        if (key === "paidAmount") {
+            setGrossBaseAmount(num(value) + loanDeductionAmt);
+        }
         setPay((f) => ({ ...f, [key]: value }));
         setPayDirty(true);
         setConfirming(false);
         setPayErrors((errs) => ({ ...errs, [key]: undefined }));
+    };
+
+    const setLoanDeductionField = (e) => {
+        const raw = e.target.value;
+        const nextDeduction = Math.max(0, num(raw));
+        const baseRef = grossBaseAmount > 0 ? grossBaseAmount : pkgBase;
+        const nextPaidAmount = Math.max(
+            0,
+            Number((baseRef - nextDeduction).toFixed(2)),
+        );
+        setPay((f) => ({
+            ...f,
+            loanDeduction: raw,
+            paidAmount:
+                baseRef > 0 || f.paidAmount !== ""
+                    ? String(nextPaidAmount)
+                    : f.paidAmount,
+        }));
+        setPayDirty(true);
+        setConfirming(false);
+        setPayErrors((errs) => ({
+            ...errs,
+            loanDeduction: undefined,
+            paidAmount: undefined,
+        }));
+    };
+
+    const setSelectedLoanId = (e) => {
+        const nextLoanId = e.target.value;
+        setPay((f) => ({ ...f, loanId: nextLoanId }));
+        setPayDirty(true);
+        setConfirming(false);
+        setPayErrors((errs) => ({ ...errs, loanDeduction: undefined }));
     };
 
     const resetPay = () => {
@@ -831,6 +951,7 @@ const ManageSalary = () => {
             ...payDefaults(pkgBase, pkgPTax, pkgEsiNo, pkgEmployeeEsi, pkgEmployerEsi),
             ...blankPay(),
         });
+        setGrossBaseAmount(pkgBase);
         setPayDirty(false);
         setPayErrors({});
         setConfirming(false);
@@ -838,16 +959,30 @@ const ManageSalary = () => {
 
     const validatePayment = () => {
         const errs = {};
-        if (!(paidBase > 0)) errs.paidAmount = "Enter an amount above ₹0.";
+        if (paidBase < 0 || (paidBase === 0 && loanDeductionAmt <= 0)) {
+            errs.paidAmount = "Enter an amount above ₹0.";
+        }
         ["bonus", "overtime", "lop", "pTax", "employeeEsi", "employerEsi"].forEach((k) => {
             if (num(pay[k]) < 0) errs[k] = "Can't be negative.";
         });
+        if (hasActiveLoan) {
+            if (loanDeductionAmt < 0) {
+                errs.loanDeduction = "Can't be negative.";
+            } else if (
+                selectedActiveLoan &&
+                loanDeductionAmt > num(selectedActiveLoan.remainingAmount)
+            ) {
+                errs.loanDeduction = `Deduction can't exceed remaining balance (${money(selectedActiveLoan.remainingAmount)}).`;
+            } else if (loanDeductionAmt > baseBeforeLoan) {
+                errs.loanDeduction = "Deduction can't exceed current base pay.";
+            }
+        }
         if (!pay.month) errs.month = "Pick a month.";
         if (!pay.fy) errs.fy = "Pick a financial year.";
         if (!errs.paidAmount && !errs.lop && payTotal < 0) {
             errs.lop = "LOP can't be more than the total pay.";
         }
-        if (!errs.pTax && !errs.employeeEsi, !errs.employerEsi && payTotal >= 0 && inHand < 0) {
+        if (!errs.pTax && !errs.employeeEsi && !errs.employerEsi && payTotal >= 0 && inHand < 0) {
             errs.pTax = "P.Tax and ESI add up to more than the payout.";
         }
         return errs;
@@ -890,6 +1025,14 @@ const ManageSalary = () => {
                 bonus: num(pay.bonus),
                 overtime: num(pay.overtime),
                 lop: num(pay.lop),
+                ...(hasActiveLoan && loanDeductionAmt > 0
+                    ? {
+                          loanDeduction: loanDeductionAmt,
+                          ...(selectedActiveLoan?.id
+                              ? { loanId: selectedActiveLoan.id }
+                              : {}),
+                      }
+                    : {}),
                 month: Number(pay.month),
                 fy: pay.fy,
                 note: pay.note.trim() || undefined,
@@ -908,6 +1051,115 @@ const ManageSalary = () => {
             );
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    /* ----- loans & advances handlers ----- */
+
+    const filteredLoans = useMemo(() => {
+        if (!Array.isArray(employeeLoans)) return [];
+        if (loanStatusFilter === "ALL") return employeeLoans;
+        return employeeLoans.filter((l) => l.status === loanStatusFilter);
+    }, [employeeLoans, loanStatusFilter]);
+
+    const openIssueLoanModal = () => {
+        setIssueLoanForm({
+            amount: "",
+            issuedDate: todayISO(),
+            reason: "",
+        });
+        setIssueLoanErrors({});
+        setIssueLoanOpen(true);
+    };
+
+    const submitIssueLoan = async (e) => {
+        e.preventDefault();
+        if (submitting) return;
+
+        const errs = {};
+        const amt = num(issueLoanForm.amount);
+        if (!(amt > 0)) errs.amount = "Enter a positive loan/advance amount.";
+        if (!issueLoanForm.issuedDate) errs.issuedDate = "Select an issue date.";
+        setIssueLoanErrors(errs);
+        if (Object.values(errs).some(Boolean)) return;
+
+        setSubmitting(true);
+        try {
+            await issueEmployeeLoan({
+                employeeId: targetId,
+                amount: amt,
+                issuedDate: issueLoanForm.issuedDate,
+                reason: issueLoanForm.reason.trim() || undefined,
+            });
+            setIssueLoanOpen(false);
+            await getEmployeeLoans({ employeeId: targetId, limit: 100 });
+            showToast("success", `Loan/advance of ${money(amt)} issued successfully.`);
+        } catch (err) {
+            showToast(
+                "error",
+                apiMessage(err, "Couldn't issue loan/advance. Try again."),
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const openRepayModal = (loan) => {
+        setRepayModalLoan(loan);
+        setRepayForm({
+            amount: "",
+            type: "MANUAL_REPAYMENT",
+            note: "",
+        });
+        setRepayErrors({});
+    };
+
+    const submitRepayment = async (e) => {
+        e.preventDefault();
+        if (submitting || !repayModalLoan) return;
+
+        const errs = {};
+        const amt = num(repayForm.amount);
+        const remaining = num(repayModalLoan.remainingAmount);
+        if (!(amt > 0)) {
+            errs.amount = "Enter a positive repayment amount.";
+        } else if (amt > remaining) {
+            errs.amount = `Cannot exceed remaining balance (${money(remaining)}).`;
+        }
+        setRepayErrors(errs);
+        if (Object.values(errs).some(Boolean)) return;
+
+        setSubmitting(true);
+        try {
+            await recordLoanRepayment({
+                loanId: repayModalLoan.id,
+                amount: amt,
+                type: repayForm.type,
+                note: repayForm.note.trim() || undefined,
+            });
+            setRepayModalLoan(null);
+            await getEmployeeLoans({ employeeId: targetId, limit: 100 });
+            showToast("success", `Repayment of ${money(amt)} recorded successfully.`);
+        } catch (err) {
+            showToast(
+                "error",
+                apiMessage(err, "Couldn't record repayment. Try again."),
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const openLoanLedger = async (loan) => {
+        setLedgerModalOpen(true);
+        setLedgerLoading(true);
+        setLedgerError("");
+        try {
+            await getEmployeeLoanById(loan.id);
+        } catch (err) {
+            setLedgerError(apiMessage(err, "Couldn't load loan transactions."));
+        } finally {
+            setLedgerLoading(false);
         }
     };
 
@@ -1245,6 +1497,17 @@ const setPackageEditField = (key) => (e) => {
               }`}
             >
               <span>{t.label}</span>
+              {t.id === "loans" && activeLoans.length > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                    tab === t.id
+                      ? "bg-white/20 text-white"
+                      : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                  }`}
+                >
+                  {activeLoans.length}
+                </span>
+              )}
               {t.id === "documents" && (
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
@@ -1430,7 +1693,7 @@ const setPackageEditField = (key) => (e) => {
                   error={payErrors.fy}
                 />
                 <Field
-                  className="sm:col-span-2"
+                  className={hasActiveLoan ? "" : "sm:col-span-2"}
                   label="Base amount paid"
                   prefix="₹"
                   type="number"
@@ -1441,11 +1704,104 @@ const setPackageEditField = (key) => (e) => {
                   onChange={setPayField("paidAmount")}
                   error={payErrors.paidAmount}
                   hint={
-                    hasSalary
-                      ? `Pre-filled from the saved base pay of ${money(pkgBase)}.`
-                      : "Base salary for this payment."
+                    hasActiveLoan && loanDeductionAmt > 0
+                      ? `Base pay ${money(baseBeforeLoan)} − ${money(loanDeductionAmt)} loan deduction = ${money(paidBase)}.`
+                      : hasSalary
+                        ? `Pre-filled from the saved base pay of ${money(pkgBase)}.`
+                        : "Base salary for this payment."
                   }
                 />
+
+                {hasActiveLoan && selectedActiveLoan && (
+                  <div>
+                    <div className="mb-1 flex items-baseline justify-between gap-2">
+                      <label
+                        htmlFor="loan-deduction-input"
+                        className="text-sm font-medium text-stone-800 dark:text-slate-200"
+                      >
+                        Loan / advance deduction
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setTab("loans")}
+                        className="cursor-pointer text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
+                      >
+                        View loans
+                      </button>
+                    </div>
+
+                    {activeLoans.length > 1 && (
+                      <select
+                        aria-label="Select active loan to deduct from"
+                        value={selectedActiveLoan.id}
+                        onChange={setSelectedLoanId}
+                        className={`${inputBase} mb-2 cursor-pointer border-stone-300 pl-3 text-xs dark:border-slate-700`}
+                      >
+                        {activeLoans.map((loan) => (
+                          <option key={loan.id} value={loan.id}>
+                            {loan.reason || "Loan / Advance"} — Rem.{" "}
+                            {money(loan.remainingAmount)} (Principal{" "}
+                            {money(loan.principalAmount)})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-stone-400 dark:text-slate-500">
+                        ₹
+                      </span>
+                      <input
+                        id="loan-deduction-input"
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        max={num(selectedActiveLoan.remainingAmount)}
+                        step="0.01"
+                        placeholder="0"
+                        value={pay.loanDeduction}
+                        onChange={setLoanDeductionField}
+                        aria-invalid={Boolean(payErrors.loanDeduction)}
+                        className={`${inputBase} pl-7 ${
+                          payErrors.loanDeduction
+                            ? "border-rose-400 dark:border-rose-500"
+                            : "border-stone-300 dark:border-slate-700"
+                        }`}
+                      />
+                    </div>
+
+                    {payErrors.loanDeduction ? (
+                      <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+                        {payErrors.loanDeduction}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
+                        Principal:{" "}
+                        <span className="font-medium text-stone-700 dark:text-slate-200">
+                          {money(selectedActiveLoan.principalAmount)}
+                        </span>{" "}
+                        · Remaining:{" "}
+                        <span className="font-medium text-amber-700 dark:text-amber-300">
+                          {money(selectedActiveLoan.remainingAmount)}
+                        </span>
+                        {loanDeductionAmt > 0 && (
+                          <>
+                            {" → "}
+                            <span className="font-semibold text-teal-700 dark:text-teal-400">
+                              {money(
+                                Math.max(
+                                  0,
+                                  num(selectedActiveLoan.remainingAmount) -
+                                    loanDeductionAmt,
+                                ),
+                              )}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <Field
                   label="Employer Contribution(ESI)"
@@ -1555,7 +1911,22 @@ const setPackageEditField = (key) => (e) => {
                 Payout for {getMonthName(pay.month)} {pay.fy}
               </h2>
               <dl className="mt-2 text-sm">
-                <SummaryRow label="Base amount" value={paidBase} />
+                {hasActiveLoan && loanDeductionAmt > 0 ? (
+                  <>
+                    <SummaryRow
+                      label="Base pay (before loan)"
+                      value={baseBeforeLoan}
+                    />
+                    <SummaryRow
+                      label="Loan deduction"
+                      value={loanDeductionAmt}
+                      sign="−"
+                    />
+                    <SummaryRow label="Base amount paid" value={paidBase} />
+                  </>
+                ) : (
+                  <SummaryRow label="Base amount" value={paidBase} />
+                )}
                 <SummaryRow label="Bonus" value={num(pay.bonus)} sign="+" />
                 <SummaryRow
                   label="Overtime"
@@ -1597,7 +1968,281 @@ const setPackageEditField = (key) => (e) => {
                   strong
                 />
               </dl>
+
+              {hasActiveLoan && selectedActiveLoan && (
+                <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50/70 p-3 text-xs dark:border-amber-900/60 dark:bg-amber-950/30">
+                  <div className="flex items-center justify-between font-medium text-amber-900 dark:text-amber-200">
+                    <span>Active advance / loan</span>
+                    <span>{activeLoans.length} active</span>
+                  </div>
+                  <div className="mt-2 space-y-1 tabular-nums text-stone-600 dark:text-slate-300">
+                    <div className="flex justify-between">
+                      <span>Principal amount</span>
+                      <span className="font-medium text-stone-900 dark:text-slate-100">
+                        {money(selectedActiveLoan.principalAmount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Current remaining</span>
+                      <span className="font-medium text-amber-800 dark:text-amber-300">
+                        {money(selectedActiveLoan.remainingAmount)}
+                      </span>
+                    </div>
+                    {loanDeductionAmt > 0 && (
+                      <div className="flex justify-between border-t border-amber-200/70 pt-1 font-semibold text-teal-800 dark:border-amber-900/50 dark:text-teal-300">
+                        <span>After this deduction</span>
+                        <span>
+                          {money(
+                            Math.max(
+                              0,
+                              num(selectedActiveLoan.remainingAmount) -
+                                loanDeductionAmt,
+                            ),
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </aside>
+            </div>
+          </div>
+        )}
+
+        {/* ---------- Loans & advances ---------- */}
+        {tab === "loans" && (
+          <div
+            role="tabpanel"
+            id="panel-loans"
+            aria-labelledby="tab-loans"
+            className="space-y-5"
+          >
+            {/* Summary Cards */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-xs font-medium text-stone-500 dark:text-slate-400">
+                  Active remaining balance
+                </p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                  {money(totalLoanRemaining)}
+                </p>
+                <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                  {activeLoans.length}{" "}
+                  {activeLoans.length === 1 ? "active loan" : "active loans"}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-xs font-medium text-stone-500 dark:text-slate-400">
+                  Active principal issued
+                </p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-stone-900 dark:text-slate-100">
+                  {money(totalLoanPrincipal)}
+                </p>
+                <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                  Deductible during salary payout
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-xs font-medium text-stone-500 dark:text-slate-400">
+                  Total principal (all-time)
+                </p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-teal-700 dark:text-teal-400">
+                  {money(loanSummary?.totalPrincipal ?? totalLoanPrincipal)}
+                </p>
+                <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                  {Array.isArray(employeeLoans) ? employeeLoans.length : 0}{" "}
+                  total records
+                </p>
+              </div>
+            </div>
+
+            {/* Loans List & Actions */}
+            <div className="rounded-xl border border-stone-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-stone-900 dark:text-slate-100">
+                    Employee loans &amp; advances
+                  </h2>
+                  <p className="mt-0.5 text-sm text-stone-500 dark:text-slate-400">
+                    Issue advances, track repayments, or view transaction history.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openIssueLoanModal}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                >
+                  <Plus size={14} />
+                  Issue Loan / Advance
+                </button>
+              </div>
+
+              {/* Status Filter Pills */}
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                {[
+                  { value: "ALL", label: "All" },
+                  { value: "ACTIVE", label: "Active" },
+                  { value: "SETTLED", label: "Settled" },
+                  { value: "CANCELLED", label: "Cancelled" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setLoanStatusFilter(opt.value)}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      loanStatusFilter === opt.value
+                        ? "bg-teal-700 text-white"
+                        : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {loanLoading && employeeLoans.length === 0 ? (
+                <div className="mt-5 space-y-3">
+                  {[0, 1].map((i) => (
+                    <div
+                      key={i}
+                      className="h-24 animate-pulse rounded-xl bg-stone-100 dark:bg-slate-800"
+                    />
+                  ))}
+                </div>
+              ) : filteredLoans.length === 0 ? (
+                <div className="mt-5 rounded-xl border border-dashed border-stone-200 px-6 py-12 text-center dark:border-slate-800">
+                  <Wallet
+                    size={28}
+                    className="mx-auto text-stone-400 dark:text-slate-500"
+                  />
+                  <p className="mt-3 text-sm font-medium text-stone-800 dark:text-slate-200">
+                    {loanStatusFilter === "ALL"
+                      ? "No loans or advances yet"
+                      : `No ${loanStatusFilter.toLowerCase()} loans`}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
+                    Issued advances can be deducted from monthly salary or repaid manually.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-5 space-y-3">
+                  {filteredLoans.map((loan) => {
+                    const principal = num(loan.principalAmount);
+                    const remaining = num(loan.remainingAmount);
+                    const repaid = Math.max(0, principal - remaining);
+                    const repaidPct =
+                      principal > 0
+                        ? Math.min(100, Math.round((repaid / principal) * 100))
+                        : 0;
+                    const isActive = loan.status === "ACTIVE";
+                    const isSettled = loan.status === "SETTLED";
+
+                    return (
+                      <div
+                        key={loan.id}
+                        className="rounded-xl border border-stone-200 bg-stone-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-semibold text-stone-900 dark:text-slate-100">
+                                {loan.reason || "Salary Advance / Loan"}
+                              </h3>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                  isActive
+                                    ? "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                                    : isSettled
+                                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                                      : "bg-stone-200 text-stone-700 dark:bg-slate-700 dark:text-slate-300"
+                                }`}
+                              >
+                                {loan.status}
+                              </span>
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500 dark:text-slate-400">
+                              <span>Issued: {fmtDate(loan.issuedDate)}</span>
+                              {loan.settledAt && (
+                                <span>Settled: {fmtDate(loan.settledAt)}</span>
+                              )}
+                              <span>
+                                {Array.isArray(loan.transactions)
+                                  ? `${loan.transactions.length} ${
+                                      loan.transactions.length === 1
+                                        ? "transaction"
+                                        : "transactions"
+                                    }`
+                                  : "View ledger for transactions"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openLoanLedger(loan)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              <History size={13} />
+                              Ledger
+                            </button>
+
+                            {isActive && remaining > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => openRepayModal(loan)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800"
+                              >
+                                <ArrowDownCircle size={13} />
+                                Record Repayment
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                          <div>
+                            <p className="text-[11px] text-stone-500 dark:text-slate-400">
+                              Principal amount
+                            </p>
+                            <p className="text-sm font-semibold tabular-nums text-stone-900 dark:text-slate-100">
+                              {money(principal)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-stone-500 dark:text-slate-400">
+                              Repaid
+                            </p>
+                            <p className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                              {money(repaid)} ({repaidPct}%)
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-stone-500 dark:text-slate-400">
+                              Remaining balance
+                            </p>
+                            <p className="text-sm font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                              {money(remaining)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-slate-700">
+                          <div
+                            className="h-full rounded-full bg-teal-600 transition-all duration-300"
+                            style={{ width: `${repaidPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -2881,6 +3526,33 @@ const setPackageEditField = (key) => (e) => {
                   </span>
                 </div>
 
+                {hasActiveLoan && loanDeductionAmt > 0 && selectedActiveLoan && (
+                  <>
+                    <div className="flex justify-between py-2 text-sm">
+                      <span className="text-stone-500 dark:text-slate-400">
+                        Loan deduction
+                      </span>
+                      <span className="font-medium text-rose-700 dark:text-rose-400">
+                        −{money(loanDeductionAmt)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-2 text-sm">
+                      <span className="text-stone-500 dark:text-slate-400">
+                        Loan remaining after
+                      </span>
+                      <span className="font-medium text-amber-700 dark:text-amber-300">
+                        {money(
+                          Math.max(
+                            0,
+                            num(selectedActiveLoan.remainingAmount) -
+                              loanDeductionAmt,
+                          ),
+                        )}
+                      </span>
+                    </div>
+                  </>
+                )}
+
                 <div className="flex justify-between border-t border-stone-200 pt-3 text-sm dark:border-slate-700">
                   <span className="font-medium text-stone-700 dark:text-slate-300">In-hand</span>
                   <span className="font-bold text-teal-700 dark:text-teal-400">
@@ -2907,6 +3579,350 @@ const setPackageEditField = (key) => (e) => {
                 >
                   {submitting ? "Saving..." : "Confirm & Save"}
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Issue Loan / Advance modal */}
+        {issueLoanOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm dark:bg-black/70"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !submitting) {
+                setIssueLoanOpen(false);
+              }
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="issue-loan-title"
+              className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-center justify-between border-b border-stone-200 pb-3 dark:border-slate-800">
+                <div>
+                  <h3
+                    id="issue-loan-title"
+                    className="text-base font-semibold text-stone-900 dark:text-slate-100"
+                  >
+                    Issue Loan / Advance
+                  </h3>
+                  <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                    Disburses advance to {employee?.empName || "employee"} and logs under Salary Advance expense.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !submitting && setIssueLoanOpen(false)}
+                  className="cursor-pointer rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  aria-label="Close modal"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={submitIssueLoan} noValidate className="mt-4 space-y-4">
+                <Field
+                  label="Loan / advance amount"
+                  prefix="₹"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="e.g. 5000"
+                  value={issueLoanForm.amount}
+                  onChange={(e) => {
+                    setIssueLoanForm((f) => ({ ...f, amount: e.target.value }));
+                    setIssueLoanErrors((errs) => ({ ...errs, amount: undefined }));
+                  }}
+                  error={issueLoanErrors.amount}
+                  disabled={submitting}
+                />
+
+                <Field
+                  label="Issued date"
+                  type="date"
+                  value={issueLoanForm.issuedDate}
+                  onChange={(e) => {
+                    setIssueLoanForm((f) => ({ ...f, issuedDate: e.target.value }));
+                    setIssueLoanErrors((errs) => ({
+                      ...errs,
+                      issuedDate: undefined,
+                    }));
+                  }}
+                  error={issueLoanErrors.issuedDate}
+                  disabled={submitting}
+                />
+
+                <div>
+                  <label
+                    htmlFor="issue-loan-reason"
+                    className="mb-1 flex items-baseline justify-between text-sm font-medium text-stone-800 dark:text-slate-200"
+                  >
+                    Reason
+                    <span className="text-xs font-normal text-stone-400 dark:text-slate-500">
+                      Optional
+                    </span>
+                  </label>
+                  <textarea
+                    id="issue-loan-reason"
+                    rows={2}
+                    value={issueLoanForm.reason}
+                    onChange={(e) =>
+                      setIssueLoanForm((f) => ({ ...f, reason: e.target.value }))
+                    }
+                    placeholder="e.g. Medical emergency / Festival advance"
+                    disabled={submitting}
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setIssueLoanOpen(false)}
+                    className={ghostBtn}
+                  >
+                    Cancel
+                  </button>
+                  <PrimaryButton busy={submitting}>
+                    {submitting ? "Issuing..." : "Issue Loan"}
+                  </PrimaryButton>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Record Loan Repayment modal */}
+        {repayModalLoan && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm dark:bg-black/70"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !submitting) {
+                setRepayModalLoan(null);
+              }
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="repay-loan-title"
+              className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-center justify-between border-b border-stone-200 pb-3 dark:border-slate-800">
+                <div>
+                  <h3
+                    id="repay-loan-title"
+                    className="text-base font-semibold text-stone-900 dark:text-slate-100"
+                  >
+                    Record Loan Repayment
+                  </h3>
+                  <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                    Remaining balance: {money(repayModalLoan.remainingAmount)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !submitting && setRepayModalLoan(null)}
+                  className="cursor-pointer rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  aria-label="Close modal"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={submitRepayment} noValidate className="mt-4 space-y-4">
+                <Field
+                  label="Repayment amount"
+                  prefix="₹"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max={num(repayModalLoan.remainingAmount)}
+                  step="0.01"
+                  placeholder={`Max ${money(repayModalLoan.remainingAmount)}`}
+                  value={repayForm.amount}
+                  onChange={(e) => {
+                    setRepayForm((f) => ({ ...f, amount: e.target.value }));
+                    setRepayErrors((errs) => ({ ...errs, amount: undefined }));
+                  }}
+                  error={repayErrors.amount}
+                  disabled={submitting}
+                />
+
+                <SelectField
+                  label="Transaction type"
+                  options={[
+                    { value: "MANUAL_REPAYMENT", label: "Manual repayment" },
+                    { value: "ADJUSTMENT", label: "Adjustment / write-off" },
+                  ]}
+                  value={repayForm.type}
+                  onChange={(e) =>
+                    setRepayForm((f) => ({ ...f, type: e.target.value }))
+                  }
+                  disabled={submitting}
+                />
+
+                <div>
+                  <label
+                    htmlFor="repay-note"
+                    className="mb-1 flex items-baseline justify-between text-sm font-medium text-stone-800 dark:text-slate-200"
+                  >
+                    Note
+                    <span className="text-xs font-normal text-stone-400 dark:text-slate-500">
+                      Optional
+                    </span>
+                  </label>
+                  <textarea
+                    id="repay-note"
+                    rows={2}
+                    value={repayForm.note}
+                    onChange={(e) =>
+                      setRepayForm((f) => ({ ...f, note: e.target.value }))
+                    }
+                    placeholder="e.g. Cash repayment received"
+                    disabled={submitting}
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setRepayModalLoan(null)}
+                    className={ghostBtn}
+                  >
+                    Cancel
+                  </button>
+                  <PrimaryButton busy={submitting}>
+                    {submitting ? "Saving..." : "Record Repayment"}
+                  </PrimaryButton>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Loan Transaction Ledger modal */}
+        {ledgerModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm dark:bg-black/70"
+            onClick={() => setLedgerModalOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="loan-ledger-title"
+              className="w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5 dark:border-slate-800">
+                <div>
+                  <h3
+                    id="loan-ledger-title"
+                    className="text-base font-semibold text-stone-900 dark:text-slate-100"
+                  >
+                    Loan Transaction Ledger
+                  </h3>
+                  {activeLoanDetails && !ledgerLoading && (
+                    <p className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                      Principal {money(activeLoanDetails.principalAmount)} · Remaining{" "}
+                      {money(activeLoanDetails.remainingAmount)}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLedgerModalOpen(false)}
+                  className="cursor-pointer rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  aria-label="Close ledger"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="max-h-[70vh] overflow-auto p-5">
+                {ledgerLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-10 animate-pulse rounded bg-stone-100 dark:bg-slate-800" />
+                    <div className="h-10 animate-pulse rounded bg-stone-100 dark:bg-slate-800" />
+                  </div>
+                ) : ledgerError ? (
+                  <p className="text-sm text-rose-700 dark:text-rose-400">
+                    {ledgerError}
+                  </p>
+                ) : !activeLoanDetails?.transactions?.length ? (
+                  <p className="py-6 text-center text-sm text-stone-500 dark:text-slate-400">
+                    No transactions recorded for this loan yet.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[540px] text-left text-xs">
+                      <thead className="border-b border-stone-200 text-stone-500 dark:border-slate-800 dark:text-slate-400">
+                        <tr>
+                          <th className="py-2 pr-3 font-medium">Date</th>
+                          <th className="px-3 py-2 font-medium">Type</th>
+                          <th className="px-3 py-2 text-right font-medium">
+                            Amount
+                          </th>
+                          <th className="px-3 py-2 text-right font-medium">
+                            Balance
+                          </th>
+                          <th className="py-2 pl-3 font-medium">Note</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-100 tabular-nums dark:divide-slate-800">
+                        {activeLoanDetails.transactions.map((tx) => {
+                          const isDisbursement = tx.type === "DISBURSEMENT";
+                          return (
+                            <tr key={tx.id}>
+                              <td className="py-2.5 pr-3 text-stone-600 dark:text-slate-300">
+                                {fmtDate(tx.createdAt)}
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                                    isDisbursement
+                                      ? "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                                      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                                  }`}
+                                >
+                                  {tx.type.replaceAll("_", " ")}
+                                </span>
+                                {tx.salaryLog && (
+                                  <span className="ml-1.5 text-[11px] text-stone-500 dark:text-slate-400">
+                                    ({getMonthName(tx.salaryLog.month)}{" "}
+                                    {tx.salaryLog.fy})
+                                  </span>
+                                )}
+                              </td>
+                              <td
+                                className={`px-3 py-2.5 text-right font-semibold ${
+                                  isDisbursement
+                                    ? "text-amber-700 dark:text-amber-300"
+                                    : "text-emerald-700 dark:text-emerald-400"
+                                }`}
+                              >
+                                {isDisbursement ? "+" : "−"}
+                                {money(tx.amount)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right text-stone-600 dark:text-slate-300">
+                                {money(tx.balanceBefore)} → {money(tx.balanceAfter)}
+                              </td>
+                              <td className="py-2.5 pl-3 text-stone-600 dark:text-slate-400">
+                                {tx.note || "—"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           </div>
