@@ -347,6 +347,7 @@ const Order = () => {
   const loading = orderDataStore((state) => state.loading);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const prevSearchRef = useRef("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
@@ -470,34 +471,31 @@ const Order = () => {
   }, [hoveredOrder]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim());
-    }, 600);
+    const trimmed = search.trim();
+    if (trimmed === prevSearchRef.current) return undefined;
 
-    return () => {
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(() => {
+      prevSearchRef.current = trimmed;
+      setDebouncedSearch(trimmed);
+      setPage(1);
+    }, 500);
+
+    return () => clearTimeout(timer);
   }, [search]);
 
   useEffect(() => {
     const hasDateRange = Boolean(appliedFromDate && appliedToDate);
-    const timer = setTimeout(() => {
-      getOrderListing({
-        status: status || "",
-        search: debouncedSearch || "",
-        page,
-        limit: pageSize,
-        fromDate: appliedFromDate || "",
-        toDate: appliedToDate || "",
-        dateFilterType: hasDateRange ? dateFilterType : "",
-      }).finally(() => {
-        setInitialLoadDone(true);
-      });
-    }, 600);
-
-    return () => {
-      clearTimeout(timer);
-    };
+    getOrderListing({
+      status: status || "",
+      search: debouncedSearch || "",
+      page,
+      limit: pageSize,
+      fromDate: appliedFromDate || "",
+      toDate: appliedToDate || "",
+      dateFilterType: hasDateRange ? dateFilterType : "",
+    }).finally(() => {
+      setInitialLoadDone(true);
+    });
   }, [
     getOrderListing,
     debouncedSearch,
@@ -743,7 +741,7 @@ const Order = () => {
     return pages;
   };
 
-  if (loading || !initialLoadDone) {
+  if (!initialLoadDone) {
     return <Loader text="Loading order history lists..." />;
   }
 
@@ -779,7 +777,6 @@ const Order = () => {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
               }}
               placeholder="Search orders..."
               className="w-full h-10 pl-9 pr-3 text-sm rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
@@ -940,6 +937,14 @@ const Order = () => {
 
       {/* TABLE CARD */}
       <div className="order-table-card relative bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 overflow-visible">
+        {loading && (
+          <div className="pointer-events-none absolute inset-0 z-[1010] flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-gray-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <Loader2 size={14} className="animate-spin text-blue-600 dark:text-blue-400" />
+              Loading orders...
+            </div>
+          </div>
+        )}
         {/* MOBILE VIEW */}
         <div className="block sm:hidden divide-y divide-gray-100 dark:divide-slate-800 max-h-[70vh] overflow-y-auto futuristic-scroll">
           {paginated.length === 0 ? (

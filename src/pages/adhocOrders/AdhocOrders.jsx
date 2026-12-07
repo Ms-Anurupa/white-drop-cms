@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
   ChevronLeft,
@@ -31,6 +31,7 @@ const AdhocOrders = () => {
   const storeLoading = adhocOrderStore((state) => state.loading);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const prevSearchRef = useRef("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [dateFilter, setDateFilter] = useState("");
@@ -73,12 +74,14 @@ const AdhocOrders = () => {
   }, [fetchOrders]);
 
   useEffect(() => {
+    const trimmed = searchInput.trim();
     const timer = setTimeout(() => {
-      if (searchInput !== search) {
-        setSearch(searchInput);
+      if (prevSearchRef.current !== trimmed) {
+        prevSearchRef.current = trimmed;
+        setSearch(trimmed);
         setPage(1);
       }
-    }, 400);
+    }, 500);
 
     return () => clearTimeout(timer);
   }, [searchInput]);
@@ -148,6 +151,7 @@ const AdhocOrders = () => {
   };
 
   const clearFilters = () => {
+    prevSearchRef.current = "";
     setSearchInput("");
     setSearch("");
 

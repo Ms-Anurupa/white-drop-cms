@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import specialOrderStore from "@/zustand/Store/specialOrderStore";
 import {
   Search,
@@ -20,7 +20,9 @@ const SpecialOrderListing = () => {
   const getSpecialOrderRequests = specialOrderStore(
     (state) => state.getSpecialOrderRequests,
   );
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const prevSearchRef = useRef("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [dateFilter, setDateFilter] = useState("");
@@ -68,9 +70,21 @@ const SpecialOrderListing = () => {
     endDate,
   ]);
 
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    const timer = setTimeout(() => {
+      if (prevSearchRef.current !== trimmed) {
+        prevSearchRef.current = trimmed;
+        setSearch(trimmed);
+        setPage(1);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
   const handleSearch = (value) => {
-    setSearch(value);
-    setPage(1);
+    setSearchInput(value);
   };
 
   const formatDate = (date) => {
@@ -181,7 +195,7 @@ const SpecialOrderListing = () => {
 
             <input
               type="text"
-              value={search}
+              value={searchInput}
               onChange={(e) => handleSearch(e.target.value)}
               placeholder="Search special orders..."
               className="

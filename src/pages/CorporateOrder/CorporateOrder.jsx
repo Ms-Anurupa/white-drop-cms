@@ -175,6 +175,8 @@ const CorporateOrder = () => {
 
   // ── search + filters (all sent to the server as search params) ──
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const prevSearchRef = useRef("");
   const [deliveryStatus, setDeliveryStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -187,6 +189,7 @@ const CorporateOrder = () => {
   const [popoverPos, setPopoverPos] = useState(null);
   const popoverRef = useRef(null);
   const [loading, setLoading] = useState(true);
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
   const orders = corporateOrderLists || [];
   const [invoiceLoading, setInvoiceLoading] = useState({
     view: null,
@@ -244,7 +247,20 @@ const CorporateOrder = () => {
     return () => window.removeEventListener("mousedown", handler);
   }, [openMenu]);
 
-  // debounced fetch whenever search / filters / pageSize change — resets to page 1
+  useEffect(() => {
+    const trimmed = search.trim();
+    const timer = setTimeout(() => {
+      if (prevSearchRef.current !== trimmed) {
+        prevSearchRef.current = trimmed;
+        setDebouncedSearch(trimmed);
+        setPage(1);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // fetch whenever debounced search / filters / pageSize change — resets to page 1
   useEffect(() => {
     const { from, to } =
       dateFilter !== "all"
@@ -253,14 +269,13 @@ const CorporateOrder = () => {
 
     if ((from && !to) || (!from && to)) return;
 
-    setLoading(true);
-
-    const timer = setTimeout(async () => {
+    const loadOrders = async () => {
       try {
+        setLoading(true);
         setPage(1);
 
         await getCorporateOrders({
-          search,
+          search: debouncedSearch,
           deliStatus: deliveryStatus,
           payStatus: paymentStatus,
           fromDate: from,
@@ -273,12 +288,13 @@ const CorporateOrder = () => {
         toast.error("Failed to load corporate orders");
       } finally {
         setLoading(false);
+        setInitialLoadDone(true);
       }
-    }, 400);
+    };
 
-    return () => clearTimeout(timer);
+    loadOrders();
   }, [
-    search,
+    debouncedSearch,
     deliveryStatus,
     paymentStatus,
     fromDate,
@@ -303,7 +319,7 @@ const CorporateOrder = () => {
         setLoading(true);
 
         await getCorporateOrders({
-          search,
+          search: debouncedSearch,
           deliStatus: deliveryStatus,
           payStatus: paymentStatus,
           fromDate: from,
@@ -348,7 +364,9 @@ const CorporateOrder = () => {
   const isLastPage = orders.length < pageSize;
 
   const resetFilters = () => {
+    prevSearchRef.current = "";
     setSearch("");
+    setDebouncedSearch("");
     setDeliveryStatus("");
     setPaymentStatus("");
     setFromDate("");
@@ -367,7 +385,7 @@ const CorporateOrder = () => {
           : { from: fromDate, to: toDate };
 
       await getCorporateOrders({
-        search,
+        search: debouncedSearch,
         deliStatus: deliveryStatus,
         payStatus: paymentStatus,
         fromDate: from,
@@ -479,7 +497,7 @@ const CorporateOrder = () => {
     }
   };
 
-  if (loading) return <Loader text="Loading corporate orders..." />;
+  if (!initialLoadDone) return <Loader text="Loading corporate orders..." />;
 
   const handleDetailsNavigate = ((orderId)=>{
     navigate(`/dashboard/corporate-orders/details/${orderId}`)
@@ -664,7 +682,15 @@ const CorporateOrder = () => {
       </div>
 
       {/* ── TABLE CARD — fills all remaining vertical space ── */}
-      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-gray-100 dark:bg-slate-900 dark:border-slate-800">
+      <div className="relative flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-gray-100 dark:bg-slate-900 dark:border-slate-800">
+        {loading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
+            <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <Loader2 size={14} className="animate-spin text-blue-600" />
+              <span>Loading corporate orders...</span>
+            </div>
+          </div>
+        )}
         <div className="flex-1 min-h-0 overflow-auto futuristic-scroll">
           <table className="min-w-[1300px] w-full table-fixed text-xs">
             <thead className="bg-gray-100 sticky top-0 z-10 dark:bg-slate-800">

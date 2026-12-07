@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -277,6 +277,8 @@ const SubscriptionOrder = () => {
   const updateSubStatus = subscriptionStore((state) => state.updateSubStatus);
   const pagination = subscriptionStore((state) => state.subscriptionPagination);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const prevSearchRef = useRef("");
   const [status, setStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [paymentMode, setPaymentMode] = useState("");
@@ -292,7 +294,6 @@ const SubscriptionOrder = () => {
   const currentPage = Math.max(1, Number(paginationData?.currentPage));
   const itemsPerPage = Math.max(1, Number(paginationData?.itemsPerPage));
   const dateCounts = paginationData?.dateCounts || {};
-  const [loading, setLoading] = useState(true);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
 
   const getDateCount = (key) => {
@@ -318,6 +319,19 @@ const SubscriptionOrder = () => {
     Boolean(fromDate && toDate) && new Date(fromDate) > new Date(toDate);
 
   useEffect(() => {
+    const trimmed = search.trim();
+    const timer = setTimeout(() => {
+      if (prevSearchRef.current !== trimmed) {
+        prevSearchRef.current = trimmed;
+        setDebouncedSearch(trimmed);
+        setPage(1);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     const { from, to } = getActiveDateRange();
 
     if ((from && !to) || (!from && to)) {
@@ -328,14 +342,12 @@ const SubscriptionOrder = () => {
       return;
     }
 
-    const timer = setTimeout(async () => {
+    const loadSubscriptions = async () => {
       try {
-        setLoading(true);
-
         await getSubscriptionListing({
           page: 1,
           limit: pageSize,
-          search,
+          search: debouncedSearch,
           status,
           paymentStatus,
           paymentMode,
@@ -347,14 +359,13 @@ const SubscriptionOrder = () => {
       } catch (error) {
         console.error("Failed to load subscriptions:", error);
       } finally {
-        setLoading(false);
         setInitialLoadDone(true);
       }
-    }, 400);
+    };
 
-    return () => clearTimeout(timer);
+    loadSubscriptions();
   }, [
-    search,
+    debouncedSearch,
     status,
     paymentStatus,
     paymentMode,
@@ -382,7 +393,7 @@ const SubscriptionOrder = () => {
         await getSubscriptionListing({
           page,
           limit: pageSize,
-          search,
+          search: debouncedSearch,
           status,
           paymentStatus,
           paymentMode,
@@ -424,7 +435,9 @@ const SubscriptionOrder = () => {
   };
 
   const resetFilters = () => {
+    prevSearchRef.current = "";
     setSearch("");
+    setDebouncedSearch("");
     setStatus("");
     setPaymentStatus("");
     setPaymentMode("");
@@ -455,7 +468,7 @@ const SubscriptionOrder = () => {
       await getSubscriptionListing({
         page: currentPage,
         limit: pageSize,
-        search,
+        search: debouncedSearch,
         status,
         paymentStatus,
         paymentMode,
@@ -492,7 +505,7 @@ const SubscriptionOrder = () => {
       await getSubscriptionListing({
         page: currentPage,
         limit: pageSize,
-        search,
+        search: debouncedSearch,
         status,
         paymentStatus,
         paymentMode,
@@ -527,7 +540,7 @@ const SubscriptionOrder = () => {
 
   const startIndex = (currentPage - 1) * itemsPerPage;
 
-  if (!initialLoadDone || loading) {
+  if (!initialLoadDone) {
     return <Loader text="Loading subscription order history lists..." />;
   }
 
@@ -588,10 +601,7 @@ const SubscriptionOrder = () => {
 
             <input
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search subscription, customer, phone..."
               className="h-8 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-xs text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
             />
