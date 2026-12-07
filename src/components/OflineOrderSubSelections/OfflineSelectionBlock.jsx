@@ -97,16 +97,24 @@ const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
   };
 
   // --- PRODUCT FILTERING LOGIC (Client-side) ---
-  const filteredProducts = useMemo(() => {
-    if (!productSearchTerm) return products;
-    return products.filter(p => 
-      p.product_name.toLowerCase().includes(productSearchTerm.toLowerCase())
+  const activeProducts = useMemo(() => {
+    return (products || []).filter(
+      (p) => (p.productStatus ?? p.status) === "ACTIVE",
     );
-  }, [products, productSearchTerm]);
+  }, [products]);
 
-  const activeProduct = useMemo(() => 
-    products.find(p => p.product_id === selectedProduct), 
-  [products, selectedProduct]);
+  const filteredProducts = useMemo(() => {
+    const query = productSearchTerm.trim().toLowerCase();
+    if (!query) return activeProducts;
+    return activeProducts.filter((p) =>
+      p.product_name?.toLowerCase().includes(query),
+    );
+  }, [activeProducts, productSearchTerm]);
+
+  const activeProduct = useMemo(
+    () => activeProducts.find((p) => p.product_id === selectedProduct),
+    [activeProducts, selectedProduct],
+  );
 
   // --- CART LOGIC ---
   const handleAddToCart = () => {
@@ -333,21 +341,27 @@ const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
             />
             {productSearchTerm && !selectedProduct && (
               <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-100 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto dark:bg-slate-800 dark:border-slate-700">
-                {filteredProducts.map((p) => (
-                  <div
-                    key={p.product_id}
-                    onClick={() => {
-                      setSelectedProduct(p.product_id);
-                      setProductSearchTerm(p.product_name);
-                      // Auto-select variant if only one exists
-                      if (p.variants?.length === 1)
-                        setSelectedVariant(p.variants[0].product_item_id);
-                    }}
-                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm border-b border-gray-50 dark:text-slate-100 dark:hover:bg-slate-700/60 dark:border-slate-700/70"
-                  >
-                    {p.product_name}
+                {filteredProducts.length > 0 ? (
+                  filteredProducts.map((p) => (
+                    <div
+                      key={p.product_id}
+                      onClick={() => {
+                        setSelectedProduct(p.product_id);
+                        setProductSearchTerm(p.product_name);
+                        // Auto-select variant if only one exists
+                        if (p.variants?.length === 1)
+                          setSelectedVariant(p.variants[0].product_item_id);
+                      }}
+                      className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm border-b border-gray-50 dark:text-slate-100 dark:hover:bg-slate-700/60 dark:border-slate-700/70"
+                    >
+                      {p.product_name}
+                    </div>
+                  ))
+                ) : (
+                  <div className="px-4 py-3 text-sm text-gray-500 dark:text-slate-400">
+                    No active products found.
                   </div>
-                ))}
+                )}
               </div>
             )}
           </div>
