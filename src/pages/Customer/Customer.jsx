@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Download,
@@ -10,11 +10,11 @@ import {
   Eye,
   Users,
   UserPlus,
-  MapPinPlus
+  MapPinPlus,
+  Loader2,
 } from "lucide-react";
 import customerStore from "../../zustand/Store/customerStore";
 import { toast } from "react-toastify";
-import useDebounce from "../../utils/useDebounce";
 import DateFilter from "../../components/DateFilter";
 import Loader from "../../components/Loader";
 import { useNavigate } from "react-router-dom";
@@ -84,21 +84,28 @@ const Customer = () => {
   const exportCustomerDetails = customerStore(
     (state) => state.exportCustomerDetails,
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 500);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const prevSearchRef = useRef("");
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    const timer = setTimeout(() => {
+      if (prevSearchRef.current !== trimmed) {
+        prevSearchRef.current = trimmed;
+        setDebouncedSearch(trimmed);
+        setPage(1);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // true only when the user has picked just one end of the range —
   // in that state we hold off calling the API entirely
   const isPartialDateRange = Boolean(fromDate) !== Boolean(toDate);
-
-  const buildQueryParams = () => ({
-    search: debouncedSearch,
-    page,
-    limit: pageSize,
-    fromDate,
-    toDate,
-  });
 
   useEffect(() => {
     if (isPartialDateRange) return;
@@ -118,11 +125,20 @@ const Customer = () => {
         console.error("Failed to load customers:", error);
       } finally {
         setLoading(false);
+        setInitialLoadDone(true);
       }
     };
 
     loadCustomers();
-  }, [debouncedSearch, fromDate, toDate, page, pageSize, getAllCustomers]);
+  }, [
+    debouncedSearch,
+    fromDate,
+    toDate,
+    isPartialDateRange,
+    page,
+    pageSize,
+    getAllCustomers,
+  ]);
 
   const clearDates = () => {
     setFromDate("");
@@ -195,7 +211,7 @@ const Customer = () => {
     return pages;
   };
 
-  if (loading) {
+  if (!initialLoadDone) {
     return <Loader text="Loading Customer Details..." />;
   }
 
@@ -263,7 +279,15 @@ const Customer = () => {
       />
 
       {/* ── TABLE CARD — no inner scroll, the page itself scrolls ── */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="relative bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+        {loading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
+            <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <Loader2 size={14} className="animate-spin text-blue-600" />
+              <span>Loading customers...</span>
+            </div>
+          </div>
+        )}
         {/* MOBILE VIEW */}
         <div className="block sm:hidden divide-y divide-gray-100 dark:divide-slate-800">
           {paginated.length === 0 ? (
