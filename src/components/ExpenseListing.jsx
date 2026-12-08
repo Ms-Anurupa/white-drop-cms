@@ -405,7 +405,7 @@ const ExpenseListing = () => {
                     </td>
                     <td className="px-4 py-3 font-bold text-slate-900 dark:text-slate-100">
                       {inr(
-                        expense.category?.name === "SALARY"
+                        expense.category?.name === "SALARY" || expense.category?.name === "SALARY_ADVANCE"
                           ? expense.price
                           : expense.price * expense.quantity,
                       )}
