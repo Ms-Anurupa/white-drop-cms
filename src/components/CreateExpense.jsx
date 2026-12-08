@@ -54,7 +54,7 @@ const Field = ({ label, required, className = "", children }) => (
 );
 
 const inputClass =
-  "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-gray-700 outline-none transition-colors placeholder:text-gray-400 focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:disabled:bg-slate-800/50";
+  "cursor-pointer w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-gray-700 outline-none transition-colors placeholder:text-gray-400 focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:disabled:bg-slate-800/50";
 
 const Input = (props) => <input {...props} className={inputClass} />;
 
@@ -181,7 +181,9 @@ const CreateExpense = () => {
               placeholder="Select Expense Head"
             />
             {errors.categoryId && (
-              <p className="mt-1 text-xs text-red-500 dark:text-red-400">{errors.categoryId}</p>
+              <p className="mt-1 text-xs text-red-500 dark:text-red-400">
+                {errors.categoryId}
+              </p>
             )}
           </Field>
 
@@ -192,7 +194,9 @@ const CreateExpense = () => {
               placeholder="e.g. Packaging boxes"
             />
             {errors.itemName && (
-              <p className="mt-1 text-xs text-red-500 dark:text-red-400">{errors.itemName}</p>
+              <p className="mt-1 text-xs text-red-500 dark:text-red-400">
+                {errors.itemName}
+              </p>
             )}
           </Field>
 
@@ -231,7 +235,9 @@ const CreateExpense = () => {
               placeholder="0.00"
             />
             {errors.price && (
-              <p className="mt-1 text-xs text-red-500 dark:text-red-400">{errors.price}</p>
+              <p className="mt-1 text-xs text-red-500 dark:text-red-400">
+                {errors.price}
+              </p>
             )}
           </Field>
 
@@ -240,15 +246,21 @@ const CreateExpense = () => {
               type="date"
               value={form.purchaseDate}
               onChange={setField("purchaseDate")}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+              className="cursor-pointer"
             />
             {errors.purchaseDate && (
-              <p className="mt-1 text-xs text-red-500 dark:text-red-400">{errors.purchaseDate}</p>
+              <p className="mt-1 text-xs text-red-500 dark:text-red-400">
+                {errors.purchaseDate}
+              </p>
             )}
           </Field>
 
           <div className="flex items-end sm:col-span-1 lg:col-span-2">
             <div className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/70">
-              <p className="text-xs text-gray-500 dark:text-slate-400">Total price</p>
+              <p className="text-xs text-gray-500 dark:text-slate-400">
+                Total price
+              </p>
               {hasPrice ? (
                 <p className="text-sm text-gray-900 dark:text-slate-100">
                   <span className="text-gray-500 dark:text-slate-400">
@@ -261,7 +273,9 @@ const CreateExpense = () => {
                   </span>
                 </p>
               ) : (
-                <p className="text-sm text-gray-400 dark:text-slate-500">Enter price</p>
+                <p className="text-sm text-gray-400 dark:text-slate-500">
+                  Enter price
+                </p>
               )}
             </div>
           </div>
@@ -312,6 +326,8 @@ const CreateExpense = () => {
               type="date"
               value={form.invoiceDate}
               onChange={setField("invoiceDate")}
+              onClick={(e)=> e.currentTarget.showPicker()}
+              className='cursor-pointer'
             />
           </Field>
 
@@ -417,6 +433,7 @@ const CreateExpense = () => {
               type="date"
               value={form.gstr1IffGstr1A5FilingDate}
               onChange={setField("gstr1IffGstr1A5FilingDate")}
+              onClick={(e) => e.currentTarget.showPicker()}
             />
           </Field>
 
