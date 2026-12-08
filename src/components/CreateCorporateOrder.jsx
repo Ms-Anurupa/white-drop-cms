@@ -101,7 +101,7 @@ const CreateCorporateOrder = () => {
 
   const handleItemChange = (index, e) => {
     const { name, value } = e.target;
-
+    
     setItems((prev) => {
       if (index === 0 && name === "unit") {
         return prev.map((item) => ({
@@ -582,7 +582,8 @@ const CreateCorporateOrder = () => {
                           name="orderDate"
                           value={item.orderDate}
                           onChange={(e) => handleItemChange(index, e)}
-                          className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-xs outline-none focus:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-500"
+                          onClick={(e) => e.currentTarget.showPicker()}
+                          className="cursor-pointer w-full rounded-xl border border-gray-200 px-3 py-2.5 text-xs outline-none focus:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-500"
                         />
                         <div className="relative">
                           <select

@@ -308,7 +308,8 @@ const AddDeliveryJob = () => {
                         onChange={(e) =>
                           updateField("deliveryDate", e.target.value)
                         }
-                        className={`w-full h-11 rounded-lg border pl-9 pr-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 dark:[color-scheme:dark] outline-none transition-all ${
+                        onClick={(e) => e.currentTarget.showPicker()}
+                        className={`cursor-pointer w-full h-11 rounded-lg border pl-9 pr-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 dark:[color-scheme:dark] outline-none transition-all ${
                           errors.deliveryDate
                             ? "border-red-300 dark:border-red-700 focus:border-red-400 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-950/50"
                             : "border-slate-200 dark:border-slate-700 focus:border-blue-400 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950/50"

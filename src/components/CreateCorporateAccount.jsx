@@ -209,7 +209,10 @@ const CreateCorporateAccount = () => {
           <div className="px-6 sm:px-8 pt-2 pb-2 border-b border-gray-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center">
-                <ShoppingCart size={20} className="text-blue-600 dark:text-blue-400" />
+                <ShoppingCart
+                  size={20}
+                  className="text-blue-600 dark:text-blue-400"
+                />
               </div>
 
               <div>
@@ -239,7 +242,7 @@ const CreateCorporateAccount = () => {
             {/* Account ID & Business Name */}
             <div>
               {/* Business Name */}
-              <label className="mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
+              <label className="mb-2 mt-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
                 Business Name <span className="text-red-500">*</span>
               </label>
 
@@ -263,7 +266,7 @@ const CreateCorporateAccount = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 {/* GST Number */}
-                <label className="mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
+                <label className="mb-2 mt-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
                   GST Number <span className="text-red-500">*</span>
                 </label>
 
@@ -279,7 +282,7 @@ const CreateCorporateAccount = () => {
 
               <div>
                 {/* Contact Number */}
-                <label className="mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
+                <label className="mb-2 mt-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
                   Contact Number <span className="text-red-500">*</span>
                 </label>
 
@@ -302,7 +305,7 @@ const CreateCorporateAccount = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   {/* House / Flat No. */}
-                  <label className="mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
+                  <label className="mt-2 mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
                     House / Flat No. <span className="text-red-500">*</span>
                   </label>
 
@@ -317,7 +320,7 @@ const CreateCorporateAccount = () => {
 
                 <div>
                   {/* Street / Road */}
-                  <label className="mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
+                  <label className="mb-2 mt-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
                     Street / Road <span className="text-red-500">*</span>
                   </label>
 
@@ -400,7 +403,7 @@ const CreateCorporateAccount = () => {
             {/* Landmark */}
             <div>
               {/* Landmark */}
-              <label className="mb-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
+              <label className="mb-2 mt-2 block text-xs font-medium text-gray-700 dark:text-slate-300">
                 Landmark <span className="text-red-500">*</span>
               </label>
 

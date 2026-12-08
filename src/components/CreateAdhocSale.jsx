@@ -183,7 +183,7 @@ export default function AdHocSaleForm() {
   };
 
   const inputClass =
-    "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800/50";
+    "cursor-pointer w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800/50";
 
   return (
     <div className="mx-auto my-8 max-w-4xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -249,6 +249,7 @@ export default function AdHocSaleForm() {
               name="soldOn"
               value={formData.soldOn}
               onChange={handleInputChange}
+              onClick={(e) => e.currentTarget.showPicker()}
               required
               className={inputClass}
             />

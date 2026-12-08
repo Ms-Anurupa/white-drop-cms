@@ -323,11 +323,12 @@ const AddInventory = () => {
                 name="entryDate"
                 value={formData.entryDate}
                 onChange={handleChange}
+                onClick={(e) => e.currentTarget.showPicker()}
                 min={minSelectableDate}
                 max={maxSelectableDate}
                 required
                 disabled={isDateLocked}
-                className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500/20 ${
+                className={`cursor-pointer w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500/20 ${
                   isDateLocked
                     ? "border-gray-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 cursor-not-allowed"
                     : "border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:border-teal-500"
