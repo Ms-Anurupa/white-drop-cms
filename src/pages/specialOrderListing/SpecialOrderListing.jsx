@@ -10,8 +10,10 @@ import {
   Phone,
   CreditCard,
   Eye,
+  RefreshCw,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import Loader from "@/components/Loader";
 
 const SpecialOrderListing = () => {
@@ -29,6 +31,7 @@ const SpecialOrderListing = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const orders = Array.isArray(specialOrder?.list) ? specialOrder.list : [];
   const pagination = specialOrder?.pagination || {};
@@ -85,6 +88,26 @@ const SpecialOrderListing = () => {
 
   const handleSearch = (value) => {
     setSearchInput(value);
+  };
+
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await getSpecialOrderRequests({
+        search,
+        page,
+        limit,
+        dateFilter,
+        startDate,
+        endDate,
+      });
+      toast.success("Special orders refreshed");
+    } catch {
+      toast.error("Unable to refresh special orders");
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const formatDate = (date) => {
@@ -179,7 +202,9 @@ const SpecialOrderListing = () => {
             Total Orders
           </span>
 
-          <span className="text-sm font-semibold text-blue-700 dark:text-blue-200">{total}</span>
+          <span className="text-sm font-semibold text-blue-700 dark:text-blue-200">
+            {total}
+          </span>
         </div>
       </div>
 
@@ -223,8 +248,43 @@ const SpecialOrderListing = () => {
             />
           </div>
 
-          {/* Date Filters */}
-          <div className="flex flex-wrap gap-2">
+          {/* Date Filters & Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing || loading}
+              className="
+                inline-flex
+                h-10
+                cursor-pointer
+                items-center
+                gap-1.5
+                rounded-lg
+                border
+                border-gray-200
+                dark:border-slate-700
+                bg-white
+                dark:bg-slate-800
+                px-3
+                text-sm
+                font-medium
+                text-gray-700
+                dark:text-slate-200
+                transition
+                hover:bg-gray-50
+                dark:hover:bg-slate-700
+                disabled:cursor-not-allowed
+                disabled:opacity-60
+              "
+            >
+              <RefreshCw
+                size={14}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
             <select
               value={dateFilter}
               onChange={(e) => {
@@ -302,7 +362,6 @@ const SpecialOrderListing = () => {
                 }
               }}
             >
-
               <input
                 type="date"
                 value={endDate}
@@ -384,7 +443,10 @@ const SpecialOrderListing = () => {
               {loading ? (
                 Array.from({ length: limit > 8 ? 8 : limit }).map(
                   (_, index) => (
-                    <tr key={index} className="border-b border-gray-100 dark:border-slate-800">
+                    <tr
+                      key={index}
+                      className="border-b border-gray-100 dark:border-slate-800"
+                    >
                       {Array.from({ length: 10 }).map((__, cellIndex) => (
                         <td key={cellIndex} className="px-4 py-3">
                           <div
@@ -466,7 +528,10 @@ const SpecialOrderListing = () => {
                       {/* Contact */}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2 whitespace-nowrap text-gray-600 dark:text-slate-300">
-                          <Phone size={14} className="text-gray-400 dark:text-slate-500" />
+                          <Phone
+                            size={14}
+                            className="text-gray-400 dark:text-slate-500"
+                          />
 
                           {phone}
                         </div>
@@ -495,7 +560,9 @@ const SpecialOrderListing = () => {
                       </td>
 
                       {/* Qty */}
-                      <td className="px-4 py-3 text-gray-600 dark:text-slate-300">{itemCount}</td>
+                      <td className="px-4 py-3 text-gray-600 dark:text-slate-300">
+                        {itemCount}
+                      </td>
 
                       {/* Total */}
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-800 dark:text-slate-100">
@@ -505,7 +572,10 @@ const SpecialOrderListing = () => {
                       {/* Payment */}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <CreditCard size={14} className="text-gray-400 dark:text-slate-500" />
+                          <CreditCard
+                            size={14}
+                            className="text-gray-400 dark:text-slate-500"
+                          />
 
                           <span className="text-sm font-medium text-gray-600 dark:text-slate-300">
                             {order?.paymentMode || "-"}
