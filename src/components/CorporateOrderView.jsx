@@ -205,16 +205,12 @@ const CorporateOrderView = () => {
     if (!order) return 0;
     if (isPaidOnline) return 0;
 
-    const logs = order.offlinePaymentLogs;
-    if (logs && logs.length > 0) {
-      const sortedLogs = [...logs].sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-      return Number(sortedLogs[0].dueAfter);
-    }
+    const totalPaid = (order.offlinePaymentLogs || []).reduce(
+      (sum, log) => sum + (Number(log?.paymentRec) || 0),
+      0,
+    );
 
-    return Number(baseTotal);
+    return Math.max(0, Number((Number(baseTotal || 0) - totalPaid).toFixed(2)));
   }, [order, isPaidOnline, baseTotal]);
 
   if (loading) {

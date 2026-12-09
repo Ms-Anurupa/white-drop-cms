@@ -25,26 +25,26 @@ const AddOfflinePaymentModal = ({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // 1. Auto-calculate dueBefore based on previous logs or total amount
+  // 1. Auto-calculate dueBefore from total amount minus aggregated offline payments
   const dueBefore = useMemo(() => {
     if (!contextData) return 0;
 
-    const logs = contextData.offlinePaymentLogs;
+    const totalAmount = Number(
+      contextData.totalAmount ?? contextData.amount ?? 0,
+    );
+    const totalPaid = (contextData.offlinePaymentLogs || []).reduce(
+      (sum, log) => sum + (Number(log?.paymentRec) || 0),
+      0,
+    );
 
-    // If we have previous logs, get the dueAfter from the most recent one
-    if (logs && logs.length > 0) {
-      const sortedLogs = [...logs].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-      return Number(sortedLogs[0].dueAfter);
-    }
-
-    // Fallback: If no logs exist, the due amount is the total amount
-    return Number(contextData.totalAmount || contextData.amount || 0);
+    return Math.max(0, Number((totalAmount - totalPaid).toFixed(2)));
   }, [contextData]);
 
   // 2. Auto-calculate dueAfter based on what they are paying right now
-  const dueAfter = Math.max(0, dueBefore - (Number(paymentRec) || 0));
+  const dueAfter = Math.max(
+    0,
+    Number((dueBefore - (Number(paymentRec) || 0)).toFixed(2)),
+  );
 
   useEffect(() => {
     if (isOpen) {
