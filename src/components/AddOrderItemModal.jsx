@@ -120,8 +120,9 @@ const AddOrderItemModal = ({ isOpen, onClose, orderId, onSuccess, unitValue, min
                 min={minOrderDate ? minOrderDate.split("T")[0] : undefined}
                 value={formData.orderDate}
                 onChange={handleInputChange}
+                onClick={(e)=> e.currentTarget.showPicker?.()}
                 required
-                className="w-full rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm dark:text-slate-100 dark:[color-scheme:dark] outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="cursor-pointer w-full rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm dark:text-slate-100 dark:[color-scheme:dark] outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
             </div>
 

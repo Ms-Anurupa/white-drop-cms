@@ -287,6 +287,41 @@ const CorporateOrderView = () => {
 
   const offlinePaymentLogs = order.offlinePaymentLogs || [];
   const { corpoAcc, orderDetails } = order;
+  const orderItems = Array.isArray(orderDetails?.items)
+    ? orderDetails.items
+    : [];
+
+  const totalOrderQty =
+    orderItems.length > 0
+      ? orderItems.reduce((sum, item) => sum + (Number(item?.qty) || 0), 0)
+      : orderDetails?.receivedQuantity != null
+        ? Number(orderDetails.receivedQuantity) || 0
+        : null;
+
+  const totalOrderUnit =
+    orderDetails?.receivedUnit || orderItems[0]?.unit || "";
+
+  const itemsTotalPrice =
+    orderItems.length > 0
+      ? orderItems.reduce(
+          (sum, item) =>
+            sum +
+            (item?.itemTotalPrice != null
+              ? Number(item.itemTotalPrice) || 0
+              : (Number(item?.qty) || 0) * (Number(item?.pricePerUnit) || 0)),
+          0,
+        )
+      : null;
+
+  const finalTotalPrice =
+    orderDetails?.grandTotal != null
+      ? Number(orderDetails.grandTotal) || 0
+      : (itemsTotalPrice ?? (Number(orderDetails?.receivedTotalPrice) || 0));
+
+  const rcvdAvgPerUnit =
+    totalOrderQty && totalOrderQty > 0
+      ? Number((finalTotalPrice / totalOrderQty).toFixed(2))
+      : Number(orderDetails?.receivedPricePerUnit) || 0;
 
   return (
     <div className="bg-gray-50 dark:bg-slate-950">
@@ -437,7 +472,8 @@ const CorporateOrderView = () => {
 
               {/* RECEIVED & DISCOUNT CARD */}
               {(orderDetails?.receivedQuantity != null ||
-                orderDetails?.discountValue != null) && (
+                orderDetails?.discountValue != null ||
+                orderItems.length > 0) && (
                 <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
                   <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-slate-100">
                     <CheckCircle2 size={16} className="text-emerald-500" />
@@ -450,20 +486,18 @@ const CorporateOrderView = () => {
                         Rcvd Qty
                       </p>
                       <p className="text-sm font-semibold text-gray-800 dark:text-slate-100">
-                        {orderDetails?.receivedQuantity != null
-                          ? `${orderDetails.receivedQuantity} ${
-                              orderDetails?.receivedUnit || ""
-                            }`
+                        {totalOrderQty != null
+                          ? `${Number(totalOrderQty.toFixed(2))} ${totalOrderUnit}`.trim()
                           : "-"}
                       </p>
                     </div>
 
                     <div className="rounded-lg border border-gray-50 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/70 p-3">
                       <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">
-                        Rcvd Price/Unit
+                        RCVD Avg Price / Unit
                       </p>
                       <p className="text-sm font-semibold text-gray-800 dark:text-slate-100">
-                        {formatCurrency(orderDetails?.receivedPricePerUnit)}
+                        {formatCurrency(rcvdAvgPerUnit)}
                       </p>
                     </div>
 
@@ -472,13 +506,13 @@ const CorporateOrderView = () => {
                         Final Total
                       </p>
                       <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                        {formatCurrency(orderDetails?.receivedTotalPrice)}
+                        {formatCurrency(finalTotalPrice)}
                       </p>
                     </div>
 
                     <div className="rounded-lg border border-red-50 dark:border-red-900/60 bg-red-50/50 dark:bg-red-950/40 p-3">
                       <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-red-600 dark:text-red-300">
-                        Discount
+                        Discount/Adjustment
                       </p>
                       <p className="text-sm font-bold text-red-600 dark:text-red-300">
                         {formatCurrency(orderDetails?.discountValue)}
