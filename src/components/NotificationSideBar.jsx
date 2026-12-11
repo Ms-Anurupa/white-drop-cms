@@ -1,5 +1,6 @@
 /* eslint-disable no-useless-assignment */
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Bell,
@@ -443,8 +444,8 @@ const NotificationSidebar = ({ open, onClose }) => {
   const hasFilters = filter !== "all";
   const firstLoad = loading && visible.length === 0;
 
-  return (
-    <div className="fixed inset-0 z-[100]">
+  return createPortal(
+    <div className="fixed inset-0 z-[1000000]">
       <div className="absolute inset-0 bg-black/30 dark:bg-black/60" onClick={onClose} />
 
       <aside className="absolute right-0 top-0 flex h-full w-full flex-col bg-gray-50 dark:bg-slate-950 shadow-2xl sm:w-[480px]">
@@ -566,7 +567,8 @@ const NotificationSidebar = ({ open, onClose }) => {
           )}
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
