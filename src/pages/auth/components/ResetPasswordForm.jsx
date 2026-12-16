@@ -50,9 +50,10 @@ const ResetPasswordForm = ({ email }) => {
       const payload = {
         email: email,
         password: registerData.password,
+        confirmPassword: registerData.confirmPassword,
         otp: verifiedUser.otp,
       };
-      //   console.log("payload", payload);
+        console.log("payload", payload);
 
       const res = await resetPassword(payload);
       toast.success(res?.message || "Password reset successful");

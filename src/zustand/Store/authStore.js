@@ -96,7 +96,7 @@ const authStore = create(
       sendForgotPassOtp: async (payload) => {
         // eslint-disable-next-line no-useless-catch
         try {
-          const res = await api.post("/auth/forgot-password", payload, {
+          const res = await api.post("/otp/sendForgotPassword", payload, {
             withAuth: false,
           });
           return res.data;
@@ -108,13 +108,9 @@ const authStore = create(
       verifyForgotPassOtp: async (payload) => {
         // eslint-disable-next-line no-useless-catch
         try {
-          const res = await api.post(
-            "/auth/verify-forgot-pasword-otp",
-            payload,
-            {
-              withAuth: false,
-            },
-          );
+          const res = await api.post("/otp/verifyForgotPassOtp", payload, {
+            withAuth: false,
+          });
           set({
             verifiedUser: payload.email,
             otp: payload.otp,
@@ -128,7 +124,7 @@ const authStore = create(
       resetPassword: async (payload) => {
         // eslint-disable-next-line no-useless-catch
         try {
-          const res = await api.post("/auth/resetPassword", payload, {
+          const res = await api.post("/otp/resetPassword", payload, {
             withAuth: false,
           });
           return res.data;
