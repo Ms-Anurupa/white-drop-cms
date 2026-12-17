@@ -229,15 +229,15 @@ const EmployeeList = () => {
   const filtered = Boolean(debouncedSearch.trim() || status);
 
   return (
-    <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
+    <div className="cms-page">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Employees
           </h1>
 
-          <p className="mt-0.5 text-sm text-stone-500 dark:text-slate-400">
+          <p className="cms-page-subtitle">
             {loading && !employees.length
               ? "Loading…"
               : `${meta.totalItems} ${
@@ -272,7 +272,7 @@ const EmployeeList = () => {
         </div>
       </div>
       {/* Toolbar */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <span className="sr-only">Search employees</span>
 
@@ -292,31 +292,30 @@ const EmployeeList = () => {
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="cms-table-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-stone-50 text-xs text-stone-500 dark:bg-slate-800/70 dark:text-slate-400">
+          <table className="cms-table min-w-[720px]">
+            <thead>
               <tr>
-                <th className="w-12 py-3 pl-4 sm:pl-6">
+                <th className="w-12">
                   <span className="sr-only">Expand</span>
                 </th>
 
-                <th className="px-2 py-3 font-medium">Employee</th>
-                <th className="px-3 py-3 font-medium">Phone</th>
+                <th>Employee</th>
+                <th>Phone</th>
 
-                <th className="hidden px-3 py-3 font-medium lg:table-cell">
+                <th className="hidden lg:table-cell">
                   Address
                 </th>
 
-                <th className="px-3 py-3 text-right font-medium">
+                <th className="text-right">
                   Joining Date
                 </th>
 
-
-                <th className="px-3 py-3 text-center font-medium">
+                <th className="text-center">
                   Manage Employee
                 </th>
-                <th className="px-3 py-3 pr-4 font-medium sm:pr-6">Salary History</th>
+                <th>Salary History</th>
               </tr>
             </thead>
 

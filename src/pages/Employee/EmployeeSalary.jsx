@@ -162,17 +162,17 @@ const EmployeeSalary = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
+    <div className="cms-page">
       <Link
         to={BACK_ROUTE}
-        className="mb-4 inline-flex items-center gap-1 rounded-md text-sm text-stone-600 hover:text-stone-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-400 dark:hover:text-slate-100"
+        className="inline-flex items-center gap-1 rounded-md text-sm text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-400 dark:hover:text-slate-100"
       >
         <Icon d={ICONS.back} />
         Employees
       </Link>
 
       {/* Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
             {initials(employee?.empName)}
@@ -180,13 +180,13 @@ const EmployeeSalary = () => {
 
           <div className="flex flex-col justify-center">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-100">
+              <h1 className="cms-page-title">
                 {employee?.empName || "Employee"}
               </h1>
               <StatusBadge status={employee?.status} />
             </div>
 
-            <p className="text-sm text-stone-500 dark:text-slate-400">
+            <p className="cms-page-subtitle">
               {employee?.empPhone ? `${employee.empPhone} · ` : ""}
               Payment history
             </p>
@@ -375,26 +375,26 @@ const EmployeeSalary = () => {
           </dl>
 
           {/* Payment table */}
-          <div className="overflow-x-auto border-t border-stone-200 dark:border-slate-800">
-            <table className="w-full min-w-[1000px] text-left text-sm">
-              <thead className="bg-stone-50 text-xs text-stone-500 dark:bg-slate-800/70 dark:text-slate-400">
+          <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
+            <table className="cms-table min-w-[1000px]">
+              <thead>
                 <tr>
-                  <th className="py-3 pl-5 pr-3 font-medium sm:pl-6">Period</th>
-                  <th className="px-3 py-3 text-right font-medium">ESI NO</th>
-                  <th className="px-3 py-3 text-right font-medium">Base pay</th>
-                  <th className="px-3 py-3 text-right font-medium">
+                  <th>Period</th>
+                  <th className="text-right">ESI NO</th>
+                  <th className="text-right">Base pay</th>
+                  <th className="text-right">
                     Prof. Tax
                   </th>
-                  <th className="px-3 py-3 text-right font-medium">
+                  <th className="text-right">
                     Employer Cont.(ESI)
                   </th>
-                  <th className="px-3 py-3 text-right font-medium">
+                  <th className="text-right">
                     Employee Cont.(ESI)
                   </th>
-                  <th className="px-3 py-3 text-right font-medium">Bonus</th>
-                  <th className="px-3 py-3 text-right font-medium">Overtime</th>
-                  <th className="px-3 py-3 text-right font-medium">LOP</th>
-                  <th className="py-3 pl-3 pr-5 text-right font-medium sm:pr-6">
+                  <th className="text-right">Bonus</th>
+                  <th className="text-right">Overtime</th>
+                  <th className="text-right">LOP</th>
+                  <th className="text-right">
                     Total payout
                   </th>
                 </tr>

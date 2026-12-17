@@ -182,7 +182,7 @@ const CorporateOrder = () => {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(10);
   const [openMenu, setOpenMenu] = useState(null); // orderId whose invoice dropdown is open
   const [dateFilter, setDateFilter] = useState("all");
   const [hoveredOrder, setHoveredOrder] = useState(null); // { order, anchor }
@@ -504,13 +504,13 @@ const CorporateOrder = () => {
   })
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-gray-50 px-4 py-3 gap-2 dark:bg-slate-950">
+    <div className="flex flex-col h-screen overflow-hidden bg-slate-50 px-4 py-5 sm:px-6 sm:py-6 gap-4 dark:bg-slate-950">
       <ScrollbarStyle />
 
       {/* ── HEADER ── */}
       <div className="shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-lg font-semibold text-gray-900 tracking-tight dark:text-slate-100">
+          <h1 className="cms-page-title">
             Corporate / Bulk Orders
           </h1>
           <span className="text-xs text-blue-600 font-medium dark:text-blue-400">
@@ -682,7 +682,7 @@ const CorporateOrder = () => {
       </div>
 
       {/* ── TABLE CARD — fills all remaining vertical space ── */}
-      <div className="relative flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-gray-100 dark:bg-slate-900 dark:border-slate-800">
+      <div className="cms-table-card relative flex-1 min-h-0 flex flex-col">
         {loading && (
           <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
             <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -692,9 +692,9 @@ const CorporateOrder = () => {
           </div>
         )}
         <div className="flex-1 min-h-0 overflow-auto futuristic-scroll">
-          <table className="min-w-[1300px] w-full table-fixed text-xs">
-            <thead className="bg-gray-100 sticky top-0 z-10 dark:bg-slate-800">
-              <tr className="border-b border-gray-300 dark:border-slate-700">
+          <table className="cms-table min-w-[1300px] table-fixed">
+            <thead className="sticky top-0 z-10">
+              <tr>
                 <th className="w-10 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 whitespace-nowrap dark:text-slate-400">
                   Sl No.
                 </th>

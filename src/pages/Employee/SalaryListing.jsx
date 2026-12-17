@@ -207,20 +207,20 @@ export default function SalaryPaymentLogs() {
 
     return (
       <section
-        className="min-h-full bg-slate-100 p-3 text-[13px] leading-snug text-slate-800 dark:bg-slate-950 dark:text-slate-100 sm:p-4 md:p-5"
+        className="cms-page text-slate-800 dark:text-slate-100"
         aria-labelledby="spl-title"
       >
         {/* Header */}
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <div>
               <h1
                 id="spl-title"
-                className="text-lg font-bold tracking-tight text-slate-800 dark:text-slate-100"
+                className="cms-page-title"
               >
                 Salary payments
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="cms-page-subtitle">
                 Every payout recorded for your team.
               </p>
             </div>
@@ -367,7 +367,7 @@ export default function SalaryPaymentLogs() {
                         [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-slate-800
                         [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
           >
-            <table className="w-full border-collapse text-left text-[12px] min-[721px]:min-w-[860px]">
+            <table className="cms-table border-collapse min-[721px]:min-w-[860px]">
               <thead className="bg-slate-50 dark:bg-slate-800 max-[720px]:sr-only min-[721px]:sticky min-[721px]:top-0 min-[721px]:z-10">
                 <tr>
                   <th scope="col" className={th}>

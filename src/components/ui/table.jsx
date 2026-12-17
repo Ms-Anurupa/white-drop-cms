@@ -13,7 +13,7 @@ function Table({
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom text-left text-[13px] font-normal", className)}
         {...props}
       />
     </div>
@@ -27,7 +27,7 @@ function TableHeader({
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-slate-200 [&_tr]:bg-slate-50 dark:[&_tr]:border-slate-800 dark:[&_tr]:bg-slate-800/70", className)}
       {...props}
     />
   )
@@ -40,7 +40,7 @@ function TableBody({
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn("divide-y divide-slate-100 dark:divide-slate-800 [&_tr:last-child]:border-0", className)}
       {...props}
     />
   )
@@ -54,7 +54,7 @@ function TableFooter({
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
+        "border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[13px] font-medium [&>tr]:last:border-b-0",
         className
       )}
       {...props}
@@ -70,7 +70,7 @@ function TableRow({
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
         className
       )}
       {...props}
@@ -86,7 +86,7 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-4 py-3 text-left align-middle text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap text-slate-500 dark:text-slate-400 [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -102,7 +102,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "px-4 py-3 align-middle text-[13px] font-normal text-slate-700 dark:text-slate-300 [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

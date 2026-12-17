@@ -1,11 +1,87 @@
 import { create } from "zustand";
 import api from "../axios";
 
-const inventoryStore = create((set) => ({
+const getAdminId = () => {
+  try {
+    return JSON.parse(localStorage.getItem("auth-storage") || "{}")
+      ?.state?.user?.admin_id;
+  } catch {
+    return undefined;
+  }
+};
+
+const getClosingEntryStorageKey = (suffix) => {
+  const adminId = getAdminId();
+  return `closing-entry-${suffix}:${adminId || "unknown"}`;
+};
+
+const storedClosingEntryCount = Number(
+  localStorage.getItem(getClosingEntryStorageKey("count")) || 0
+);
+
+const inventoryStore = create((set) => ({ 
   inventoryLists: [],
   inventoryData: null,
   inventoryMeta: null,
   loading: false,
+  closingEntryNotify: null,
+  closingEntryPendingCount: storedClosingEntryCount,
+  closingEntryRead:
+    localStorage.getItem(getClosingEntryStorageKey("read")) === "true",
+
+  getInventoryClosingEntryNotify: async () => {
+    try {
+      const res = await api.get("/admin/getInvClosEntryNotify", {
+        withAuth: true,
+      });
+      const data = res.data;
+      const pendingCount = Number(data?.pendingCount) || 0;
+
+      set((state) => {
+        const storedCount = Number(
+          localStorage.getItem(getClosingEntryStorageKey("count")) || 0
+        );
+        const hasNewPendingEntries = pendingCount > 0 && pendingCount > storedCount;
+        const storedRead =
+          localStorage.getItem(getClosingEntryStorageKey("read")) === "true";
+        const nextRead =
+          pendingCount === 0
+            ? false
+            : hasNewPendingEntries
+              ? false
+              : storedRead;
+
+        localStorage.setItem(
+          getClosingEntryStorageKey("count"),
+          String(pendingCount)
+        );
+        if (nextRead) {
+          localStorage.setItem(getClosingEntryStorageKey("read"), "true");
+        } else {
+          localStorage.removeItem(getClosingEntryStorageKey("read"));
+        }
+
+        return {
+          closingEntryNotify: data,
+          closingEntryPendingCount: pendingCount,
+          closingEntryRead: nextRead,
+        };
+      });
+
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  markClosingEntryRead: () => {
+    localStorage.setItem(getClosingEntryStorageKey("read"), "true");
+    set({ closingEntryRead: true });
+  },
+  resetClosingEntryRead: () => {
+    localStorage.removeItem(getClosingEntryStorageKey("read"));
+    set({ closingEntryRead: false });
+  },
 
   getInventoryListing: async (params = {}) => {
     try {

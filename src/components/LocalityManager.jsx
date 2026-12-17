@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, Plus, ChevronLeft, ChevronRight, X } from "lucide-react";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 /* ── SAMPLE DATA ── */
 const INITIAL_LOCALITY = [
@@ -88,14 +88,14 @@ const LocalityManager = () => {
   };
 
   return (
-    <div className="p-6 space-y-2">
+    <div className="cms-page">
       {/* ── HEADER ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Locality Manager
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400">
+          <p className="cms-page-subtitle">
             Total Localities:{" "}
             <span className="font-medium text-gray-700 dark:text-slate-200">
               {localities.length}
@@ -144,7 +144,7 @@ const LocalityManager = () => {
       </div>
 
       {/* ── TABLE ── */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden dark:bg-slate-900 dark:border-slate-800">
+      <div className="cms-table-card">
         {/* Mobile Cards */}
         <div className="sm:hidden p-3 space-y-3">
           {paginated.map((l) => (
@@ -180,9 +180,9 @@ const LocalityManager = () => {
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden sm:block">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b dark:bg-slate-800/70 dark:border-slate-800">
+        <div className="hidden sm:block overflow-x-auto">
+          <table className="cms-table">
+            <thead>
               <tr>
                 {[
                   "Sr. No.",
@@ -194,12 +194,7 @@ const LocalityManager = () => {
                   "Status",
                   "Set Status",
                 ].map((h) => (
-                  <th
-                    key={h}
-                    className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase dark:text-slate-400"
-                  >
-                    {h}
-                  </th>
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>

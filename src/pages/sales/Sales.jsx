@@ -370,20 +370,20 @@ const Sales = () => {
   ];
 
   return (
-    <div className="min-h-full bg-slate-50 dark:bg-slate-950 p-4 lg:p-5">
+    <div className="cms-page">
       {/* HEADER */}
-      <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
             <TrendingUp size={19} />
           </div>
 
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+            <h1 className="cms-page-title">
               Sales
             </h1>
 
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            <p className="cms-page-subtitle">
               Track and monitor sales across all channels.
             </p>
           </div>
@@ -702,10 +702,10 @@ const Sales = () => {
 
         {/* TABLE */}
         <div className="max-h-[640px] overflow-auto">
-          <table className="w-full min-w-[850px] text-sm">
+          <table className="cms-table min-w-[850px]">
             <thead className="sticky top-0 z-10">
-              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-800/80 backdrop-blur">
-                <th className="px-5 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
+              <tr>
+                <th>
                   <button
                     type="button"
                     onClick={() => toggleSort("date")}

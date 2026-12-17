@@ -35,7 +35,7 @@ const deliveryPartnerStore = create((set) => ({
   getDeliveryPersons: async ({
     search = "",
     page = 1,
-    limit = 8,
+    limit = 10,
     fromDate = "",
     toDate = "",
   }) => {

@@ -116,11 +116,11 @@ const OfferTable = ({
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border border-[#E5E7F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+      <div className="cms-table-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] border-collapse">
+          <table className="cms-table min-w-[850px] border-collapse">
             <thead>
-              <tr className="border-b border-[#E5E7F0] bg-[#F7F8FC]/80 dark:border-slate-800 dark:bg-slate-800/70">
+              <tr>
                 {[
                   "OFFER",
                   "TYPE",
@@ -131,17 +131,12 @@ const OfferTable = ({
                 ].map((h, i) => (
                   <th
                     key={h}
-                    className={`px-3 py-3 text-[9px] font-semibold tracking-[0.08em] text-[#9AA1B8] dark:text-slate-400 ${i === 0 ? "w-[24%] text-left" : "text-left"
-                      }`}
-                    style={mono}
+                    className={i === 0 ? "w-[24%]" : ""}
                   >
                     {h}
                   </th>
                 ))}
-                <th
-                  className="px-3 py-3 text-right text-[9px] font-semibold tracking-[0.08em] text-[#9AA1B8] dark:text-slate-400"
-                  style={mono}
-                >
+                <th className="text-right">
                   ACTIONS
                 </th>
               </tr>
@@ -149,7 +144,7 @@ const OfferTable = ({
               <tr>
                 <td
                   colSpan={7}
-                  className="h-[2px] bg-gradient-to-r from-[#6655DF]/50 via-[#14B8A6]/40 to-transparent"
+                  className="h-[2px] p-0 bg-gradient-to-r from-[#6655DF]/50 via-[#14B8A6]/40 to-transparent"
                 />
               </tr>
             </thead>

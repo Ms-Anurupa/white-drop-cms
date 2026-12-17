@@ -752,26 +752,26 @@ const SpecialOrderDetails = () => {
 
           {/* Desktop Table View */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="cms-table min-w-[720px]">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/70">
-                  <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 lg:px-5">
+                <tr>
+                  <th>
                     Product
                   </th>
 
-                  <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 lg:px-5">
+                  <th>
                     Package
                   </th>
 
-                  <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 lg:px-5">
+                  <th>
                     Product Size
                   </th>
 
-                  <th className="px-4 py-3.5 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 lg:px-5">
+                  <th className="text-center">
                     Quantity
                   </th>
 
-                  <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 lg:px-5">
+                  <th className="text-right">
                     Price
                   </th>
 

@@ -17,6 +17,7 @@ import {
   PackageCheck
 } from "lucide-react";
 import { useNotificationStore } from "@/zustand/Store/useNotificationStore";
+import inventoryStore from "@/zustand/Store/inventoryStore";
 
 /* -------------------------------------------------------------------------- */
 /*  Config                                                                    */
@@ -349,6 +350,16 @@ const NotificationSidebar = ({ open, onClose }) => {
     getAdminToAdminNotification,
     changeAdminNotificationStatus,
   } = useNotificationStore();
+  const closingEntryPendingCount = inventoryStore(
+    (state) => state.closingEntryPendingCount
+  );
+  const closingEntryRead = inventoryStore((state) => state.closingEntryRead);
+  const getInventoryClosingEntryNotify = inventoryStore(
+    (state) => state.getInventoryClosingEntryNotify
+  );
+  const markClosingEntryRead = inventoryStore(
+    (state) => state.markClosingEntryRead
+  );
 
   const [filter, setFilter] = useState("all");
   const [actionError, setActionError] = useState("");
@@ -387,8 +398,11 @@ const NotificationSidebar = ({ open, onClose }) => {
   };
 
   useEffect(() => {
-    if (open) getAdminToAdminNotification({ reset: true });
-  }, [open, getAdminToAdminNotification]);
+    if (open) {
+      getAdminToAdminNotification({ reset: true });
+      getInventoryClosingEntryNotify().catch(() => {});
+    }
+  }, [open, getAdminToAdminNotification, getInventoryClosingEntryNotify]);
 
   useEffect(() => {
     if (!open) return;
@@ -519,6 +533,23 @@ const NotificationSidebar = ({ open, onClose }) => {
 
         {/* List */}
         <div className="flex-1 overflow-y-auto p-4">
+          {closingEntryPendingCount > 0 && (
+            <button
+              type="button"
+              onClick={markClosingEntryRead}
+              className={`mb-3 w-full rounded-lg border px-3 py-2.5 text-left text-sm transition cursor-pointer ${
+                closingEntryRead
+                  ? "border-gray-200 bg-gray-50 text-gray-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+                  : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-950/60"
+              }`}
+            >
+              <p className="font-semibold">Inventory closing entry remaining</p>
+              <p className="mt-0.5 text-xs">
+                {closingEntryPendingCount} closing {closingEntryPendingCount === 1 ? "entry" : "entries"} pending.
+                {closingEntryRead ? " Read" : ""}
+              </p>
+            </button>
+          )}
           {actionError && (
             <div className="mb-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
               <p>{actionError}</p>
@@ -579,17 +610,23 @@ const NotificationSidebar = ({ open, onClose }) => {
 export const NotificationBell = () => {
   const [open, setOpen] = useState(false);
   const getAdminToAdminNotification = useNotificationStore((state) => state.getAdminToAdminNotification);
-  const adminNotifications = useNotificationStore((state) => state.adminNotifications);
   const unreadCount = useNotificationStore((state) => state.unreadCount);
+  const closingEntryPendingCount = inventoryStore((state) => state.closingEntryPendingCount);
+  const closingEntryRead = inventoryStore((state) => state.closingEntryRead);
+  const getInventoryClosingEntryNotify = inventoryStore((state) => state.getInventoryClosingEntryNotify);
 
 
   // Poll for fresh data
   useEffect(() => {
     getAdminToAdminNotification({ reset: true });
+    getInventoryClosingEntryNotify().catch(() => {});
     // Refetch the first page every minute to check for new notifications
-    const id = setInterval(() => getAdminToAdminNotification({ reset: true }), 60000);
+    const id = setInterval(() => {
+      getAdminToAdminNotification({ reset: true });
+      getInventoryClosingEntryNotify().catch(() => {});
+    }, 60000);
     return () => clearInterval(id);
-  }, [getAdminToAdminNotification]);
+  }, [getAdminToAdminNotification, getInventoryClosingEntryNotify]);
 
 
   return (
@@ -604,6 +641,12 @@ export const NotificationBell = () => {
           <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white ring-2 ring-white dark:ring-slate-900">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
+        )}
+        {closingEntryPendingCount > 0 && !closingEntryRead && (
+          <span
+            className="absolute -left-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-900"
+            aria-label="Unread inventory closing entry notification"
+          />
         )}
       </button>
       <NotificationSidebar open={open} onClose={() => setOpen(false)} />

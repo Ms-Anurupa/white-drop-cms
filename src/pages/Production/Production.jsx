@@ -11,7 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 const inventoryData = [
   {
@@ -109,15 +109,15 @@ export default function Production() {
   };
 
   return (
-    <div className="p-6 md:p-6 space-y-2 min-h-full dark:bg-slate-950">
+    <div className="cms-page">
       {/* ── HEADER (LEFT) + TOOLBAR (RIGHT) ── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* LEFT */}
         <div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Production Management
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">
+          <p className="cms-page-subtitle">
             Track stock levels & product availability
           </p>
         </div>
@@ -209,17 +209,17 @@ export default function Production() {
       </div>
 
       {/* TABLE - DESKTOP */}
-      <div className="hidden xl:block bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
+      <div className="hidden xl:block cms-table-card">
         <div className="max-h-[430px] overflow-y-auto">
-          <table className="w-full">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70">
-              <tr className="text-sm text-gray-500 dark:text-slate-400">
-                <th className="text-left px-6 py-2">Product</th>
-                <th className="text-left px-6 py-2">Category</th>
-                <th className="text-left px-6 py-2">Stock</th>
-                <th className="text-left px-6 py-2">Min Stock</th>
-                <th className="text-left px-6 py-2">Status</th>
-                <th className="text-left px-6 py-2">Updated</th>
+          <table className="cms-table">
+            <thead className="sticky top-0">
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Stock</th>
+                <th>Min Stock</th>
+                <th>Status</th>
+                <th>Updated</th>
               </tr>
             </thead>
 

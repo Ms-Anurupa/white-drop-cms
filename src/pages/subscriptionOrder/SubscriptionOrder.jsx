@@ -286,7 +286,7 @@ const SubscriptionOrder = () => {
   const [toDate, setToDate] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(10);
   const subscriptions = subscriptionLists;
   const paginationData = pagination || {};
   const totalItems = Number(paginationData?.totalItems ?? 0);
@@ -549,16 +549,16 @@ const SubscriptionOrder = () => {
   };
 
   return (
-    <div className="flex h-screen flex-col gap-2 overflow-hidden bg-gray-50 px-4 py-3 dark:bg-slate-950">
+    <div className="flex h-screen flex-col gap-4 overflow-hidden bg-slate-50 px-4 py-5 sm:px-6 sm:py-6 dark:bg-slate-950">
       <ScrollbarStyle />
 
       {/* HEADER */}
       <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-3">
           <div className="flex items-center gap-2">
-            <Repeat size={17} className="text-blue-600 dark:text-blue-400" />
+            <Repeat size={18} className="text-blue-600 dark:text-blue-400" />
 
-            <h1 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-slate-100">
+            <h1 className="cms-page-title">
               Subscription Orders
             </h1>
           </div>
@@ -850,27 +850,27 @@ const SubscriptionOrder = () => {
       </div>
 
       {/* TABLE */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-100 bg-[#dfe1eb] dark:border-slate-800 dark:bg-slate-900">
+      <div className="cms-table-card flex min-h-0 flex-1 flex-col">
         <div className="subscription-scroll min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[1370px] table-fixed text-xs">
-            <thead className="sticky top-0 z-10 bg-[#274de4] dark:bg-slate-800">
-              <tr className="border-b border-gray-300 dark:border-slate-700">
-                <th className="w-12 px-2 py-2 text-left text-[11px] font-semibold whitespace-nowrap text-white dark:text-slate-200">
+          <table className="cms-table min-w-[1370px] table-fixed">
+            <thead className="sticky top-0 z-10">
+              <tr>
+                <th className="w-12">
                   Sl No.
                 </th>
-                <th className="w-40 px-2 py-2 text-left text-[11px] font-semibold whitespace-nowrap text-white dark:text-slate-200">
+                <th className="w-40">
                   Subscription
                 </th>
-                <th className="w-44 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
+                <th className="w-44">
                   Customer
                 </th>
-                <th className="w-48 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
+                <th className="w-48">
                   Product
                 </th>
-                <th className="w-48 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
+                <th className="w-48">
                   Plan
                 </th>
-                <th className="w-48 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
+                <th className="w-48">
                   Delivery
                 </th>
                 <th className="w-28 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">

@@ -29,14 +29,11 @@ const OfferHeader = () => {
                         </span>
                     </div>
 
-                    <h1
-                        className="text-[26px] font-semibold leading-tight tracking-tight text-[#12151F] dark:text-slate-100"
-                        style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                    >
+                    <h1 className="cms-page-title">
                         Offer Engine
                     </h1>
 
-                    <p className="mt-1.5 text-[12px] text-[#5C6480] dark:text-slate-400">
+                    <p className="cms-page-subtitle">
                         Configure and monitor every live promotion rule in real time
                     </p>
                 </div>

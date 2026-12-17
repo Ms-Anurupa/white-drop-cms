@@ -502,14 +502,14 @@ const Deliveries = () => {
   }
 
   return (
-    <div className="p-6 md:p-6 space-y-2">
+    <div className="cms-page">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Delivery Tracking
           </h1>
 
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">
+          <p className="cms-page-subtitle">
             Track and manage all delivery jobs
           </p>
         </div>

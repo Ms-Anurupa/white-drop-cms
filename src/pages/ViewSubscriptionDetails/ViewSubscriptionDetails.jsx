@@ -477,20 +477,20 @@ const ViewSubscriptionDetails = () => {
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs whitespace-nowrap">
-                      <thead className="bg-gray-50/80 text-gray-500 dark:bg-slate-800/70 dark:text-slate-400">
+                    <table className="cms-table whitespace-nowrap">
+                      <thead>
                         <tr>
-                          <th className="px-4 py-2.5 font-medium">
+                          <th>
                             Date & Time
                           </th>
-                          <th className="px-4 py-2.5 font-medium">Mode</th>
-                          <th className="px-4 py-2.5 font-medium text-right">
+                          <th>Mode</th>
+                          <th className="text-right">
                             Due Before
                           </th>
-                          <th className="px-4 py-2.5 font-medium text-right text-emerald-600 dark:text-emerald-400">
+                          <th className="text-right text-emerald-600 dark:text-emerald-400">
                             Amount Received
                           </th>
-                          <th className="px-4 py-2.5 font-medium text-right">
+                          <th className="text-right">
                             Due After
                           </th>
                         </tr>

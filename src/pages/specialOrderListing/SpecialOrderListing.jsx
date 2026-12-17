@@ -184,15 +184,15 @@ const SpecialOrderListing = () => {
   }
 
   return (
-    <div className="min-h-full bg-gray-50 dark:bg-slate-950 p-4 sm:p-6">
+    <div className="cms-page">
       {/* Header */}
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-gray-800 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Special Orders
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+          <p className="cms-page-subtitle">
             Manage and review special order requests
           </p>
         </div>
@@ -392,32 +392,32 @@ const SpecialOrderListing = () => {
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <div className="cms-table-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1400px] text-sm">
+          <table className="cms-table min-w-[1400px]">
             <thead>
-              <tr className="border-b border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/70">
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
+              <tr>
+                <th>
                   Sl No.
                 </th>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
+                <th>
                   Customer
                 </th>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
+                <th>
                   Contact
                 </th>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
+                <th>
                   Product
                 </th>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
+                <th>
                   Qty
                 </th>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
+                <th>
                   Total
                 </th>
 

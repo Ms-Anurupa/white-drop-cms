@@ -386,9 +386,10 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <table className="w-full text-sm">
-        <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/70">
+    <div className="cms-table-card">
+      <div className="overflow-x-auto">
+        <table className="cms-table">
+          <thead>
           <tr>
             <th className="px-4 py-2.5 text-left">
               <SortHeader
@@ -488,6 +489,7 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -631,17 +633,17 @@ function JobDetailPanel({ onClose }) {
                   No variant breakdown recorded for this job.
                 </p>
               ) : (
-                <div className="overflow-hidden rounded-md border border-slate-200 dark:border-slate-800">
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+                <div className="cms-table-card">
+                  <table className="cms-table">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2 text-left font-medium">
+                        <th>
                           Variant
                         </th>
-                        <th className="px-3 py-2 text-right font-medium">
+                        <th className="text-right">
                           Bottles
                         </th>
-                        <th className="px-3 py-2 text-right font-medium">
+                        <th className="text-right">
                           Total volume
                         </th>
                       </tr>
@@ -732,14 +734,14 @@ export default function PackagingJob() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8 dark:bg-slate-950">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center justify-between">
+    <div className="cms-page">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+            <h1 className="cms-page-title">
               Packaging jobs
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{rangeLabel}</p>
+            <p className="cms-page-subtitle">{rangeLabel}</p>
           </div>
         </div>
 

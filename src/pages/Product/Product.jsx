@@ -17,7 +17,7 @@ import productDataStore from "../../zustand/Store/productDataStore";
 import { toast } from "react-toastify";
 import { useConfirm } from "../../components/ConfirmProvider";
 
-const PAGE_SIZE_OPTIONS = [8, 15, 25, 50];
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 import { SplitButton, SplitButtonItem } from "../../components/SplitButton"; // adjust path
 import Loader from "../../components/Loader";
@@ -42,7 +42,7 @@ const Product = () => {
   const { confirm } = useConfirm();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [pageSize, setPageSize] = useState(10);
   const {
     products,
     getAllProducts,
@@ -169,14 +169,14 @@ const Product = () => {
   }
 
   return (
-    <div className="px-3 py-4 sm:px-5 lg:px-6 space-y-4 bg-gray-50 dark:bg-slate-950 min-h-full text-[13px]">
+    <div className="cms-page">
       {/* ── HEADER ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-gray-900 dark:text-slate-100 tracking-tight leading-tight">
+          <h1 className="cms-page-title">
             Product Management
           </h1>
-          <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+          <p className="cms-page-subtitle">
             Manage inventory, pricing &amp; availability
           </p>
         </div>
@@ -236,7 +236,7 @@ const Product = () => {
       </div>
 
       {/* TABLE CARD — no inner scroll, the page itself scrolls */}
-      <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden">
+      <div className="cms-table-card">
         {/* MOBILE VIEW */}
         <div className="block sm:hidden divide-y divide-gray-100 dark:divide-slate-800">
           {paginated.length === 0 ? (
@@ -301,7 +301,7 @@ const Product = () => {
 
         {/* DESKTOP TABLE */}
         <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full table-fixed text-xs">
+          <table className="cms-table table-fixed">
             <colgroup>
               <col className="w-12" />
               <col />
@@ -315,7 +315,7 @@ const Product = () => {
             </colgroup>
 
             <thead>
-              <tr className="bg-gray-50 dark:bg-slate-800/70 border-b border-gray-200 dark:border-slate-800">
+              <tr>
                 {[
                   { label: "Sl No.", cls: "" },
                   { label: "Name", cls: "" },
@@ -327,10 +327,7 @@ const Product = () => {
                   { label: "Status", cls: "" },
                   { label: "Actions", cls: "" },
                 ].map((h) => (
-                  <th
-                    key={h.label}
-                    className={`px-3 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wide whitespace-nowrap ${h.cls}`}
-                  >
+                  <th key={h.label} className={h.cls}>
                     {h.label}
                   </th>
                 ))}

@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import loaderStore from "../../zustand/Store/loaderStore";
 import { generateFCMToken,  initializeForegroundListener } from '../../Service/firebaseMessagingService';
 import { useNotificationStore } from "@/zustand/Store/useNotificationStore";
+import inventoryStore from "@/zustand/Store/inventoryStore";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -32,11 +33,28 @@ const Login = () => {
         password: password,
       };
       await adminLogin(loginData);
+
+      try {
+        const closingEntryStatus = await inventoryStore
+          .getState()
+          .getInventoryClosingEntryNotify();
+
+        if (closingEntryStatus?.notify || closingEntryStatus?.pendingCount > 0) {
+          toast.warning(closingEntryStatus.message, {
+            position: "top-center",
+            autoClose: 6000,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to check pending inventory closing entries", error);
+      }
+
       const fcmToken = await generateFCMToken();
       console.log("34",fcmToken)
       if(fcmToken){
         await syncFCMToken(fcmToken)
       }
+
       navigate("/dashboard");
     } catch {
       toast.error("Login Failed");

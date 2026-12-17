@@ -201,14 +201,14 @@ const AdhocOrders = () => {
   }
 
   return (
-    <div className="flex h-screen flex-col gap-2 overflow-hidden bg-gray-50 px-4 py-3 dark:bg-slate-950">
+    <div className="flex h-screen flex-col gap-4 overflow-hidden bg-slate-50 px-4 py-5 sm:px-6 sm:py-6 dark:bg-slate-950">
       {/* HEADER */}
       <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-3">
           <div className="flex items-center gap-2">
-            <PackageSearch size={17} className="text-blue-600 dark:text-blue-400" />
+            <PackageSearch size={18} className="text-blue-600 dark:text-blue-400" />
 
-            <h1 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+            <h1 className="cms-page-title">
               Adhoc Orders
             </h1>
           </div>
@@ -431,28 +431,28 @@ const AdhocOrders = () => {
       </div>
 
       {/* TABLE */}
-      <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-gray-100 bg-[#dfe1eb] dark:border-slate-800 dark:bg-slate-900">
+      <div className="cms-table-card flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[1050px] table-fixed text-xs">
-            <thead className="sticky top-0 z-10 bg-[#274de4] dark:bg-blue-900">
-              <tr className="border-b border-gray-300 dark:border-slate-700">
-                <th className="w-14 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
+          <table className="cms-table min-w-[1050px] table-fixed">
+            <thead className="sticky top-0 z-10">
+              <tr>
+                <th className="w-14">
                   Sl No.
                 </th>
 
-                <th className="w-44 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
+                <th className="w-44">
                   Sale Date
                 </th>
 
-                <th className="w-52 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
+                <th className="w-52">
                   Seller
                 </th>
 
-                <th className="w-40 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
+                <th className="w-40">
                   Phone
                 </th>
 
-                <th className="w-24 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
+                <th className="w-24">
                   Items
                 </th>
 

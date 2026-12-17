@@ -397,19 +397,20 @@ const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
 
         {/* Local Cart Table */}
         {cart.length > 0 && (
-          <div className="mt-6 border border-gray-200 dark:border-slate-700 rounded-lg overflow-hidden">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-400">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Product</th>
-                  <th className="px-4 py-3 font-medium">Variant</th>
-                  <th className="px-4 py-3 font-medium">Price</th>
-                  <th className="px-4 py-3 font-medium w-32">Quantity</th>
-                  <th className="px-4 py-3 font-medium w-16 text-center">
-                    Action
-                  </th>
-                </tr>
-              </thead>
+          <div className="mt-6 cms-table-card">
+            <div className="overflow-x-auto">
+              <table className="cms-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Variant</th>
+                    <th>Price</th>
+                    <th className="w-32">Quantity</th>
+                    <th className="w-16 text-center">
+                      Action
+                    </th>
+                  </tr>
+                </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                 {cart.map((c) => (
                   <tr key={c.item.variant_id} className="bg-white dark:bg-slate-900">
@@ -460,6 +461,7 @@ const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Cart Total Summary */}
             <div className="bg-gray-50 px-4 py-3 border-t border-gray-200 flex justify-end gap-6 text-sm dark:bg-slate-800/70 dark:border-slate-700">

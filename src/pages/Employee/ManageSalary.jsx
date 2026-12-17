@@ -2480,20 +2480,20 @@ const setPackageEditField = (key) => (e) => {
                     No increments yet. Each raise you save will be listed here.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto border-t border-stone-200 dark:border-slate-800">
-                    <table className="w-full min-w-[560px] text-left text-sm">
-                      <thead className="bg-stone-50 text-xs text-stone-500 dark:bg-slate-800/70 dark:text-slate-400">
+                  <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
+                    <table className="cms-table min-w-[560px]">
+                      <thead>
                         <tr>
-                          <th className="py-3 pl-5 pr-3 font-medium sm:pl-6">
+                          <th>
                             Effective
                           </th>
-                          <th className="px-3 py-3 text-right font-medium">
+                          <th className="text-right">
                             Increase
                           </th>
-                          <th className="px-3 py-3 text-right font-medium">
+                          <th className="text-right">
                             Base pay after
                           </th>
-                          <th className="py-3 pl-3 pr-5 text-right font-medium sm:pr-6">
+                          <th className="text-right">
                             Net pay after
                           </th>
                         </tr>
@@ -3861,18 +3861,18 @@ const setPackageEditField = (key) => (e) => {
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[540px] text-left text-xs">
-                      <thead className="border-b border-stone-200 text-stone-500 dark:border-slate-800 dark:text-slate-400">
+                    <table className="cms-table min-w-[540px]">
+                      <thead>
                         <tr>
-                          <th className="py-2 pr-3 font-medium">Date</th>
-                          <th className="px-3 py-2 font-medium">Type</th>
-                          <th className="px-3 py-2 text-right font-medium">
+                          <th>Date</th>
+                          <th>Type</th>
+                          <th className="text-right">
                             Amount
                           </th>
-                          <th className="px-3 py-2 text-right font-medium">
+                          <th className="text-right">
                             Balance
                           </th>
-                          <th className="py-2 pl-3 font-medium">Note</th>
+                          <th>Note</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100 tabular-nums dark:divide-slate-800">

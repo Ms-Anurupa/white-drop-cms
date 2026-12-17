@@ -20,7 +20,7 @@ import Loader from "../../components/Loader";
 import { useNavigate } from "react-router-dom";
 import { SplitButton, SplitButtonItem } from "@/components/SplitButton";
 
-const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 const JOIN_FILTERS = [
   { key: "all", label: "All time", countLabel: "Total customers" },
@@ -216,14 +216,14 @@ const Customer = () => {
   }
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8 space-y-6 bg-gray-50 dark:bg-slate-950 min-h-full">
+    <div className="cms-page">
       {/* ── HEADER ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-slate-100 tracking-tight">
+          <h1 className="cms-page-title">
             Customer Management
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="cms-page-subtitle flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Manage customer data, wallets &amp; subscriptions</span>
             <span className="text-blue-600 dark:text-blue-400 font-medium">
               {JOIN_FILTERS.find((f) => f.key === joinFilter)?.countLabel}:{" "}
@@ -279,7 +279,7 @@ const Customer = () => {
       />
 
       {/* ── TABLE CARD — no inner scroll, the page itself scrolls ── */}
-      <div className="relative bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="relative cms-table-card">
         {loading && (
           <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
             <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -347,9 +347,9 @@ const Customer = () => {
 
         {/* DESKTOP TABLE */}
         <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="cms-table">
             <thead>
-              <tr className="bg-gray-50 dark:bg-slate-800/70 border-b border-gray-100 dark:border-slate-800">
+              <tr>
                 {[
                   "Sl No.",
                   "Name",
@@ -359,12 +359,7 @@ const Customer = () => {
                   "Subscription",
                   "Actions",
                 ].map((h) => (
-                  <th
-                    key={h}
-                    className="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap"
-                  >
-                    {h}
-                  </th>
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>

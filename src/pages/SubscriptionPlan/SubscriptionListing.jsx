@@ -231,14 +231,14 @@ const SubscriptionPlanListing = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="cms-page">
       {/* HEADER */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Subscription plans
           </h1>
-          <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
+          <p className="cms-page-subtitle">
             {isInitialLoading
               ? "Loading your plans…"
               : `${pluralize(totalRecords, "active plan")} customers can subscribe to.`}
@@ -288,7 +288,7 @@ const SubscriptionPlanListing = () => {
       )}
 
       {/* LIST CONTAINER: search lives inside so toolbar + table read as one surface */}
-      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="cms-table-card">
         {/* TOOLBAR */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 dark:border-slate-800">
           <div className="relative w-full sm:max-w-sm">
@@ -345,20 +345,20 @@ const SubscriptionPlanListing = () => {
 
         {/* DESKTOP TABLE */}
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full text-left text-[13px]" aria-busy={loading}>
+          <table className="cms-table" aria-busy={loading}>
             <caption className="sr-only">Active subscription plans</caption>
-            <thead className="border-b border-stone-100 bg-stone-50/70 text-xs text-stone-500 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-2.5 font-medium">
+                <th scope="col">
                   Plan
                 </th>
-                <th scope="col" className="px-4 py-2.5 font-medium">
+                <th scope="col">
                   Minimum commitment
                 </th>
-                <th scope="col" className="px-4 py-2.5 font-medium">
+                <th scope="col">
                   Frequency
                 </th>
-                <th scope="col" className="px-4 py-2.5 font-medium">
+                <th scope="col">
                   Delivery days
                 </th>
               </tr>

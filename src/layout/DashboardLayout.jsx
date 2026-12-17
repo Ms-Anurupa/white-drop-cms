@@ -41,7 +41,7 @@ const DashboardLayout = () => {
         <Header onLogOut={handleLogout} />
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto min-w-0">
+        <main className="flex-1 overflow-auto min-w-0 bg-slate-50 dark:bg-slate-950">
           <Outlet />
         </main>
       </div>

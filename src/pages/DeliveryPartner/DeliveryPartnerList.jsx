@@ -25,7 +25,7 @@ import { toast } from "react-toastify";
 import DateFilter from "../../components/DateFilter";
 import { SplitButton, SplitButtonItem } from "../../components/SplitButton";
 
-const PAGE_LIMIT = 8;
+const PAGE_LIMIT = 10;
 
 const getFullName = (p) => {
   const name = [p?.firstName, p?.lastName].filter(Boolean).join(" ");
@@ -282,14 +282,14 @@ const DeliveryPartnerList = () => {
   }
 
   return (
-    <div className="p-6 sm:p-4 md:p-6 space-y-2 bg-gray-50 dark:bg-slate-950 min-h-screen">
+    <div className="cms-page">
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-slate-100 tracking-tight">
+          <h1 className="cms-page-title">
             Delivery Partners
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="cms-page-subtitle flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Manage riders, verify documents, and track onboarding.</span>
             <span className="text-blue-600 dark:text-blue-400 font-medium">
               {JOIN_FILTERS.find((f) => f.key === joinFilter)?.countLabel}:{" "}
@@ -401,19 +401,19 @@ const DeliveryPartnerList = () => {
       {filteredPartners.length > 0 && (
         <>
           {/* ================= DESKTOP TABLE ================= */}
-          <div className="hidden md:block bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="hidden md:block cms-table-card">
             <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50/80 dark:bg-slate-800/70 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">
+              <table className="cms-table">
+                <thead>
                   <tr>
-                    <th className="p-3 w-14">SL.NO.</th>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Vehicle No.</th>
-                    <th className="p-3">Contact</th>
-                    <th className="p-3">Joined</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Area Covered</th>
-                    <th className="p-3">Action</th>
+                    <th className="w-14">SL.NO.</th>
+                    <th>Name</th>
+                    <th>Vehicle No.</th>
+                    <th>Contact</th>
+                    <th>Joined</th>
+                    <th>Status</th>
+                    <th>Area Covered</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
 

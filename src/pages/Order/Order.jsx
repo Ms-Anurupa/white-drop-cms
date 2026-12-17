@@ -24,7 +24,7 @@ import { resolveFirebaseUrl } from "../../utils/resolveUrl";
 import excelStore from "@/zustand/Store/excelStore";
 import ExportExcelButton from "@/components/ExportExcelButton";
 
-const PAGE_SIZE_OPTIONS = [8, 15, 25, 50];
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 // Keep this in sync with deliveryStatus enum in schema.prisma
 const ORDER_STATUSES = [
@@ -75,7 +75,7 @@ const PAYMENT_STATUS_STYLES = {
 
 /* UI-only class strings */
 const TH_CLASS =
-  "px-2.5 py-2 text-left text-xs font-medium text-gray-500 dark:text-slate-400 whitespace-nowrap";
+  "h-10 px-3 py-3 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap";
 
 // Forces the (external) export trigger button to match the 40px toolbar height,
 // without affecting sibling or modal elements.
@@ -350,7 +350,7 @@ const Order = () => {
   const prevSearchRef = useRef("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState(10);
   const [dateFilter, setDateFilter] = useState("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -746,17 +746,17 @@ const Order = () => {
   }
 
   return (
-    <div className="relative p-4 sm:px-2 lg:p-5 space-y-4 bg-gray-50 dark:bg-slate-950">
+    <div className="cms-page relative">
       <PageStyles />
 
       {/* HEADER */}
       <div className="relative z-[10000] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-slate-100 tracking-tight">
+          <h1 className="cms-page-title">
             Order Management
           </h1>
 
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="cms-page-subtitle flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Track orders, delivery &amp; status:</span>
 
             <span className="text-blue-600 dark:text-blue-400 font-medium">
@@ -936,7 +936,7 @@ const Order = () => {
       </div>
 
       {/* TABLE CARD */}
-      <div className="order-table-card relative bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 overflow-visible">
+      <div className="order-table-card cms-table-card relative overflow-visible">
         {loading && (
           <div className="pointer-events-none absolute inset-0 z-[1010] flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
             <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-gray-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
@@ -1019,7 +1019,7 @@ const Order = () => {
 
         {/* DESKTOP TABLE — compact rows, light font weights */}
         <div className="hidden sm:block max-h-[calc(100vh-250px)] overflow-x-auto overflow-y-auto futuristic-scroll">
-          <table className="w-full table-fixed text-[13px] text-gray-700 dark:text-slate-300">
+          <table className="cms-table table-fixed">
             <thead
               className="order-table-head sticky top-0"
               style={{ zIndex: "1000" }}

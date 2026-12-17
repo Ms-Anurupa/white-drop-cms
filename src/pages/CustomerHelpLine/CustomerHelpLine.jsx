@@ -70,11 +70,11 @@ const CustomerHelpLine = () => {
   const { page, totalPages, total } = pagination;
 
   return (
-    <div className="p-3 sm:p-5 space-y-4">
+    <div className="cms-page">
       {/* HEADER */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-800 dark:text-slate-100">
+          <h1 className="cms-page-title">
             Customer Help Line
           </h1>
 
@@ -188,16 +188,16 @@ const CustomerHelpLine = () => {
       {!loading && !error && contacts.length > 0 && (
         <>
           {/* ================= DESKTOP TABLE ================= */}
-          <div className="hidden md:block bg-white dark:bg-slate-900 dark:border dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+          <div className="hidden md:block cms-table-card">
             <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-slate-800/70 text-left text-sm text-gray-600 dark:text-slate-300">
+              <table className="cms-table">
+                <thead>
                   <tr>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Email</th>
-                    <th className="p-3">Subject</th>
-                    <th className="p-3">Message</th>
-                    <th className="p-3">Submitted</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Subject</th>
+                    <th>Message</th>
+                    <th>Submitted</th>
                   </tr>
                 </thead>
 

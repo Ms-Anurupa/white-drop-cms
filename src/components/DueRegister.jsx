@@ -1870,19 +1870,22 @@ const CSS = `
   position:sticky;
   top:0;
   z-index:2;
-  height:44px;
-  padding:0 14px;
+  height:40px;
+  padding:12px 16px;
   text-align:left;
   background:var(--raise);
   border-bottom:1px solid var(--line);
   color:var(--mut);
-  font-size:12.5px;
+  font-size:11px;
   font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
   white-space:nowrap;
 }
 
 .dt-table td {
-  padding:13px 14px;
+  padding:12px 16px;
+  font-size:13px;
   border-bottom:1px solid var(--line2);
   vertical-align:middle;
 }

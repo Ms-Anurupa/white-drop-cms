@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 const INITIAL_OFFERS = [
   {
@@ -59,12 +59,12 @@ const OfferManager = () => {
   };
 
   return (
-    <div className="p-6 space-y-2">
+    <div className="cms-page">
       {/* HEADER */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Offer Manager</h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400">
+          <h1 className="cms-page-title">Offer Manager</h1>
+          <p className="cms-page-subtitle">
             Manage all offers & promotions
           </p>
         </div>
@@ -101,11 +101,11 @@ const OfferManager = () => {
       </div>
 
       {/* TABLE WRAPPER */}
-      <div className="bg-white rounded-xl border shadow-sm overflow-hidden dark:bg-slate-900 dark:border-slate-800">
+      <div className="cms-table-card">
         {/* ───────── DESKTOP TABLE ───────── */}
-        <div className="hidden md:block">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b dark:bg-slate-800/70 dark:border-slate-800">
+        <div className="hidden md:block overflow-x-auto">
+          <table className="cms-table">
+            <thead>
               <tr>
                 {[
                   "Sl No.",
@@ -120,12 +120,7 @@ const OfferManager = () => {
                   "Status",
                   "Toggle",
                 ].map((h) => (
-                  <th
-                    key={h}
-                    className="px-3 py-3 text-left text-xs text-gray-500 uppercase dark:text-slate-400"
-                  >
-                    {h}
-                  </th>
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>

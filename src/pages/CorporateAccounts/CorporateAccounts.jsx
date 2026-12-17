@@ -200,14 +200,14 @@ const CorporateAccounts = () => {
   const isRefreshing = loading && hasLoadedOnce;
 
   return (
-    <div className="min-h-full space-y-5 bg-gray-50 px-3 py-6 sm:px-4 lg:p-6 dark:bg-slate-950">
+    <div className="cms-page">
       {/* ── header ── */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl dark:text-slate-100">
+          <h1 className="cms-page-title">
             Corporate accounts
           </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+          <p className="cms-page-subtitle">
             Review, approve and manage business accounts.
           </p>
         </div>
@@ -401,29 +401,29 @@ const CorporateAccounts = () => {
 
           {/* ── desktop table ── */}
           <div className="hidden max-h-[calc(100vh-22rem)] min-h-[320px] overflow-auto lg:block">
-            <table className="w-full min-w-[1000px] table-fixed text-sm">
+            <table className="cms-table min-w-[1000px] table-fixed">
               <caption className="sr-only">Corporate accounts</caption>
-              <thead className="sticky top-0 z-10 bg-gray-50 shadow-[0_1px_0_0_theme(colors.gray.100)] dark:bg-slate-800/70 dark:shadow-[0_1px_0_0_theme(colors.slate.800)]">
-                <tr className="text-left text-xs font-medium text-gray-500 dark:text-slate-400">
-                  <th scope="col" className="w-14 px-4 py-3">
+              <thead className="sticky top-0 z-10">
+                <tr>
+                  <th scope="col" className="w-14">
                     #
                   </th>
-                  <th scope="col" className="w-[30%] px-4 py-3">
+                  <th scope="col" className="w-[30%]">
                     Business
                   </th>
-                  <th scope="col" className="w-44 px-4 py-3">
+                  <th scope="col" className="w-44">
                     GST number
                   </th>
-                  <th scope="col" className="w-40 px-4 py-3">
+                  <th scope="col" className="w-40">
                     Contact
                   </th>
-                  <th scope="col" className="w-40 px-4 py-3">
+                  <th scope="col" className="w-40">
                     Status
                   </th>
-                  <th scope="col" className="px-4 py-3">
+                  <th scope="col">
                     Reason
                   </th>
-                  <th scope="col" className="w-32 px-4 py-3">
+                  <th scope="col" className="w-32">
                     Created
                   </th>
                 </tr>

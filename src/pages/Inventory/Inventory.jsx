@@ -387,15 +387,13 @@ export default function Inventory() {
   };
 
   return (
-    <div
-      className="min-h-screen lg:p-6 md:p-6 space-y-5 bg-[#F7F9FA] dark:bg-slate-950"
-    >
+    <div className="cms-page">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-[#0B1220] dark:text-slate-100">
+          <h1 className="cms-page-title">
             Inventory
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="cms-page-subtitle">
             Daily opening and closing milk stock, production, and wastage
             tracking
           </p>
@@ -515,9 +513,7 @@ export default function Inventory() {
         )}
       </div>
 
-      <div
-        className="bg-white dark:bg-slate-900 rounded-lg border border-[#E3E8EA] dark:border-slate-800 overflow-hidden"
-      >
+      <div className="cms-table-card">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
