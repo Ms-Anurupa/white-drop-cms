@@ -354,9 +354,6 @@ const NotificationSidebar = ({ open, onClose }) => {
     (state) => state.closingEntryPendingCount
   );
   const closingEntryRead = inventoryStore((state) => state.closingEntryRead);
-  const getInventoryClosingEntryNotify = inventoryStore(
-    (state) => state.getInventoryClosingEntryNotify
-  );
   const markClosingEntryRead = inventoryStore(
     (state) => state.markClosingEntryRead
   );
@@ -400,9 +397,8 @@ const NotificationSidebar = ({ open, onClose }) => {
   useEffect(() => {
     if (open) {
       getAdminToAdminNotification({ reset: true });
-      getInventoryClosingEntryNotify().catch(() => {});
     }
-  }, [open, getAdminToAdminNotification, getInventoryClosingEntryNotify]);
+  }, [open, getAdminToAdminNotification]);
 
   useEffect(() => {
     if (!open) return;
@@ -613,20 +609,17 @@ export const NotificationBell = () => {
   const unreadCount = useNotificationStore((state) => state.unreadCount);
   const closingEntryPendingCount = inventoryStore((state) => state.closingEntryPendingCount);
   const closingEntryRead = inventoryStore((state) => state.closingEntryRead);
-  const getInventoryClosingEntryNotify = inventoryStore((state) => state.getInventoryClosingEntryNotify);
 
 
   // Poll for fresh data
   useEffect(() => {
     getAdminToAdminNotification({ reset: true });
-    getInventoryClosingEntryNotify().catch(() => {});
     // Refetch the first page every minute to check for new notifications
     const id = setInterval(() => {
       getAdminToAdminNotification({ reset: true });
-      getInventoryClosingEntryNotify().catch(() => {});
     }, 60000);
     return () => clearInterval(id);
-  }, [getAdminToAdminNotification, getInventoryClosingEntryNotify]);
+  }, [getAdminToAdminNotification]);
 
 
   return (

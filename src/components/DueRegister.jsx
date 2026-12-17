@@ -675,13 +675,18 @@ export default function DueTrackerPro({
         <div className="dt-actions flex flex-wrap items-center gap-3">
           <label className="dt-field">
             <span className="dt-sr">Month</span>
-            <input type="month" value={month} onChange={handleMonthChange} onClick={(e) => {
-              try{
-                e.currentTarget?.showPicker?.();
-              }catch{
-                e.currentTarget?.focus?.()
-              }
-            }} />
+            <input
+              type="month"
+              value={month}
+              onChange={handleMonthChange}
+              onClick={(e) => {
+                try {
+                  e.currentTarget?.showPicker?.();
+                } catch {
+                  e.currentTarget?.focus?.();
+                }
+              }}
+            />
           </label>
 
           <ExportExcelButton type="due" />
@@ -723,7 +728,7 @@ export default function DueTrackerPro({
             <i className="dt-dot current" />
             Current month
           </span>
- 
+
           <strong>{loading ? "—" : inr(pageCurrentTotal)}</strong>
 
           <small>{pagination.pageSize} records per page</small>
@@ -802,8 +807,9 @@ export default function DueTrackerPro({
           </select>
         </label>
 
-        <div className="ml-auto">
+        <div className="dt-refresh-wrap">
           <SplitButton
+            className="shrink-0"
             variant="outline"
             disabled={syncing}
             onClick={handleRefresh}
@@ -816,7 +822,7 @@ export default function DueTrackerPro({
               </SplitButtonItem>
             }
           >
-            <div className="flex items-center gap-2 whitespace-nowrap">
+            <div className="flex min-w-[92px] items-center justify-center gap-2 whitespace-nowrap">
               <RefreshCw size={14} className={loading ? "dt-spin" : ""} />
               <span>{loading ? "Refreshing..." : "Refresh"}</span>
             </div>
@@ -1102,34 +1108,94 @@ export default function DueTrackerPro({
       {/* DETAIL DRAWER */}
       {activeRow && (
         <>
-          <div className="dt-scrim" onClick={closeDrawer} />
+          <div
+            onClick={closeDrawer}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 1000000,
+              background: "rgba(8,18,22,.58)",
+              backdropFilter: "blur(3px)",
+            }}
+          />
 
           <aside
-            className="dt-drawer"
+            style={{
+              position: "fixed",
+              top: "50%",
+              left: "50%",
+              zIndex: 1000001,
+              width: "min(620px, calc(100vw - 32px))",
+              height: "min(760px, calc(100vh - 32px))",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              border: "1px solid var(--line)",
+              borderRadius: 16,
+              background: "var(--surface)",
+              color: "var(--ink)",
+              boxShadow: "0 24px 80px rgba(8,18,22,.35)",
+              transform: "translate(-50%, -50%)",
+            }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="dt-drawer-title"
             ref={drawerRef}
             onKeyDown={trapDrawerTab}
           >
-            <div className="dt-drawer-header">
-              <div className="dt-drawer-id">
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flex: "0 0 auto",
+                minHeight: 72,
+                padding: "12px 18px",
+                borderBottom: "1px solid var(--line)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
                 <span
                   className={`dt-avatar lg ${activeRow.accountType.toLowerCase()}`}
                 >
                   {getInitials(activeRow.displayName)}
                 </span>
 
-                <div>
-                  <span className="dt-label">
+                <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, lineHeight: 1.15 }}>
+                  <span className="dt-label" style={{ marginBottom: 2 }}>
                     {activeRow.accountType === "CORPORATE"
                       ? "Corporate account"
                       : "Customer account"}
                   </span>
 
-                  <h3 id="dt-drawer-title">{activeRow.displayName}</h3>
+                  <h3
+                    id="dt-drawer-title"
+                    title={activeRow.displayName}
+                    style={{
+                      margin: 0,
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      fontSize: 18,
+                    }}
+                  >
+                    {activeRow.displayName}
+                  </h3>
 
-                  <small>{activeRow.displayId}</small>
+                  <small
+                    title={activeRow.displayId}
+                    style={{
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      color: "var(--mut)",
+                    }}
+                  >
+                    {activeRow.displayId}
+                  </small>
                 </div>
               </div>
 
@@ -1144,7 +1210,9 @@ export default function DueTrackerPro({
               </button>
             </div>
 
-            <div className="dt-drawer-body">
+            <div
+              style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "14px 18px" }}
+            >
               <div className="dt-detail-month">
                 <span className="dt-label">Register month</span>
 
@@ -1276,7 +1344,17 @@ export default function DueTrackerPro({
               </div>
             </div>
 
-            <div className="dt-drawer-actions">
+            <div
+              style={{
+                display: "flex",
+                flex: "0 0 auto",
+                flexWrap: "wrap",
+                gap: 8,
+                padding: "10px 14px",
+                borderTop: "1px solid var(--line)",
+                background: "var(--raise)",
+              }}
+            >
               {onRecordPayment && (
                 <button
                   type="button"
@@ -1707,6 +1785,12 @@ const CSS = `
   gap:10px;
   flex-wrap:wrap;
   margin:0 0 12px;
+}
+
+.dt-refresh-wrap {
+  margin-left:auto;
+  flex:0 0 auto;
+  min-width:max-content;
 }
 
 .dt-search {
@@ -2152,76 +2236,12 @@ const CSS = `
   font-size:12.5px;
 }
 
-/* ---------- Drawer ---------- */
-.dt-scrim {
-  position:fixed;
-  inset:0;
-  z-index:40;
-  background:rgba(8,18,22,.5);
-  backdrop-filter:blur(2px);
-}
-
-.dt-drawer {
-  position:fixed;
-  top:0;
-  right:0;
-  bottom:0;
-  z-index:41;
-  width:min(470px,100vw);
-  display:flex;
-  flex-direction:column;
-  background:var(--surface);
-  color:var(--ink);
-  box-shadow:var(--shadow);
-  animation:dt-drawer-in .2s ease-out;
-}
-
-@keyframes dt-drawer-in {
-  from {
-    transform:translateX(24px);
-    opacity:0;
-  }
-}
-
-.dt-drawer-header {
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:16px;
-  padding:18px 20px;
-  border-bottom:1px solid var(--line);
-}
-
-.dt-drawer-id {
-  display:flex;
-  align-items:center;
-  gap:14px;
-  min-width:0;
-}
-
-.dt-drawer-header h3 {
-  margin:2px 0;
-  font-size:20px;
-  letter-spacing:-.02em;
-  overflow-wrap:anywhere;
-}
-
-.dt-drawer-header small {
-  color:var(--mut);
-}
-
-.dt-drawer-body {
-  flex:1;
-  overflow:auto;
-  padding:20px;
-}
-
 .dt-detail-month {
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:12px;
-  padding-bottom:18px;
+  padding-bottom:10px;
   border-bottom:1px solid var(--line2);
 }
 
@@ -2233,12 +2253,12 @@ const CSS = `
   display:flex;
   flex-direction:column;
   gap:5px;
-  padding:22px 0;
+  padding:12px 0;
 }
 
 .dt-detail-hero strong {
-  font-size:38px;
-  line-height:1.1;
+  font-size:32px;
+  line-height:1.05;
   letter-spacing:-.03em;
 }
 
@@ -2253,7 +2273,7 @@ const CSS = `
 }
 
 .dt-detail-card {
-  padding:14px;
+  padding:10px 12px;
   border:1px solid var(--line);
   border-radius:12px;
   background:var(--raise);
@@ -2276,12 +2296,12 @@ const CSS = `
 }
 
 .dt-detail-section {
-  margin-top:24px;
+  margin-top:12px;
 }
 
 .dt-detail-section h4 {
-  margin:0 0 10px;
-  font-size:13px;
+  margin:0 0 6px;
+  font-size:12.5px;
 }
 
 .dt-info-list {
@@ -2295,7 +2315,7 @@ const CSS = `
   justify-content:space-between;
   align-items:center;
   gap:15px;
-  padding:11px 13px;
+  padding:7px 10px;
 }
 
 .dt-info-list > div + div {
@@ -2325,7 +2345,7 @@ const CSS = `
   grid-template-columns:18px 1fr auto;
   gap:10px;
   align-items:start;
-  padding:9px 0;
+  padding:5px 0;
 }
 
 .dt-timeline .dot {
@@ -2367,18 +2387,6 @@ const CSS = `
   font-size:12.5px;
 }
 
-.dt-drawer-actions {
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  padding:14px 16px;
-  border-top:1px solid var(--line);
-  background:var(--raise);
-}
-
-.dt-drawer-actions .primary {
-  flex:1 1 140px;
-}
 
 .dt-toast {
   position:fixed;
@@ -2472,11 +2480,21 @@ const CSS = `
   }
 
   .dt-detail-grid {
-    grid-template-columns:1fr;
+    grid-template-columns:1fr 1fr;
   }
 
-  .dt-drawer {
-    width:100vw;
+
+  .dt-refresh-wrap {
+    width:100%;
+    margin-left:0;
+  }
+
+  .dt-refresh-wrap > div {
+    width:100%;
+  }
+
+  .dt-refresh-wrap > div > button:first-child {
+    flex:1;
   }
 }
 

@@ -1122,26 +1122,9 @@ const SaleDetailModal = ({ sale, onClose }) => {
 
             <DetailItem label="Phone" value={details.customerPhone} />
 
+            <DetailItem label="Item Name" value={details.itemName} />
             <DetailItem label="Items" value={details.itemCount} />
           </div>
-
-          {additionalDetails.length > 0 && (
-            <div className="mt-5 border-t border-slate-100 dark:border-slate-800 pt-4">
-              <p className="mb-3 text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                Additional Details
-              </p>
-
-              <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-                {additionalDetails.map(([key, value]) => (
-                  <DetailItem
-                    key={key}
-                    label={formatLabel(key)}
-                    value={formatDetailValue(value)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>
