@@ -8,6 +8,14 @@ import {
   X,
 } from "lucide-react";
 import contactUsStore from "@/zustand/Store/contactusStore";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const DATE_FILTERS = [
   { label: "All", value: "" },
@@ -186,83 +194,69 @@ const CustomerHelpLine = () => {
       )}
 
       {!loading && !error && contacts.length > 0 && (
-        <>
-          {/* ================= DESKTOP TABLE ================= */}
-          <div className="hidden md:block cms-table-card">
-            <div className="overflow-x-auto">
-              <table className="cms-table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Subject</th>
-                    <th>Message</th>
-                    <th>Submitted</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {contacts.map((c) => (
-                    <tr
-                      key={c.id}
-                      className="border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/60 transition align-top"
-                    >
-                      <td className="p-3 font-medium text-gray-900 dark:text-slate-100">
-                        {c.name}
-                      </td>
-                      <td className="p-3 text-sm text-gray-600 dark:text-slate-300">
-                        <span className="flex items-center gap-1">
-                          <Mail size={14} /> {c.email}
-                        </span>
-                      </td>
-                      <td className="p-3 text-gray-700 dark:text-slate-200">
-                        {c.subject}
-                      </td>
-                      <td className="p-3 text-gray-600 dark:text-slate-400 max-w-xs">
-                        <p className="line-clamp-2" title={c.message}>
-                          {c.message}
-                        </p>
-                      </td>
-                      <td className="p-3 text-gray-500 dark:text-slate-400 whitespace-nowrap">
-                        {formatDate(c.createdAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* ================= MOBILE CARD VIEW ================= */}
-          <div className="md:hidden space-y-3">
-            {contacts.map((c) => (
-              <div
-                key={c.id}
-                className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 rounded-xl shadow-sm p-4 space-y-2"
-              >
-                <div className="flex justify-between items-start gap-2">
-                  <p className="font-medium text-gray-800 dark:text-slate-100">
-                    {c.name}
-                  </p>
-                  <span className="text-xs text-gray-400 dark:text-slate-500 whitespace-nowrap">
-                    {formatDate(c.createdAt)}
-                  </span>
-                </div>
-
-                <p className="text-sm font-medium text-gray-700 dark:text-slate-200">
-                  {c.subject}
+        <DataTable
+          mobileBreakpoint="md"
+          mobileView={contacts.map((c) => (
+            <div key={c.id} className="p-4 space-y-2">
+              <div className="flex justify-between items-start gap-2">
+                <p className="font-medium text-slate-900 dark:text-slate-100">
+                  {c.name}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-slate-400">
-                  {c.message}
-                </p>
-
-                <p className="text-xs text-gray-600 dark:text-slate-300 flex items-center gap-1 pt-1">
-                  <Mail size={12} /> {c.email}
-                </p>
+                <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                  {formatDate(c.createdAt)}
+                </span>
               </div>
+
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                {c.subject}
+              </p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {c.message}
+              </p>
+
+              <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1 pt-1">
+                <Mail size={12} /> {c.email}
+              </p>
+            </div>
+          ))}
+        >
+          <TableHeader>
+            <TableRow noHover>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Message</TableHead>
+              <TableHead>Submitted</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {contacts.map((c) => (
+              <TableRow key={c.id} className="align-top">
+                <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                  {c.name}
+                </TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-1">
+                    <Mail size={14} className="text-slate-400 shrink-0" />{" "}
+                    {c.email}
+                  </span>
+                </TableCell>
+                <TableCell className="text-slate-700 dark:text-slate-200">
+                  {c.subject}
+                </TableCell>
+                <TableCell className="text-slate-600 dark:text-slate-400 max-w-xs">
+                  <p className="line-clamp-2" title={c.message}>
+                    {c.message}
+                  </p>
+                </TableCell>
+                <TableCell muted className="whitespace-nowrap">
+                  {formatDate(c.createdAt)}
+                </TableCell>
+              </TableRow>
             ))}
-          </div>
-        </>
+          </TableBody>
+        </DataTable>
       )}
 
       {/* PAGINATION */}

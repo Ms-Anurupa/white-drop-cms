@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 10;
 
@@ -101,116 +109,125 @@ const OfferManager = () => {
       </div>
 
       {/* TABLE WRAPPER */}
-      <div className="cms-table-card">
-        {/* ───────── DESKTOP TABLE ───────── */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="cms-table">
-            <thead>
-              <tr>
-                {[
-                  "Sl No.",
-                  "Offer Label",
-                  "Type",
-                  "Category",
-                  "Products",
-                  "Buy Qty",
-                  "Get Qty",
-                  "Added By",
-                  "Created",
-                  "Status",
-                  "Toggle",
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
+      <DataTable
+        mobileBreakpoint="md"
+        mobileView={
+          <div className="space-y-3 p-3">
+            {paginated.map((o) => (
+              <div
+                key={o.id}
+                className="border rounded-xl p-3 space-y-2 dark:border-slate-800 dark:bg-slate-800/40"
+              >
+                <div className="flex justify-between">
+                  <h3 className="font-semibold dark:text-slate-100">
+                    {o.label}
+                  </h3>
+                  <span className="text-xs px-2 py-1 rounded bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {o.status}
+                  </span>
+                </div>
 
-            <tbody className="dark:divide-y dark:divide-slate-800 dark:text-slate-300">
-              {paginated.map((o, i) => (
-                <tr key={o.id} className=" hover:bg-gray-50 dark:hover:bg-slate-800/60">
-                  <td className="px-3 py-3">{start + i + 1}</td>
-                  <td className="px-3 py-3 font-medium dark:text-slate-100">{o.label}</td>
-                  <td className="px-3 py-3">{o.type}</td>
-                  <td className="px-3 py-3">{o.category}</td>
-                  <td className="px-3 py-3">{o.products}</td>
-                  <td className="px-3 py-3">{o.buyQty}</td>
-                  <td className="px-3 py-3">{o.getQty}</td>
-                  <td className="px-3 py-3">{o.addedBy}</td>
-                  <td className="px-3 py-3 text-gray-500 dark:text-slate-400">{o.createdAt}</td>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {o.type} • {o.category}
+                </p>
 
-                  <td className="px-3 py-3">
-                    <span
-                      className={`text-xs px-2 py-1 rounded-full ${
-                        o.status === "Active"
-                          ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300"
-                      }`}
-                    >
-                      {o.status}
-                    </span>
-                  </td>
+                <p className="text-sm dark:text-slate-200">
+                  Products: {o.products}
+                </p>
 
-                  <td className="px-3 py-3">
-                    {/* TOGGLE SWITCH */}
-                    <button
-                      onClick={() => toggleStatus(o.id)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-                        o.status === "Active" ? "bg-green-500" : "bg-gray-300 dark:bg-slate-700"
-                      }`}
-                    >
-                      <span
-                        className={`h-4 w-4 bg-white rounded-full transform transition ${
-                          o.status === "Active"
-                            ? "translate-x-6"
-                            : "translate-x-1"
-                        }`}
-                      />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>Buy: {o.buyQty}</span>
+                  <span>Get: {o.getQty}</span>
+                </div>
 
-        {/* ───────── MOBILE CARD UI ───────── */}
-        <div className="md:hidden space-y-3 p-3">
-          {paginated.map((o) => (
-            <div key={o.id} className="border rounded-xl p-3 space-y-2 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="flex justify-between">
-                <h3 className="font-semibold dark:text-slate-100">{o.label}</h3>
-                <span className="text-xs px-2 py-1 rounded bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <button
+                  onClick={() => toggleStatus(o.id)}
+                  className={`w-full mt-2 relative inline-flex h-6 w-11 items-center rounded-full transition ${
+                    o.status === "Active"
+                      ? "bg-green-500"
+                      : "bg-slate-300 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`h-4 w-4 bg-white rounded-full transform transition ${
+                      o.status === "Active" ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            {[
+              "Sl No.",
+              "Offer Label",
+              "Type",
+              "Category",
+              "Products",
+              "Buy Qty",
+              "Get Qty",
+              "Added By",
+              "Created",
+              "Status",
+              "Toggle",
+            ].map((h) => (
+              <TableHead key={h}>{h}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {paginated.map((o, i) => (
+            <TableRow key={o.id}>
+              <TableCell numeric muted>
+                {start + i + 1}
+              </TableCell>
+              <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                {o.label}
+              </TableCell>
+              <TableCell>{o.type}</TableCell>
+              <TableCell>{o.category}</TableCell>
+              <TableCell>{o.products}</TableCell>
+              <TableCell numeric>{o.buyQty}</TableCell>
+              <TableCell numeric>{o.getQty}</TableCell>
+              <TableCell>{o.addedBy}</TableCell>
+              <TableCell muted>{o.createdAt}</TableCell>
+
+              <TableCell>
+                <span
+                  className={`text-xs px-2 py-1 rounded-full ${
+                    o.status === "Active"
+                      ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  }`}
+                >
                   {o.status}
                 </span>
-              </div>
+              </TableCell>
 
-              <p className="text-sm text-gray-500 dark:text-slate-400">
-                {o.type} • {o.category}
-              </p>
-
-              <p className="text-sm dark:text-slate-200">Products: {o.products}</p>
-
-              <div className="flex justify-between text-xs text-gray-500 dark:text-slate-400">
-                <span>Buy: {o.buyQty}</span>
-                <span>Get: {o.getQty}</span>
-              </div>
-
-              <button
-                onClick={() => toggleStatus(o.id)}
-                className={`w-full mt-2 relative inline-flex h-6 w-11 items-center rounded-full transition ${
-                  o.status === "Active" ? "bg-green-500" : "bg-gray-300 dark:bg-slate-700"
-                }`}
-              >
-                <span
-                  className={`h-4 w-4 bg-white rounded-full transform transition ${
-                    o.status === "Active" ? "translate-x-6" : "translate-x-1"
+              <TableCell>
+                <button
+                  onClick={() => toggleStatus(o.id)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
+                    o.status === "Active"
+                      ? "bg-green-500"
+                      : "bg-slate-300 dark:bg-slate-700"
                   }`}
-                />
-              </button>
-            </div>
+                >
+                  <span
+                    className={`h-4 w-4 bg-white rounded-full transform transition ${
+                      o.status === "Active" ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </TableCell>
+            </TableRow>
           ))}
-        </div>
-      </div>
+        </TableBody>
+      </DataTable>
 
       {/* PAGINATION */}
       <div className="flex justify-end items-center gap-2">

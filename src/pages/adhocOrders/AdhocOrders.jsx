@@ -21,6 +21,16 @@ import adhocOrderStore from "@/zustand/Store/adhocOrderStore";
 import Loader from "@/components/Loader";
 import { useNavigate } from "react-router-dom";
 import ExportExcelButton from "@/components/ExportExcelButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableSkeletonRows,
+  TableEmptyRow,
+} from "@/components/ui/DataTable";
 
 const AdhocOrders = () => {
   const getAdHocSaleListing = adhocOrderStore(
@@ -431,280 +441,230 @@ const AdhocOrders = () => {
       </div>
 
       {/* TABLE */}
-      <div className="cms-table-card flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-auto">
-          <table className="cms-table min-w-[1050px] table-fixed">
-            <thead className="sticky top-0 z-10">
-              <tr>
-                <th className="w-14">
-                  Sl No.
-                </th>
-
-                <th className="w-44">
-                  Sale Date
-                </th>
-
-                <th className="w-52">
-                  Seller
-                </th>
-
-                <th className="w-40">
-                  Phone
-                </th>
-
-                <th className="w-24">
-                  Items
-                </th>
-
-                <th className="w-32 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
-                  Sale Value
-                </th>
-
-                <th className="w-32 whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-white">
-                  Status
-                </th>
-
-                <th className="w-24 whitespace-nowrap px-2 py-2 text-center text-[11px] font-semibold text-white">
-                  Action
-                </th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-50 bg-white dark:divide-slate-800 dark:bg-slate-900">
-              {/* LOADING */}
-              {isLoading ? (
-                Array.from({ length: 7 }).map((_, index) => (
-                  <tr key={index}>
-                    {Array.from({ length: 8 }).map((__, cellIndex) => (
-                      <td key={cellIndex} className="px-2 py-3">
-                        <div
-                          className={`h-3 animate-pulse rounded bg-gray-100 dark:bg-slate-800 ${cellIndex === 0
-                              ? "w-6"
-                              : cellIndex === 1
-                                ? "w-32"
-                                : "w-24"
-                            }`}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : orders.length === 0 ? (
-                /* EMPTY */
-                <tr>
-                    <td colSpan={8} className="px-6 py-16">
-                    <div className="flex flex-col items-center justify-center gap-2 text-gray-400 dark:text-slate-500">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-slate-800">
-                        <PackageSearch
-                          size={25}
-                          className="text-gray-300 dark:text-slate-500"
-                        />
-                      </div>
-
-                      <p className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">
-                        No adhoc orders found
-                      </p>
-
-                      <p className="text-xs text-gray-400 dark:text-slate-500">
-                        Try adjusting your search or filters
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                orders.map((order, index) => (
-                  <tr
-                    key={order?.id || index}
-                    className="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  >
-                    {/* SL NO */}
-                    <td className="px-2 py-2 text-gray-400 dark:text-slate-500">
-                      {offset + index + 1}
-                    </td>
-
-                    {/* SALE DATE */}
-                    <td className="px-2 py-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <CalendarDays
-                            size={11}
-                            className="shrink-0 text-gray-400 dark:text-slate-500"
-                          />
-
-                          <p className="truncate font-medium text-gray-800 dark:text-slate-200">
-                            {formatDate(order?.soldOn)}
-                          </p>
-                        </div>
-
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-gray-400 dark:text-slate-500">
-                          <Clock3 size={10} />
-                          {formatTime(order?.soldOn)}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* SELLER */}
-                    <td className="px-2 py-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
-                          <UserRound size={12} />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-gray-800 dark:text-slate-200">
-                            {order?.soldBy || "-"}
-                          </p>
-
-                          <p className="truncate text-[10px] text-gray-400 dark:text-slate-500">
-                            Ad hoc sale
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* PHONE */}
-                    <td className="px-2 py-2">
-                      <div className="flex items-center gap-1.5 text-gray-700 dark:text-slate-300">
-                        <Phone size={11} className="text-gray-400 dark:text-slate-500" />
-
-                        <span className="truncate">
-                          {order?.phoneNo || "-"}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* ITEMS */}
-                    <td className="px-2 py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-blue-50 px-1.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                          {getItemCount(order)}
-                        </span>
-
-                        <span className="text-[10px] font-medium text-gray-500 dark:text-slate-400">
-                          {order?.details?.[0]?.unit || "Unit"}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* SALE VALUE */}
-                    <td className="px-2 py-2">
-                      <p className="font-semibold text-green-900 dark:text-emerald-400">
-                        {formatCurrency(order?.saleValue)}
-                      </p>
-
-                      <p className="mt-0.5 text-[10px] text-gray-400 dark:text-slate-500">
-                        {order?.details?.length || 0} product
-                        {order?.details?.length === 1 ? "" : "s"}
-                      </p>
-                    </td>
-
-                    {/* STATUS */}
-                    <td className="px-2 py-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Completed
-                      </span>
-
-                      <p className="mt-1 truncate text-[10px] text-gray-400 dark:text-slate-500">
-                        Created {formatDate(order?.createdAt)}
-                      </p>
-                    </td>
-
-                    {/* ACTION */}
-                    <td className="px-2 py-2 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOrder(order)}
-                        title="View order"
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-blue-900 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
-                      >
-                        <Eye size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* PAGINATION */}
-        <div className="flex shrink-0 items-center justify-between border-t border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/70">
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] text-gray-500 dark:text-slate-400">
-              Showing{" "}
-              <span className="font-semibold text-gray-700 dark:text-slate-200">
-                {startItem}
-              </span>{" "}
-              to{" "}
-              <span className="font-semibold text-gray-700 dark:text-slate-200">
-                {endItem}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-gray-700 dark:text-slate-200">
-                {totalCount}
+      <DataTable
+        fillHeight
+        stickyHeader
+        fixed
+        density="compact"
+        minWidth="min-w-[1050px]"
+        footer={
+          <div className="flex shrink-0 items-center justify-between px-3 py-2">
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Showing{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {startItem}
+                </span>{" "}
+                to{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {endItem}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {totalCount}
+                </span>
               </span>
-            </span>
 
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <span className="text-[11px] text-gray-400 dark:text-slate-500">Rows</span>
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                  Rows
+                </span>
 
-              <select
-                value={limit}
-                onChange={(e) => handleLimitChange(e.target.value)}
-                className="h-7 cursor-pointer rounded-md border border-gray-200 bg-white px-1.5 text-[11px] text-gray-600 outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                <select
+                  value={limit}
+                  onChange={(e) => handleLimitChange(e.target.value)}
+                  className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={!hasPrevious || isLoading}
+                onClick={() => setPage(1)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
               >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
+                <ChevronsLeft size={14} />
+              </button>
+
+              <button
+                type="button"
+                disabled={!hasPrevious || isLoading}
+                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <ChevronLeft size={14} />
+              </button>
+
+              <span className="flex h-8 min-w-8 items-center justify-center rounded-md bg-blue-600 px-2 text-[11px] font-medium text-white">
+                {page}
+              </span>
+
+              <button
+                type="button"
+                disabled={!hasNext || isLoading}
+                onClick={() => setPage((prev) => prev + 1)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <ChevronRight size={14} />
+              </button>
+
+              <button
+                type="button"
+                disabled={!hasNext || isLoading}
+                onClick={() => setPage(totalPages)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <ChevronsRight size={14} />
+              </button>
             </div>
           </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead className="w-16">Sl No.</TableHead>
+            <TableHead className="w-44">Sale Date</TableHead>
+            <TableHead className="w-52">Seller</TableHead>
+            <TableHead className="w-40">Phone</TableHead>
+            <TableHead className="w-24">Items</TableHead>
+            <TableHead className="w-32">Sale Value</TableHead>
+            <TableHead className="w-32">Status</TableHead>
+            <TableHead align="center" className="w-24">
+              Action
+            </TableHead>
+          </TableRow>
+        </TableHeader>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={!hasPrevious || isLoading}
-              onClick={() => setPage(1)}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-            >
-              <ChevronsLeft size={14} />
-            </button>
+        <TableBody>
+          {isLoading ? (
+            <TableSkeletonRows rows={7} cols={8} />
+          ) : orders.length === 0 ? (
+            <TableEmptyRow
+              colSpan={8}
+              icon={PackageSearch}
+              title="No adhoc orders found"
+              description="Try adjusting your search or filters"
+            />
+          ) : (
+            orders.map((order, index) => (
+              <TableRow key={order?.id || index}>
+                {/* SL NO */}
+                <TableCell numeric muted>
+                  {offset + index + 1}
+                </TableCell>
 
-            <button
-              type="button"
-              disabled={!hasPrevious || isLoading}
-              onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-            >
-              <ChevronLeft size={14} />
-            </button>
+                {/* SALE DATE */}
+                <TableCell>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <CalendarDays
+                        size={11}
+                        className="shrink-0 text-slate-400 dark:text-slate-500"
+                      />
 
-            <span className="flex h-8 min-w-8 items-center justify-center rounded-md bg-blue-600 px-2 text-[11px] font-medium text-white">
-              {page}
-            </span>
+                      <p className="truncate font-medium text-slate-800 dark:text-slate-200">
+                        {formatDate(order?.soldOn)}
+                      </p>
+                    </div>
 
-            <button
-              type="button"
-              disabled={!hasNext || isLoading}
-              onClick={() => setPage((prev) => prev + 1)}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-            >
-              <ChevronRight size={14} />
-            </button>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+                      <Clock3 size={10} />
+                      {formatTime(order?.soldOn)}
+                    </div>
+                  </div>
+                </TableCell>
 
-            <button
-              type="button"
-              disabled={!hasNext || isLoading}
-              onClick={() => setPage(totalPages)}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-            >
-              <ChevronsRight size={14} />
-            </button>
-          </div>
-        </div>
-      </div>
+                {/* SELLER */}
+                <TableCell>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+                      <UserRound size={12} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-slate-800 dark:text-slate-200">
+                        {order?.soldBy || "-"}
+                      </p>
+
+                      <p className="truncate text-[10px] text-slate-400 dark:text-slate-500">
+                        Ad hoc sale
+                      </p>
+                    </div>
+                  </div>
+                </TableCell>
+
+                {/* PHONE */}
+                <TableCell>
+                  <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                    <Phone
+                      size={11}
+                      className="text-slate-400 dark:text-slate-500"
+                    />
+
+                    <span className="truncate">{order?.phoneNo || "-"}</span>
+                  </div>
+                </TableCell>
+
+                {/* ITEMS */}
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-blue-50 px-1.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                      {getItemCount(order)}
+                    </span>
+
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      {order?.details?.[0]?.unit || "Unit"}
+                    </span>
+                  </div>
+                </TableCell>
+
+                {/* SALE VALUE */}
+                <TableCell>
+                  <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {formatCurrency(order?.saleValue)}
+                  </p>
+
+                  <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
+                    {order?.details?.length || 0} product
+                    {order?.details?.length === 1 ? "" : "s"}
+                  </p>
+                </TableCell>
+
+                {/* STATUS */}
+                <TableCell>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Completed
+                  </span>
+
+                  <p className="mt-1 truncate text-[10px] text-slate-400 dark:text-slate-500">
+                    Created {formatDate(order?.createdAt)}
+                  </p>
+                </TableCell>
+
+                {/* ACTION */}
+                <TableCell align="center">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(order)}
+                    title="View order"
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-blue-900 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
+                  >
+                    <Eye size={15} />
+                  </button>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </DataTable>
 
       {/* VIEW ORDER MODAL */}
       {selectedOrder && (
@@ -797,67 +757,54 @@ const AdhocOrders = () => {
                   </span>
                 </div>
 
-                <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-800">
-                  <table className="w-full min-w-[450px] text-left">
-                    <thead className="bg-gray-50 dark:bg-slate-800/70">
-                      <tr>
-                        <th className="px-3 py-2.5 text-xs font-semibold text-gray-500 dark:text-slate-400">
-                          Sl No.
-                        </th>
+                <DataTable density="compact" minWidth="min-w-[450px]" bordered={false}>
+                  <TableHeader>
+                    <TableRow noHover>
+                      <TableHead>Sl No.</TableHead>
+                      <TableHead align="right">Qty</TableHead>
+                      <TableHead align="right">Rate</TableHead>
+                      <TableHead align="right">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
 
-                        <th className="px-3 py-2.5 text-right text-xs font-semibold text-gray-500 dark:text-slate-400">
-                          Qty
-                        </th>
+                  <TableBody>
+                    {selectedOrder?.details?.map((item, index) => (
+                      <TableRow
+                        key={`${item?.productId}-${item?.variantId}-${index}`}
+                      >
+                        <TableCell numeric muted>
+                          {index + 1}
+                        </TableCell>
 
-                        <th className="px-3 py-2.5 text-right text-xs font-semibold text-gray-500 dark:text-slate-400">
-                          Rate
-                        </th>
+                        <TableCell align="right" numeric className="font-medium">
+                          {item?.qty ?? 0}
+                        </TableCell>
 
-                        <th className="px-3 py-2.5 text-right text-xs font-semibold text-gray-500 dark:text-slate-400">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
+                        <TableCell align="right" numeric>
+                          {formatCurrency(item?.rate)}
+                        </TableCell>
 
-                    <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                      {selectedOrder?.details?.map((item, index) => (
-                        <tr
-                          key={`${item?.productId}-${item?.variantId}-${index}`}
+                        <TableCell
+                          align="right"
+                          numeric
+                          className="font-semibold text-slate-900 dark:text-white"
                         >
-                          <td className="px-3 py-3 text-sm text-gray-500 dark:text-slate-400">
-                            {index + 1}
-                          </td>
+                          {formatCurrency(
+                            Number(item?.qty || 0) * Number(item?.rate || 0),
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
 
-                          <td className="px-3 py-3 text-right text-sm font-medium text-gray-800 dark:text-slate-200">
-                            {item?.qty ?? 0}
-                          </td>
-
-                          <td className="px-3 py-3 text-right text-sm text-gray-700 dark:text-slate-300">
-                            {formatCurrency(item?.rate)}
-                          </td>
-
-                          <td className="px-3 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
-                            {formatCurrency(
-                              Number(item?.qty || 0) * Number(item?.rate || 0),
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-
-                      {(!selectedOrder?.details ||
-                        selectedOrder.details.length === 0) && (
-                          <tr>
-                            <td
-                              colSpan={4}
-                              className="px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400"
-                            >
-                              No item details available
-                            </td>
-                          </tr>
-                        )}
-                    </tbody>
-                  </table>
-                </div>
+                    {(!selectedOrder?.details ||
+                      selectedOrder.details.length === 0) && (
+                      <TableEmptyRow
+                        colSpan={4}
+                        title="No item details available"
+                      />
+                    )}
+                  </TableBody>
+                </DataTable>
               </div>
 
               {/* FOOTER INFO */}

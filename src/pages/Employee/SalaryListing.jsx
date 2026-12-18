@@ -2,6 +2,15 @@ import ExportExcelButton from "@/components/ExportExcelButton";
 import employeeStore from "@/zustand/Store/employeeStore";
 import { useEffect, useRef, useState } from "react";
 import { getMonthName } from "../../utils/salaryHelper";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableSkeletonRows,
+} from "@/components/ui/DataTable";
 
 
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -355,217 +364,224 @@ export default function SalaryPaymentLogs() {
         )}
 
         {/* Table */}
-        <div
-          className={`mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white transition-opacity duration-150 dark:border-slate-800 dark:bg-slate-900 ${
-            loading && !firstLoad ? "pointer-events-none opacity-55" : ""
-          }`}
+        <DataTable
+          stickyHeader
+          dimmed={loading && !firstLoad}
           aria-busy={loading}
+          maxHeight="max-h-[70vh]"
+          minWidth="min-[721px]:min-w-[860px]"
+          className="mt-3"
+          scrollClassName="min-[721px]:overscroll-contain"
+          footer={
+            !loading &&
+            !error &&
+            logs.length === 0 && (
+              <div className="px-4 py-10 text-center">
+                <h2 className="mb-1 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  No payments found for {periodLabel}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {chips.length > 0
+                    ? "Try removing a filter or choosing a wider period."
+                    : "Payments you record will appear here."}
+                </p>
+                {chips.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="mt-3 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            )
+          }
         >
-          <div
-            className="max-h-[70vh] overflow-auto min-[721px]:overscroll-contain
-                        [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5
-                        [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-slate-800
-                        [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
-          >
-            <table className="cms-table border-collapse min-[721px]:min-w-[860px]">
-              <thead className="bg-slate-50 dark:bg-slate-800 max-[720px]:sr-only min-[721px]:sticky min-[721px]:top-0 min-[721px]:z-10">
-                <tr>
-                  <th scope="col" className={th}>
-                    Employee
-                  </th>
-                  <th scope="col" className={th}>
-                    Period
-                  </th>
-                  <th scope="col" className={th}>
-                    Paid on
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Base pay
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Prof. Tax
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    ESI NO
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Employer Cont. (ESI)
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Employee Cont. (ESI)
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    LOP
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Bonus
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Overtime
-                  </th>
-                  <th scope="col" className={`${th} text-right`}>
-                    Net payout
-                  </th>
-                </tr>
-              </thead>
+          <TableHeader className="max-[720px]:sr-only min-[721px]:sticky min-[721px]:top-0 min-[721px]:z-10">
+            <TableRow noHover>
+              <TableHead className={th}>Employee</TableHead>
+              <TableHead className={th}>Period</TableHead>
+              <TableHead className={th}>Paid on</TableHead>
+              <TableHead align="right" className={th}>
+                Base pay
+              </TableHead>
+              <TableHead align="right" className={th}>
+                Prof. Tax
+              </TableHead>
+              <TableHead align="right" className={th}>
+                ESI NO
+              </TableHead>
+              <TableHead align="right" className={th}>
+                Employer Cont. (ESI)
+              </TableHead>
+              <TableHead align="right" className={th}>
+                Employee Cont. (ESI)
+              </TableHead>
+              <TableHead align="right" className={th}>
+                LOP
+              </TableHead>
+              <TableHead align="right" className={th}>
+                Bonus
+              </TableHead>
+              <TableHead align="right" className={th}>
+                Overtime
+              </TableHead>
+              <TableHead align="right" className={th}>
+                Net payout
+              </TableHead>
+            </TableRow>
+          </TableHeader>
 
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {firstLoad &&
-                  Array.from({ length: 8 }).map((_, index) => (
-                    <tr
-                      key={index}
-                      className="max-[720px]:block max-[720px]:p-2"
+          <TableBody>
+            {firstLoad && <TableSkeletonRows cols={12} rows={8} />}
+
+            {!firstLoad &&
+              logs?.map((row) => {
+                const emp = row?.employees;
+
+                const basePay = Number(row.basePay) || 0;
+                const paidAmount = Number(row.paidAmount) || 0;
+                const bonus = Number(row.bonus) || 0;
+                const overtime = Number(row.overtime) || 0;
+                const pTax = Number(row.pTax) || 0;
+                const esiNo = String(row?.employees?.salary?.esiNo ?? "NA");
+                const employeeEsi = Number(row.employeeEsi) || 0;
+                const employerEsi = Number(row.employerEsi) || 0;
+                const lop = Number(row.lop) || 0;
+
+                const netPayout =
+                  paidAmount +
+                  bonus +
+                  overtime -
+                  pTax -
+                  employeeEsi -
+                  employerEsi -
+                  lop;
+
+                return (
+                  <TableRow
+                    key={row.id}
+                    className="even:bg-slate-50/50 hover:bg-teal-50/50 dark:even:bg-slate-800/40 dark:hover:bg-slate-800/70 max-[720px]:block max-[720px]:p-3"
+                  >
+                    {/* Employee */}
+                    <TableCell
+                      className={`${td} max-[720px]:block max-[720px]:p-0 max-[720px]:pb-1`}
                     >
-                      {Array.from({ length: 10 }).map((_, cell) => (
-                        <td
-                          key={cell}
-                          className="px-2.5 py-2.5 max-[720px]:block max-[720px]:p-1"
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                          aria-hidden="true"
                         >
-                          <span className="block h-3 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-
-                {!firstLoad &&
-                  logs?.map((row) => {
-                    const emp = row?.employees;
-
-                    const basePay = Number(row.basePay) || 0;
-                    const paidAmount = Number(row.paidAmount) || 0;
-                    const bonus = Number(row.bonus) || 0;
-                    const overtime = Number(row.overtime) || 0;
-                    const pTax = Number(row.pTax) || 0;
-                    const esiNo = String(row?.employees?.salary?.esiNo ?? "NA");
-                    const employeeEsi = Number(row.employeeEsi) || 0;
-                    const employerEsi = Number(row.employerEsi) || 0;
-                    const lop = Number(row.lop) || 0;
-
-                    const netPayout =
-                      paidAmount + bonus + overtime - pTax - employeeEsi - employerEsi - lop;
-
-                    return (
-                      <tr
-                        key={row.id}
-                        className="transition-colors even:bg-slate-50/50 hover:bg-teal-50/50 dark:even:bg-slate-800/40 dark:hover:bg-slate-800/70 max-[720px]:block max-[720px]:p-3"
-                      >
-                        {/* Employee */}
-                        <td
-                          className={`${td} max-[720px]:block max-[720px]:p-0 max-[720px]:pb-1`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                              aria-hidden="true"
-                            >
-                              {initials(emp?.empName)}
-                            </span>
-                            <div className="min-w-0">
-                              <strong className="block truncate text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">
-                                {emp?.empName || "Unknown employee"}
-                              </strong>
-                              <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                                {emp?.empPhone || "No phone on file"}
-                              </div>
-                            </div>
+                          {initials(emp?.empName)}
+                        </span>
+                        <div className="min-w-0">
+                          <strong className="block truncate text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">
+                            {emp?.empName || "Unknown employee"}
+                          </strong>
+                          <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {emp?.empPhone || "No phone on file"}
                           </div>
-                        </td>
+                        </div>
+                      </div>
+                    </TableCell>
 
-                        {/* Period */}
-                        <td
-                          data-label="Period"
-                          className={`${td} whitespace-nowrap ${mobileCell}`}
-                        >
-                          <div className="max-[720px]:text-right">
-                            <div className="font-medium text-slate-700 dark:text-slate-300">
-                              {getMonthName(row.month)}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              FY {row.fy}
-                            </div>
-                          </div>
-                        </td>
+                    {/* Period */}
+                    <TableCell
+                      data-label="Period"
+                      className={`${td} whitespace-nowrap ${mobileCell}`}
+                    >
+                      <div className="max-[720px]:text-right">
+                        <div className="font-medium text-slate-700 dark:text-slate-300">
+                          {getMonthName(row.month)}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          FY {row.fy}
+                        </div>
+                      </div>
+                    </TableCell>
 
-                        {/* Paid on */}
-                        <td
-                          data-label="Paid on"
-                          className={`${td} whitespace-nowrap ${mobileCell}`}
-                        >
-                          <div className="max-[720px]:text-right">
-                            <div className="text-slate-700 dark:text-slate-300">
-                              {fmtDate(row.createdAt)}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {fmtTime(row.createdAt)}
-                            </div>
-                          </div>
-                        </td>
+                    {/* Paid on */}
+                    <TableCell
+                      data-label="Paid on"
+                      className={`${td} whitespace-nowrap ${mobileCell}`}
+                    >
+                      <div className="max-[720px]:text-right">
+                        <div className="text-slate-700 dark:text-slate-300">
+                          {fmtDate(row.createdAt)}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {fmtTime(row.createdAt)}
+                        </div>
+                      </div>
+                    </TableCell>
 
-                        <td data-label="Base pay" className={numCell}>
-                          <Money value={basePay} />
-                        </td>
-                        <td data-label="Prof. Tax" className={numCell}>
-                          <Money value={pTax} tone="text-rose-600 dark:text-rose-400" />
-                        </td>
-                        <td data-label="ESI NO" className={numCell}>
-                          <span tone="text-slate-300" >{esiNo}</span>
-                        </td>
-                        <td data-label="Employer Cont. (ESI)" className={numCell}>
-                          <Money value={employerEsi} tone="text-rose-600 dark:text-rose-400" />
-                        </td>
-                        <td data-label="Employee Cont. (ESI)" className={numCell}>
-                          <Money value={employeeEsi} tone="text-rose-600 dark:text-rose-400" />
-                        </td>
-                        <td data-label="LOP" className={numCell}>
-                          <Money value={lop} tone="text-rose-600 dark:text-rose-400" />
-                        </td>
-                        <td data-label="Bonus" className={numCell}>
-                          <Money value={bonus} tone="text-emerald-600 dark:text-emerald-400" />
-                        </td>
-                        <td data-label="Overtime" className={numCell}>
-                          <Money value={overtime} tone="text-emerald-600 dark:text-emerald-400" />
-                        </td>
+                    <TableCell data-label="Base pay" className={numCell}>
+                      <Money value={basePay} />
+                    </TableCell>
+                    <TableCell data-label="Prof. Tax" className={numCell}>
+                      <Money
+                        value={pTax}
+                        tone="text-rose-600 dark:text-rose-400"
+                      />
+                    </TableCell>
+                    <TableCell data-label="ESI NO" className={numCell}>
+                      <span className="text-slate-600 dark:text-slate-300">
+                        {esiNo}
+                      </span>
+                    </TableCell>
+                    <TableCell
+                      data-label="Employer Cont. (ESI)"
+                      className={numCell}
+                    >
+                      <Money
+                        value={employerEsi}
+                        tone="text-rose-600 dark:text-rose-400"
+                      />
+                    </TableCell>
+                    <TableCell
+                      data-label="Employee Cont. (ESI)"
+                      className={numCell}
+                    >
+                      <Money
+                        value={employeeEsi}
+                        tone="text-rose-600 dark:text-rose-400"
+                      />
+                    </TableCell>
+                    <TableCell data-label="LOP" className={numCell}>
+                      <Money
+                        value={lop}
+                        tone="text-rose-600 dark:text-rose-400"
+                      />
+                    </TableCell>
+                    <TableCell data-label="Bonus" className={numCell}>
+                      <Money
+                        value={bonus}
+                        tone="text-emerald-600 dark:text-emerald-400"
+                      />
+                    </TableCell>
+                    <TableCell data-label="Overtime" className={numCell}>
+                      <Money
+                        value={overtime}
+                        tone="text-emerald-600 dark:text-emerald-400"
+                      />
+                    </TableCell>
 
-                        {/* Net payout */}
-                        <td
-                          data-label="Net payout"
-                          className={`${numCell} font-semibold text-emerald-700 dark:text-emerald-400 max-[720px]:mt-1 max-[720px]:border-t max-[720px]:border-slate-100 dark:max-[720px]:border-slate-800 max-[720px]:pt-2 max-[720px]:text-sm`}
-                        >
-                          <span className="inline-flex items-center justify-end gap-1.5">
-                            {row.note && <NoteIcon note={row.note} />}
-                            {inr.format(netPayout)}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Empty state */}
-          {!loading && !error && logs.length === 0 && (
-            <div className="px-4 py-10 text-center">
-              <h2 className="mb-1 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                No payments found for {periodLabel}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {chips.length > 0
-                  ? "Try removing a filter or choosing a wider period."
-                  : "Payments you record will appear here."}
-              </p>
-              {chips.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="mt-3 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  Reset filters
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+                    {/* Net payout */}
+                    <TableCell
+                      data-label="Net payout"
+                      className={`${numCell} font-semibold text-emerald-700 dark:text-emerald-400 max-[720px]:mt-1 max-[720px]:border-t max-[720px]:border-slate-100 dark:max-[720px]:border-slate-800 max-[720px]:pt-2 max-[720px]:text-sm`}
+                    >
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        {row.note && <NoteIcon note={row.note} />}
+                        {inr.format(netPayout)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+          </TableBody>
+        </DataTable>
 
         {/* Pagination */}
         {pagination && total > 0 && (

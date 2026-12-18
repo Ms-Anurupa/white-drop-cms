@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import {
-  Table,
+  DataTable,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+  TableSkeletonRows,
+} from "@/components/ui/DataTable";
 import {
   Plus,
   ChevronLeft,
@@ -513,158 +514,144 @@ export default function Inventory() {
         )}
       </div>
 
-      <div className="cms-table-card">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="dark:border-slate-800 dark:bg-slate-800/70">
-                <TableHead className="dark:text-slate-400">Entry Date</TableHead>
-                <TableHead className="dark:text-slate-400">Opening Qty</TableHead>
-                <TableHead className="dark:text-slate-400">Produced</TableHead>
-                <TableHead className="dark:text-slate-400">Stockouts (Bulk / Pkt)</TableHead>
-                <TableHead className="dark:text-slate-400">Closing Qty</TableHead>
-                <TableHead className="dark:text-slate-400">Wastage</TableHead>
-                <TableHead className="text-right dark:text-slate-400">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+      <DataTable>
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead>Entry Date</TableHead>
+            <TableHead>Opening Qty</TableHead>
+            <TableHead>Produced</TableHead>
+            <TableHead>Stockouts (Bulk / Pkt)</TableHead>
+            <TableHead>Closing Qty</TableHead>
+            <TableHead>Wastage</TableHead>
+            <TableHead align="right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
 
-            <TableBody>
-              {loading ? (
-                <TableRow className="dark:border-slate-800">
-                  <TableCell
-                    colSpan={7}
-                    className="h-32 text-center text-sm text-slate-400 dark:text-slate-500"
-                  >
-                    Loading inventory…
+        <TableBody>
+          {loading ? (
+            <TableSkeletonRows cols={7} rows={6} />
+          ) : data.length > 0 ? (
+            data.map((item) => {
+              const isClosed = item.closingQty != null;
+              return (
+                <TableRow
+                  key={item.id}
+                  accentColor={isClosed ? TEAL : AMBER}
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200">
+                      <CalendarDays
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      {formatDate(item.entryDate)}
+                    </div>
                   </TableCell>
-                </TableRow>
-              ) : data.length > 0 ? (
-                data.map((item) => {
-                  const isClosed = item.closingQty != null;
-                  return (
-                    <TableRow
-                      key={item.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60 dark:border-slate-800 transition-colors"
-                      style={{
-                        borderLeft: `3px solid ${isClosed ? TEAL : AMBER}`,
-                      }}
-                    >
-                      <TableCell className="p-4 text-slate-600 dark:text-slate-300">
-                        <div className="flex items-center gap-2 font-medium">
-                          <CalendarDays size={14} className="text-slate-400 dark:text-slate-500" />
-                          {formatDate(item.entryDate)}
-                        </div>
-                      </TableCell>
 
-                      <TableCell className="p-4 tabular-nums">
-                        <span className="font-semibold text-[#0B1220] dark:text-slate-100">
-                          {formatNumber(item.openingQty)}{" "}
-                          <span className="text-slate-400 dark:text-slate-500 text-sm font-normal">
-                            {getUnitLabel(item.unit)}
-                          </span>
+                  <TableCell numeric>
+                    <span className="font-semibold text-[#0B1220] dark:text-slate-100">
+                      {formatNumber(item.openingQty)}{" "}
+                      <span className="text-slate-400 dark:text-slate-500 text-sm font-normal">
+                        {getUnitLabel(item.unit)}
+                      </span>
+                    </span>
+                  </TableCell>
+
+                  <TableCell numeric>
+                    {item.produced != null ? (
+                      <span>
+                        {formatNumber(item.produced)}{" "}
+                        <span className="text-xs text-slate-400 dark:text-slate-500">
+                          {getUnitLabel(item.unit)}
                         </span>
-                      </TableCell>
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 dark:text-slate-500">
+                        —
+                      </span>
+                    )}
+                  </TableCell>
 
-                      <TableCell className="p-4 tabular-nums text-slate-600 dark:text-slate-300">
-                        {item.produced != null ? (
-                          <span>
-                            {formatNumber(item.produced)}{" "}
-                            <span className="text-xs text-slate-400 dark:text-slate-500">
-                              {getUnitLabel(item.unit)}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 dark:text-slate-500">—</span>
-                        )}
-                      </TableCell>
+                  <TableCell numeric>
+                    {item.bulkStockout != null || item.packetStockout != null ? (
+                      <span className="text-xs">
+                        {formatNumber(item.bulkStockout ?? 0)} /{" "}
+                        {formatNumber(item.packetStockout ?? 0)}{" "}
+                        {getUnitLabel(item.unit)}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 dark:text-slate-500">
+                        —
+                      </span>
+                    )}
+                  </TableCell>
 
-                      <TableCell className="p-4 tabular-nums text-slate-600 dark:text-slate-300">
-                        {item.bulkStockout != null ||
-                        item.packetStockout != null ? (
-                          <span className="text-xs">
-                            {formatNumber(item.bulkStockout ?? 0)} /{" "}
-                            {formatNumber(item.packetStockout ?? 0)}{" "}
-                            {getUnitLabel(item.unit)}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 dark:text-slate-500">—</span>
-                        )}
-                      </TableCell>
+                  <TableCell numeric>
+                    {isClosed ? (
+                      <span className="font-semibold text-[#0B1220] dark:text-slate-100">
+                        {formatNumber(item.closingQty)}{" "}
+                        <span className="text-slate-400 dark:text-slate-500 text-sm font-normal">
+                          {getUnitLabel(item.unit)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex text-xs font-medium px-2 py-0.5 rounded-full bg-[#FBEEE0] text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300">
+                        Pending
+                      </span>
+                    )}
+                  </TableCell>
 
-                      <TableCell className="p-4 tabular-nums">
-                        {isClosed ? (
-                          <span
-                            className="font-semibold text-[#0B1220] dark:text-slate-100"
-                          >
-                            {formatNumber(item.closingQty)}{" "}
-                            <span className="text-slate-400 dark:text-slate-500 text-sm font-normal">
-                              {getUnitLabel(item.unit)}
-                            </span>
-                          </span>
-                        ) : (
-                          <span
-                            className="inline-flex text-xs font-medium px-2 py-0.5 rounded-full bg-[#FBEEE0] text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300"
-                          >
-                            Pending
-                          </span>
-                        )}
-                      </TableCell>
+                  <TableCell numeric>
+                    {item.wastageQty != null ? (
+                      <span className="font-medium text-[#B45309] dark:text-amber-400">
+                        {formatNumber(item.wastageQty)}{" "}
+                        {getUnitLabel(item.unit)}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 dark:text-slate-500">
+                        —
+                      </span>
+                    )}
+                  </TableCell>
 
-                      <TableCell className="p-4 tabular-nums">
-                        {item.wastageQty != null ? (
-                          <span
-                            className="font-medium text-[#B45309] dark:text-amber-400"
-                          >
-                            {formatNumber(item.wastageQty)}{" "}
-                            {getUnitLabel(item.unit)}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 dark:text-slate-500">—</span>
-                        )}
-                      </TableCell>
-
-                      {/* Actions dropdown: View, and Closing Entry (only while pending) */}
-                      {/* Actions Column */}
-                      <TableCell className="p-4 text-right">
-                        {isClosed ? (
-                          <ActionButton
-                            variant="outline"
-                            onClick={() => handleRowAction(item, "view")}
-                          >
-                            View
-                          </ActionButton>
-                        ) : (
-                          <ActionButton
-                            variant="solid"
-                            onClick={() => handleRowAction(item, "closing")}
-                          >
-                            Closing Entry
-                          </ActionButton>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-40 text-center">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      No entries in this range yet.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleAddEntryClick}
-                      className="mt-3 text-sm font-medium cursor-pointer text-[#0E7C86] dark:text-teal-400"
-                    >
-                      Add today's opening stock →
-                    </button>
+                  <TableCell align="right">
+                    {isClosed ? (
+                      <ActionButton
+                        variant="outline"
+                        onClick={() => handleRowAction(item, "view")}
+                      >
+                        View
+                      </ActionButton>
+                    ) : (
+                      <ActionButton
+                        variant="solid"
+                        onClick={() => handleRowAction(item, "closing")}
+                      >
+                        Closing Entry
+                      </ActionButton>
+                    )}
                   </TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+              );
+            })
+          ) : (
+            <TableRow noHover>
+              <TableCell colSpan={7} className="h-40 text-center">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  No entries in this range yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleAddEntryClick}
+                  className="mt-3 text-sm font-medium cursor-pointer text-[#0E7C86] dark:text-teal-400"
+                >
+                  Add today's opening stock →
+                </button>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </DataTable>
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
         <p className="text-xs text-slate-400 dark:text-slate-500">

@@ -11,7 +11,6 @@ import {
   Users,
   UserPlus,
   MapPinPlus,
-  Loader2,
 } from "lucide-react";
 import customerStore from "../../zustand/Store/customerStore";
 import { toast } from "react-toastify";
@@ -19,6 +18,14 @@ import DateFilter from "../../components/DateFilter";
 import Loader from "../../components/Loader";
 import { useNavigate } from "react-router-dom";
 import { SplitButton, SplitButtonItem } from "@/components/SplitButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
@@ -279,33 +286,32 @@ const Customer = () => {
       />
 
       {/* ── TABLE CARD — no inner scroll, the page itself scrolls ── */}
-      <div className="relative cms-table-card">
-        {loading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
-            <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              <Loader2 size={14} className="animate-spin text-blue-600" />
-              <span>Loading customers...</span>
-            </div>
-          </div>
-        )}
-        {/* MOBILE VIEW */}
-        <div className="block sm:hidden divide-y divide-gray-100 dark:divide-slate-800">
-          {paginated.length === 0 ? (
+      <DataTable
+        loadingOverlay={loading}
+        loadingText="Loading customers..."
+        mobileBreakpoint="sm"
+        mobileView={
+          paginated.length === 0 ? (
             <EmptyState />
           ) : (
             paginated.map((c, index) => (
-              <div key={c?.userUid} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+              <div
+                key={c?.userUid}
+                className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              >
                 <div className="flex justify-between items-start gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400 dark:text-slate-500 shrink-0">
+                      <span className="text-xs text-slate-400 dark:text-slate-500 shrink-0">
                         #{start + index + 1}
                       </span>
-                      <h3 className="font-medium text-gray-900 dark:text-slate-100 truncate">
+                      <h3 className="font-medium text-slate-900 dark:text-slate-100 truncate">
                         {c?.customer_name ?? "-"}
                       </h3>
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{c?.phone_num}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {c?.phone_num}
+                    </p>
                   </div>
                   <span className="px-2 py-1 text-xs bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 rounded-full shrink-0">
                     {c?.subscription || "NA"}
@@ -314,14 +320,18 @@ const Customer = () => {
 
                 <div className="grid grid-cols-2 gap-y-2 text-sm mt-3">
                   <div>
-                    <p className="text-xs text-gray-400 dark:text-slate-500">Wallet balance</p>
-                    <p className="font-medium text-gray-800 dark:text-slate-200">
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                      Wallet balance
+                    </p>
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
                       ₹{c?.wallet_balance ?? 0}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-400 dark:text-slate-500">Joined on</p>
-                    <p className="font-medium text-gray-800 dark:text-slate-200">
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                      Joined on
+                    </p>
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
                       {formatDate(c?.createdAt)}
                     </p>
                   </div>
@@ -334,7 +344,7 @@ const Customer = () => {
                         `/dashboard/customer/customerDetails/${c?.userUid}`,
                       )
                     }
-                    className="flex-1 py-2 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
                   >
                     <Eye size={13} />
                     View
@@ -342,212 +352,197 @@ const Customer = () => {
                 </div>
               </div>
             ))
-          )}
-        </div>
+          )
+        }
+        footer={
+          <div className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                {filteredCustomers.length === 0
+                  ? "No results"
+                  : `Showing ${start + 1}–${Math.min(
+                      start + pageSize,
+                      filteredCustomers.length,
+                    )} of ${filteredCustomers.length}`}
+              </span>
 
-        {/* DESKTOP TABLE */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="cms-table">
-            <thead>
-              <tr>
-                {[
-                  "Sl No.",
-                  "Name",
-                  "Phone number",
-                  "Wallet balance",
-                  "Joined on",
-                  "Subscription",
-                  "Actions",
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-              {paginated.length === 0 ? (
-                <tr>
-                  <td colSpan={7}>
-                    <EmptyState />
-                  </td>
-                </tr>
-              ) : (
-                paginated.map((c, index) => (
-                  <tr key={c?.userUid} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
-                    <td className="px-4 py-3.5 text-gray-400 dark:text-slate-500">
-                      {start + index + 1}
-                    </td>
-
-                    <td className="px-4 py-3.5 font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap">
-                      {c?.customer_name ?? "-"}
-                    </td>
-
-                    <td className="px-4 py-3.5 text-gray-600 dark:text-slate-300 whitespace-nowrap">
-                      {c?.phone_num}
-                    </td>
-
-                    <td className="px-4 py-3.5 font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap">
-                      ₹{c?.wallet_balance ?? 0}
-                    </td>
-
-                    <td className="px-4 py-3.5 text-gray-500 dark:text-slate-400 whitespace-nowrap">
-                      {formatDate(c?.createdAt)}
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 text-xs font-medium bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 rounded-full">
-                        {c?.subscription || "NA"}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <div className="flex gap-2">
-                        {/* <button
-                          onClick={() =>
-                            navigate(
-                              `/dashboard/customer/customerDetails/${c?.userUid}`,
-                            )
-                          }
-                          title="View customer"
-                          className="p-2 cursor-pointer rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition"
-                        >
-                          <Eye size={15} />
-                        </button> */}
-                        <SplitButton
-                          variant="outline"
-                          menuWidth="w-48"
-                          className={
-                            "h-9 min-w-[100px] rounded-md border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-900"
-                          }
-                          onClick={() =>
-                            navigate(
-                              `/dashboard/customer/customerDetails/${c?.userUid}`,
-                            )
-                          }
-                          menuContent={
-                            c.customer_type == "OFFLINE" ? (
-                              <>
-                                <SplitButtonItem
-                                  destructive={false}
-                                  onClick={() =>
-                                    navigate(
-                                      `/dashboard/customer/add-address/${c?.userUid}`,
-                                    )
-                                  }
-                                >
-                                  <MapPinPlus className="h-4 w-4 shrink-0" />
-                                  <span className="truncate">Add Address</span>
-                                </SplitButtonItem>
-                              </>
-                            ) : null
-                          }
-                        >
-                          <Eye className="mr-1.5 h-3.5 w-3.5 shrink-0 text-zinc-600 dark:text-zinc-300" />
-                          <span className="truncate whitespace-nowrap text-[11px] font-medium">
-                            View
-                          </span>
-                        </SplitButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* PAGINATION */}
-        <div className="border-t border-gray-100 dark:border-slate-800 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-slate-400">
-            <span>
-              {filteredCustomers.length === 0
-                ? "No results"
-                : `Showing ${start + 1}–${Math.min(
-                    start + pageSize,
-                    filteredCustomers.length,
-                  )} of ${filteredCustomers.length}`}
-            </span>
-
-            <label className="flex items-center gap-1.5">
-              <span className="hidden md:inline">Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="cursor-pointer text-xs border border-gray-200 rounded-md px-1.5 py-1 bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <PageButton
-              onClick={() => setPage(1)}
-              disabled={currentPage === 1}
-              label="First page"
-            >
-              <ChevronsLeft size={14} />
-            </PageButton>
-
-            <PageButton
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </PageButton>
-
-            <div className="flex items-center gap-1 mx-1">
-              {getPageNumbers().map((p, i) =>
-                typeof p === "number" ? (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    aria-current={p === currentPage ? "page" : undefined}
-                    className={`min-w-8 h-8 px-1 cursor-pointer rounded-md text-xs font-medium transition ${
-                      p === currentPage
-                        ? "bg-blue-600 text-white"
-                        : "text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ) : (
-                  <span
-                    key={`${p}-${i}`}
-                    className="w-8 h-8 flex items-center justify-center text-gray-300 dark:text-slate-600 text-xs"
-                  >
-                    …
-                  </span>
-                ),
-              )}
+              <label className="flex items-center gap-1.5">
+                <span className="hidden md:inline">Rows per page</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="cursor-pointer text-xs border border-slate-200 rounded-md px-1.5 py-1 bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
-            <PageButton
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              label="Next page"
-            >
-              <ChevronRight size={14} />
-            </PageButton>
+            <div className="flex items-center gap-1">
+              <PageButton
+                onClick={() => setPage(1)}
+                disabled={currentPage === 1}
+                label="First page"
+              >
+                <ChevronsLeft size={14} />
+              </PageButton>
 
-            <PageButton
-              onClick={() => setPage(totalPages)}
-              disabled={currentPage >= totalPages}
-              label="Last page"
-            >
-              <ChevronsRight size={14} />
-            </PageButton>
+              <PageButton
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                label="Previous page"
+              >
+                <ChevronLeft size={14} />
+              </PageButton>
+
+              <div className="flex items-center gap-1 mx-1">
+                {getPageNumbers().map((p, i) =>
+                  typeof p === "number" ? (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      aria-current={p === currentPage ? "page" : undefined}
+                      className={`min-w-8 h-8 px-1 cursor-pointer rounded-md text-xs font-medium transition ${
+                        p === currentPage
+                          ? "bg-blue-600 text-white"
+                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ) : (
+                    <span
+                      key={`${p}-${i}`}
+                      className="w-8 h-8 flex items-center justify-center text-slate-300 dark:text-slate-600 text-xs"
+                    >
+                      …
+                    </span>
+                  ),
+                )}
+              </div>
+
+              <PageButton
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                label="Next page"
+              >
+                <ChevronRight size={14} />
+              </PageButton>
+
+              <PageButton
+                onClick={() => setPage(totalPages)}
+                disabled={currentPage >= totalPages}
+                label="Last page"
+              >
+                <ChevronsRight size={14} />
+              </PageButton>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            {[
+              "Sl No.",
+              "Name",
+              "Phone number",
+              "Wallet balance",
+              "Joined on",
+              "Subscription",
+              "Actions",
+            ].map((h) => (
+              <TableHead key={h}>{h}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {paginated.length === 0 ? (
+            <TableRow noHover>
+              <TableCell colSpan={7} className="p-0">
+                <EmptyState />
+              </TableCell>
+            </TableRow>
+          ) : (
+            paginated.map((c, index) => (
+              <TableRow key={c?.userUid}>
+                <TableCell numeric muted>
+                  {start + index + 1}
+                </TableCell>
+
+                <TableCell className="font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                  {c?.customer_name ?? "-"}
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap">
+                  {c?.phone_num}
+                </TableCell>
+
+                <TableCell
+                  numeric
+                  className="font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap"
+                >
+                  ₹{c?.wallet_balance ?? 0}
+                </TableCell>
+
+                <TableCell muted className="whitespace-nowrap">
+                  {formatDate(c?.createdAt)}
+                </TableCell>
+
+                <TableCell>
+                  <span className="px-2.5 py-1 text-xs font-medium bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 rounded-full">
+                    {c?.subscription || "NA"}
+                  </span>
+                </TableCell>
+
+                <TableCell>
+                  <div className="flex gap-2">
+                    <SplitButton
+                      variant="outline"
+                      menuWidth="w-48"
+                      className="h-9 min-w-[100px] rounded-md border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-900"
+                      onClick={() =>
+                        navigate(
+                          `/dashboard/customer/customerDetails/${c?.userUid}`,
+                        )
+                      }
+                      menuContent={
+                        c.customer_type == "OFFLINE" ? (
+                          <>
+                            <SplitButtonItem
+                              destructive={false}
+                              onClick={() =>
+                                navigate(
+                                  `/dashboard/customer/add-address/${c?.userUid}`,
+                                )
+                              }
+                            >
+                              <MapPinPlus className="h-4 w-4 shrink-0" />
+                              <span className="truncate">Add Address</span>
+                            </SplitButtonItem>
+                          </>
+                        ) : null
+                      }
+                    >
+                      <Eye className="mr-1.5 h-3.5 w-3.5 shrink-0 text-zinc-600 dark:text-zinc-300" />
+                      <span className="truncate whitespace-nowrap text-[11px] font-medium">
+                        View
+                      </span>
+                    </SplitButton>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </DataTable>
     </div>
   );
 };

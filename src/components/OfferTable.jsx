@@ -1,7 +1,15 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Trash2, Loader2, X, Edit } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useOfferStore from "../zustand/Store/offerStore";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 import {
   OFFER_ICONS,
@@ -116,202 +124,196 @@ const OfferTable = ({
 
   return (
     <>
-      <div className="cms-table-card">
-        <div className="overflow-x-auto">
-          <table className="cms-table min-w-[850px] border-collapse">
-            <thead>
-              <tr>
-                {[
-                  "OFFER",
-                  "TYPE",
-                  "VALID FROM",
-                  "VALID TO",
-                  "STATUS",
-                  "REDEMPTIONS",
-                ].map((h, i) => (
-                  <th
-                    key={h}
-                    className={i === 0 ? "w-[24%]" : ""}
-                  >
-                    {h}
-                  </th>
-                ))}
-                <th className="text-right">
-                  ACTIONS
-                </th>
-              </tr>
-              {/* signature accent line under header */}
-              <tr>
-                <td
-                  colSpan={7}
-                  className="h-[2px] p-0 bg-gradient-to-r from-[#6655DF]/50 via-[#14B8A6]/40 to-transparent"
-                />
-              </tr>
-            </thead>
+      <DataTable minWidth="min-w-[850px]">
+        <TableHeader>
+          <TableRow noHover>
+            {[
+              "OFFER",
+              "TYPE",
+              "VALID FROM",
+              "VALID TO",
+              "STATUS",
+              "REDEMPTIONS",
+            ].map((h, i) => (
+              <TableHead key={h} className={i === 0 ? "w-[24%]" : ""}>
+                {h}
+              </TableHead>
+            ))}
+            <TableHead align="right">ACTIONS</TableHead>
+          </TableRow>
+          {/* signature accent line under header */}
+          <TableRow noHover>
+            <TableCell
+              colSpan={7}
+              className="h-[2px] p-0 bg-gradient-to-r from-[#6655DF]/50 via-[#14B8A6]/40 to-transparent"
+            />
+          </TableRow>
+        </TableHeader>
 
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="h-48 text-center text-[11px] text-[#9AA1B8] dark:text-slate-400"
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#6655DF] border-t-transparent" />
-                      <span style={mono}>Loading offers...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : offers.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="h-48 text-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F5F9] dark:bg-slate-800">
-                        <span className="text-[15px] text-[#9AA1B8] dark:text-slate-400">%</span>
+        <TableBody>
+          {loading ? (
+            <TableRow noHover>
+              <TableCell
+                colSpan={7}
+                className="h-48 text-center text-[11px] text-[#9AA1B8] dark:text-slate-400"
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#6655DF] border-t-transparent" />
+                  <span style={mono}>Loading offers...</span>
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : offers.length === 0 ? (
+            <TableRow noHover>
+              <TableCell colSpan={7} className="h-48 text-center">
+                <div className="flex flex-col items-center justify-center">
+                  <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F5F9] dark:bg-slate-800">
+                    <span className="text-[15px] text-[#9AA1B8] dark:text-slate-400">
+                      %
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-[#5C6480] dark:text-slate-300">
+                    No offers found
+                  </p>
+                  <p className="mt-0.5 text-[9px] text-[#9AA1B8] dark:text-slate-400">
+                    Try adjusting your filters or search.
+                  </p>
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : (
+            offers.map((offer, index) => {
+              const status = offer.calculatedStatus;
+              const statusClasses = getStatusClasses(status);
+              const isDeleting = deletingOfferId === offer.offerId;
+
+              return (
+                <TableRow
+                  key={offer.offerId}
+                  onClick={() => !isDeleting && onEditOffer?.(offer)}
+                  className={`group relative transition-all ${
+                    isDeleting
+                      ? "cursor-not-allowed opacity-50"
+                      : "cursor-pointer hover:bg-[#F7F8FC] dark:hover:bg-slate-800/60"
+                  }`}
+                >
+                  <TableCell className="relative">
+                    {/* left accent bar on hover */}
+                    <span className="absolute left-0 top-0 h-full w-[2px] scale-y-0 bg-gradient-to-b from-[#6655DF] to-[#14B8A6] transition-transform duration-200 group-hover:scale-y-100" />
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-[13px] transition-transform group-hover:scale-[1.05] ${OFFER_ICON_CLASSES[index % 5]} ${OFFER_ICON_DARK_CLASSES[index % 5]}`}
+                      >
+                        {OFFER_ICONS[index % 5]}
                       </div>
-                      <p className="text-[11px] font-semibold text-[#5C6480] dark:text-slate-300">
-                        No offers found
-                      </p>
-                      <p className="mt-0.5 text-[9px] text-[#9AA1B8] dark:text-slate-400">
-                        Try adjusting your filters or search.
-                      </p>
+                      <div className="min-w-0">
+                        <p className="max-w-[270px] truncate text-[13px] font-semibold text-[#12151F] dark:text-slate-100">
+                          {offer.offerLabel || "-"}
+                        </p>
+                        <p
+                          className="mt-0.5 truncate text-[11px] text-[#9AA1B8] dark:text-slate-400"
+                          style={mono}
+                        >
+                          {offer.offerCode || offer.offerId}
+                        </p>
+                      </div>
                     </div>
-                  </td>
-                </tr>
-              ) : (
-                offers.map((offer, index) => {
-                  const status = offer.calculatedStatus;
-                  const statusClasses = getStatusClasses(status);
-                  const isDeleting = deletingOfferId === offer.offerId;
+                  </TableCell>
 
-                  return (
-                    <tr
-                      key={offer.offerId}
-                      onClick={() => !isDeleting && onEditOffer?.(offer)}
-                      className={`group relative border-b border-[#F0F1F6] transition-all last:border-b-0 dark:border-slate-800 ${isDeleting
-                          ? "cursor-not-allowed opacity-50"
-                          : "cursor-pointer hover:bg-[#F7F8FC] dark:hover:bg-slate-800/60"
-                        }`}
+                  <TableCell>
+                    <span className="text-[13px] text-[#5C6480] dark:text-slate-300">
+                      {getOfferTypeName(offer)}
+                    </span>
+                  </TableCell>
+
+                  <TableCell>
+                    <span
+                      className="whitespace-nowrap text-[13px] text-[#5C6480] dark:text-slate-300"
+                      style={mono}
                     >
-                      <td className="relative px-3 py-3">
-                        {/* left accent bar on hover */}
-                        <span className="absolute left-0 top-0 h-full w-[2px] scale-y-0 bg-gradient-to-b from-[#6655DF] to-[#14B8A6] transition-transform duration-200 group-hover:scale-y-100" />
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-[13px] transition-transform group-hover:scale-[1.05] ${OFFER_ICON_CLASSES[index % 5]
-                              } ${OFFER_ICON_DARK_CLASSES[index % 5]}`}
-                          >
-                            {OFFER_ICONS[index % 5]}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="max-w-[270px] truncate text-[13px] font-semibold text-[#12151F] dark:text-slate-100">
-                              {offer.offerLabel || "-"}
-                            </p>
-                            <p
-                              className="mt-0.5 truncate text-[11px] text-[#9AA1B8] dark:text-slate-400"
-                              style={mono}
-                            >
-                              {offer.offerCode || offer.offerId}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
+                      {formatDate(offer.fromDate)}
+                    </span>
+                  </TableCell>
 
-                      <td className="px-3 py-3">
-                        <span className="text-[13px] text-[#5C6480] dark:text-slate-300">
-                          {getOfferTypeName(offer)}
-                        </span>
-                      </td>
+                  <TableCell>
+                    <span
+                      className="whitespace-nowrap text-[13px] text-[#5C6480] dark:text-slate-300"
+                      style={mono}
+                    >
+                      {formatDate(offer.toDate)}
+                    </span>
+                  </TableCell>
 
-                      <td className="px-3 py-3">
-                        <span
-                          className="whitespace-nowrap text-[13px] text-[#5C6480] dark:text-slate-300"
-                          style={mono}
-                        >
-                          {formatDate(offer.fromDate)}
-                        </span>
-                      </td>
+                  <TableCell>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium ${statusClasses.wrapper}`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${statusClasses.dot}`}
+                      />
+                      {getStatusLabel(status)}
+                    </span>
+                  </TableCell>
 
-                      <td className="px-3 py-3">
-                        <span
-                          className="whitespace-nowrap text-[13px] text-[#5C6480] dark:text-slate-300"
-                          style={mono}
-                        >
-                          {formatDate(offer.toDate)}
-                        </span>
-                      </td>
+                  <TableCell>
+                    <span
+                      className="text-[13px] font-semibold text-[#12151F] dark:text-slate-100"
+                      style={mono}
+                    >
+                      {formatNumber(getRedemptions(offer))}
+                    </span>
+                  </TableCell>
 
-                      <td className="px-3 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium ${statusClasses.wrapper}`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${statusClasses.dot}`}
-                          />
-                          {getStatusLabel(status)}
-                        </span>
-                      </td>
+                  <TableCell>
+                    <div
+                      className="flex items-center justify-end gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        disabled={isDeleting || status === "EXPIRED"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (status === "EXPIRED") return;
+                          handleActionClick(e, offer);
+                        }}
+                        title={
+                          status === "EXPIRED"
+                            ? "Expired offers cannot be deleted"
+                            : "Delete offer"
+                        }
+                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-all ${
+                          status === "EXPIRED"
+                            ? "cursor-not-allowed text-[#CBD1E0] dark:text-slate-600"
+                            : "cursor-pointer text-[#9AA1B8] hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:text-slate-400 dark:hover:bg-red-950/60 dark:hover:text-red-400"
+                        } disabled:opacity-50`}
+                      >
+                        {isDeleting ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={14} />
+                        )}
+                      </button>
 
-                      <td className="px-3 py-3">
-                        <span
-                          className="text-[13px] font-semibold text-[#12151F] dark:text-slate-100"
-                          style={mono}
-                        >
-                          {formatNumber(getRedemptions(offer))}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <div
-                          className="flex items-center justify-end gap-1"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            type="button"
-                            disabled={isDeleting || status === "EXPIRED"}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (status === "EXPIRED") return;
-                              handleActionClick(e, offer);
-                            }}
-                            title={
-                              status === "EXPIRED"
-                                ? "Expired offers cannot be deleted"
-                                : "Delete offer"
-                            }
-                            className={`flex h-7 w-7 items-center justify-center rounded-md transition-all ${status === "EXPIRED"
-                                ? "cursor-not-allowed text-[#CBD1E0] dark:text-slate-600"
-                                : "cursor-pointer text-[#9AA1B8] hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:text-slate-400 dark:hover:bg-red-950/60 dark:hover:text-red-400"
-                              } disabled:opacity-50`}
-                          >
-                            {isDeleting ? (
-                              <Loader2 size={14} className="animate-spin" />
-                            ) : (
-                              <Trash2 size={14} />
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onEditOffer?.(offer);
-                            }}
-                            title="Edit offer"
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#9AA1B8] transition-all hover:bg-[#6655DF]/10 hover:text-[#6655DF] dark:text-slate-400 dark:hover:bg-[#6655DF]/20 dark:hover:text-[#818cf8]"
-                          >
-                            <Edit size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditOffer?.(offer);
+                        }}
+                        title="Edit offer"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#9AA1B8] transition-all hover:bg-[#6655DF]/10 hover:text-[#6655DF] dark:text-slate-400 dark:hover:bg-[#6655DF]/20 dark:hover:text-[#818cf8]"
+                      >
+                        <Edit size={14} />
+                      </button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </DataTable>
 
       {confirmModal.open && confirmModal.offer && (
         <div

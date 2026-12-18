@@ -26,6 +26,14 @@ import corporateDataStore from "../../zustand/Store/corporateDataStore";
 import Loader from "../../components/Loader";
 import { toast } from "react-toastify";
 import ExportExcelButton from "@/components/ExportExcelButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -682,325 +690,278 @@ const CorporateOrder = () => {
       </div>
 
       {/* ── TABLE CARD — fills all remaining vertical space ── */}
-      <div className="cms-table-card relative flex-1 min-h-0 flex flex-col">
-        {loading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
-            <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              <Loader2 size={14} className="animate-spin text-blue-600" />
-              <span>Loading corporate orders...</span>
+      <DataTable
+        fillHeight
+        stickyHeader
+        fixed
+        density="compact"
+        minWidth="min-w-[1300px]"
+        scrollClassName="futuristic-scroll"
+        loadingOverlay={loading}
+        loadingText="Loading corporate orders..."
+        footer={
+          <div className="shrink-0 px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                {orders.length === 0
+                  ? "No results"
+                  : `Showing ${start + 1}–${start + orders.length}`}
+              </span>
+
+              <label className="flex items-center gap-1.5">
+                <span className="hidden md:inline">Rows per page</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="cursor-pointer text-xs border border-slate-200 rounded-md px-1.5 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Page {page}
+              </span>
+
+              <PageButton
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                label="Previous page"
+              >
+                <ChevronLeft size={14} />
+              </PageButton>
+
+              <PageButton
+                onClick={() => setPage((p) => p + 1)}
+                disabled={isLastPage}
+                label="Next page"
+              >
+                <ChevronRight size={14} />
+              </PageButton>
             </div>
           </div>
-        )}
-        <div className="flex-1 min-h-0 overflow-auto futuristic-scroll">
-          <table className="cms-table min-w-[1300px] table-fixed">
-            <thead className="sticky top-0 z-10">
-              <tr>
-                <th className="w-10 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 whitespace-nowrap dark:text-slate-400">
-                  Sl No.
-                </th>
-                <th className="w-36 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 whitespace-nowrap dark:text-slate-400">
-                  Order ID
-                </th>
-                <th className="w-40 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Company
-                </th>
-                <th className="w-24 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Product
-                </th>
-                <th className="w-14 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Qty
-                </th>
-                {/* <th className="w-16 px-2 py-2 text-left text-[11px] font-semibold text-gray-500">
-                  Price/unit
-                </th> */}
-                <th className="w-20 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Total
-                </th>
-                <th className="w-24 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Delivery
-                </th>
-                <th className="w-24 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Payment
-                </th>
-                <th className="w-24 px-2 py-2 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Created
-                </th>
-                <th className="w-24 px-2 py-2 text-center text-[11px] font-semibold text-gray-500 dark:text-slate-400">
-                  Invoice
-                </th>
-                {/* <th className="w-16 px-2 py-2 text-center text-[11px] font-semibold text-gray-500">
-                  Action
-                </th> */}
-              </tr>
-            </thead>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead className="w-16">Sl No.</TableHead>
+            <TableHead className="w-36">Order ID</TableHead>
+            <TableHead className="w-40">Company</TableHead>
+            <TableHead className="w-28">Product</TableHead>
+            <TableHead className="w-20">Qty</TableHead>
+            <TableHead className="w-24">Total</TableHead>
+            <TableHead className="w-28">Delivery</TableHead>
+            <TableHead className="w-28">Payment</TableHead>
+            <TableHead className="w-28">Created</TableHead>
+            <TableHead align="center" className="w-28">
+              Invoice
+            </TableHead>
+          </TableRow>
+        </TableHeader>
 
-            <tbody className="bg-white divide-y divide-gray-50 dark:bg-slate-900 dark:divide-slate-800">
-              {!hasOrders ? (
-                <tr>
-                  <td colSpan={12}>
-                    <EmptyState
-                      onCreate={() =>
-                        navigate(
-                          "/dashboard/corporate-orders/create-corporate-order",
-                        )
-                      }
+        <TableBody>
+          {!hasOrders ? (
+            <TableRow noHover>
+              <TableCell colSpan={10} className="p-0">
+                <EmptyState
+                  onCreate={() =>
+                    navigate(
+                      "/dashboard/corporate-orders/create-corporate-order",
+                    )
+                  }
+                />
+              </TableCell>
+            </TableRow>
+          ) : (
+            orders.map((o, idx) => (
+              <TableRow
+                key={o.id}
+                clickable
+                title="Click to view more details"
+                onClick={() => handleDetailsNavigate(o.id)}
+              >
+                <TableCell numeric muted>
+                  {start + idx + 1}
+                </TableCell>
+
+                <TableCell className="font-medium text-blue-900 truncate dark:text-blue-400">
+                  {o.orderId}
+                </TableCell>
+
+                <TableCell
+                  className="text-slate-700 cursor-default dark:text-slate-300"
+                  onMouseEnter={(e) => showCompanyPopover(e, o)}
+                  onMouseLeave={hideCompanyPopover}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Building2
+                      size={12}
+                      className="text-slate-400 shrink-0 dark:text-slate-500"
                     />
-                  </td>
-                </tr>
-              ) : (
-                orders.map((o, idx) => (
-                  <tr
-                    key={o.id}
-                    className="transition hover:bg-slate-50 cursor-pointer dark:hover:bg-slate-800/60"
-                    title="Click to view more details"
-                    onClick={() => handleDetailsNavigate(o.id)}
+                    <span className="truncate font-medium">
+                      {o.corpoAcc?.businessName}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate dark:text-slate-400">
+                    GST: {o.corpoAcc?.gstNo || "-"}
+                  </p>
+                </TableCell>
+
+                <TableCell className="min-w-0">
+                  <p className="font-medium text-slate-900 truncate dark:text-slate-100">
+                    {o.orderDetails?.productName}
+                  </p>
+                  <p className="text-[10px] text-slate-500 truncate dark:text-slate-400">
+                    {o.orderDetails?.description}
+                  </p>
+                </TableCell>
+
+                <TableCell className="text-slate-800 whitespace-nowrap dark:text-slate-200">
+                  {o.orderDetails?.receivedQuantity}{" "}
+                  {o.orderDetails?.receivedUnit}
+                </TableCell>
+
+                <TableCell
+                  numeric
+                  className="font-semibold text-emerald-700 whitespace-nowrap dark:text-emerald-400"
+                >
+                  {formatCurrency(
+                    o.orderDetails?.receivedTotalPrice == 0
+                      ? o.orderDetails?.grandTotal
+                      : o.orderDetails?.receivedTotalPrice,
+                  )}
+                </TableCell>
+
+                <TableCell>
+                  <StatusPill
+                    status={o.deliveryStatus}
+                    styles={DELIVERY_STATUS_STYLES}
+                    dots={DELIVERY_STATUS_DOT}
+                  />
+                </TableCell>
+
+                <TableCell>
+                  <StatusPill
+                    status={o.paymentStatus}
+                    styles={PAYMENT_STATUS_STYLES}
+                    dots={PAYMENT_STATUS_DOT}
+                  />
+                </TableCell>
+
+                <TableCell className="text-slate-500 whitespace-nowrap text-xs dark:text-slate-400">
+                  {formatDate(o.createdAt)}
+                </TableCell>
+
+                <TableCell>
+                  <div
+                    className="relative inline-flex w-full justify-center"
+                    data-invoice-menu
                   >
-                    <td className="px-2 py-1.5 text-gray-400 dark:text-slate-500">
-                      {start + idx + 1}
-                    </td>
-
-                    <td className="px-2 py-1.5 font-medium text-blue-900 truncate dark:text-blue-400">
-                      {o.orderId}
-                    </td>
-
-                    <td
-                      className="px-2 py-1.5 text-gray-700 cursor-default dark:text-slate-300"
-                      onMouseEnter={(e) => showCompanyPopover(e, o)}
-                      onMouseLeave={hideCompanyPopover}
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Building2
-                          size={12}
-                          className="text-gray-400 shrink-0 dark:text-slate-500"
-                        />
-                        <span className="truncate font-medium">
-                          {o.corpoAcc?.businessName}
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-gray-400 truncate dark:text-slate-400">
-                        GST: {o.corpoAcc?.gstNo || "-"}
-                      </p>
-                    </td>
-
-                    <td className="px-2 py-1.5 min-w-0">
-                      <p className="font-medium text-gray-900 truncate dark:text-slate-100">
-                        {o.orderDetails?.productName}
-                      </p>
-                      <p className="text-[10px] text-gray-500 truncate dark:text-slate-400">
-                        {o.orderDetails?.description}
-                      </p>
-                    </td>
-
-                    <td className="px-2 py-1.5 text-gray-800 whitespace-nowrap dark:text-slate-200">
-                      {o.orderDetails?.receivedQuantity}{" "}
-                      {o.orderDetails?.receivedUnit}
-                    </td>
-
-                    {/* <td className="px-2 py-1.5 text-green-600 whitespace-nowrap">
-                      {formatCurrency(o.orderDetails?.pricePerUnit)}
-                    </td> */}
-
-                    <td className="px-2 py-1.5 font-semibold text-green-900 whitespace-nowrap dark:text-emerald-400">
-                      {formatCurrency(
-                        o.orderDetails?.receivedTotalPrice == 0
-                          ? o.orderDetails?.grandTotal
-                          : o.orderDetails?.receivedTotalPrice,
-                      )}
-                    </td>
-
-                    <td className="px-2 py-1.5">
-                      <StatusPill
-                        status={o.deliveryStatus}
-                        styles={DELIVERY_STATUS_STYLES}
-                        dots={DELIVERY_STATUS_DOT}
-                      />
-                    </td>
-
-                    <td className="px-2 py-1.5">
-                      <StatusPill
-                        status={o.paymentStatus}
-                        styles={PAYMENT_STATUS_STYLES}
-                        dots={PAYMENT_STATUS_DOT}
-                      />
-                    </td>
-
-                    <td className="px-2 py-1.5 text-gray-500 whitespace-nowrap text-[11px] dark:text-slate-400">
-                      {formatDate(o.createdAt)}
-                    </td>
-
-                    {/* compact custom split button — replaces the old
-                        oversized SplitButton component */}
-                    <td className="px-2 py-1.5">
-                      <div
-                        className="relative inline-flex w-full justify-center"
-                        data-invoice-menu
+                    <div className="inline-flex rounded-md overflow-hidden shadow-sm">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDetailsNavigate(o.id);
+                        }}
+                        disabled={invoiceLoading.view === o.id}
+                        className="h-7 pl-2 pr-2 flex items-center gap-1 bg-blue-600 text-white text-[11px] font-medium hover:bg-blue-700 transition cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                        title="View invoice"
                       >
-                        <div className="inline-flex rounded-md overflow-hidden shadow-sm">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation(); // Prevents row click
-                              handleDetailsNavigate(o.id);
-                            }}
-                            disabled={invoiceLoading.view === o.id}
-                            className="h-7 pl-2 pr-2 flex items-center gap-1 bg-blue-600 text-white text-[11px] font-medium hover:bg-blue-700 transition cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-                            title="View invoice"
-                          >
-                            {invoiceLoading.view === o.id ? (
-                              <Loader2 size={12} className="animate-spin" />
-                            ) : (
-                              <EyeIcon size={12} />
-                            )}
-
-                            {invoiceLoading.view === o.id
-                              ? "Loading..."
-                              : "View"}
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation(); // Prevents row click
-                              setOpenMenu(openMenu === o.id ? null : o.id);
-                            }}
-                            className="h-7 w-6 flex items-center justify-center bg-blue-700 text-white hover:bg-blue-800 transition cursor-pointer border-l border-blue-500/40"
-                            title="More invoice actions"
-                          >
-                            <ChevronDown size={12} />
-                          </button>
-                        </div>
-
-                        {openMenu === o.id && (
-                          <div
-                            className="absolute right-0 top-full mt-1 w-36 bg-white border border-gray-100 rounded-lg shadow-lg py-1 z-20 text-left dark:bg-slate-800 dark:border-slate-700"
-                            onClick={(e) => e.stopPropagation()} // Prevents clicks inside the menu from triggering the row
-                          >
-                            <button
-                              disabled={invoiceLoading.regenerate === o.id}
-                              onClick={(e) => {
-                                e.stopPropagation(); // Prevents row click
-                                handleViewInvoice(o.id);
-                                setOpenMenu(null);
-                              }}
-                              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:text-slate-200 dark:hover:bg-slate-700"
-                            >
-                              {invoiceLoading.regenerate === o.id ? (
-                                <Loader2 size={12} className="animate-spin" />
-                              ) : (
-                                <ReceiptText size={12} />
-                              )}
-
-                              {"View Invoice"}
-                            </button>
-                            <button
-                              disabled={invoiceLoading.regenerate === o.id}
-                              onClick={(e) => {
-                                e.stopPropagation(); // Prevents row click
-                                handleRegenerateInvoice(o.id);
-                                setOpenMenu(null);
-                              }}
-                              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:text-slate-200 dark:hover:bg-slate-700"
-                            >
-                              {invoiceLoading.regenerate === o.id ? (
-                                <Loader2 size={12} className="animate-spin" />
-                              ) : (
-                                <RotateCcw size={12} />
-                              )}
-
-                              {invoiceLoading.regenerate === o.id
-                                ? "Regenerating..."
-                                : "Regenerate"}
-                            </button>
-                            <button
-                              disabled={invoiceLoading.download === o.id}
-                              onClick={(e) => {
-                                e.stopPropagation(); // Prevents row click
-                                handleDownloadInvoice(o.id, o.orderId);
-                                setOpenMenu(null);
-                              }}
-                              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:text-slate-200 dark:hover:bg-slate-700"
-                            >
-                              {invoiceLoading.download === o.id ? (
-                                <Loader2 size={12} className="animate-spin" />
-                              ) : (
-                                <Download size={12} />
-                              )}
-
-                              {invoiceLoading.download === o.id
-                                ? "Downloading..."
-                                : "Download"}
-                            </button>
-                          </div>
+                        {invoiceLoading.view === o.id ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : (
+                          <EyeIcon size={12} />
                         )}
-                      </div>
-                    </td>
 
-                    {/* <td className="px-2 py-1.5">
-                      <div className="flex items-center justify-center gap-1.5">
+                        {invoiceLoading.view === o.id ? "Loading..." : "View"}
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenu(openMenu === o.id ? null : o.id);
+                        }}
+                        className="h-7 w-6 flex items-center justify-center bg-blue-700 text-white hover:bg-blue-800 transition cursor-pointer border-l border-blue-500/40"
+                        title="More invoice actions"
+                      >
+                        <ChevronDown size={12} />
+                      </button>
+                    </div>
+
+                    {openMenu === o.id && (
+                      <div
+                        className="absolute right-0 top-full mt-1 w-36 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-20 text-left dark:bg-slate-800 dark:border-slate-700"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
-                          onClick={() =>
-                            navigate(`/dashboard/corporate-orders/view/${o.id}`)
-                          }
-                          className="flex h-7 w-7 items-center justify-center rounded-md border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 transition cursor-pointer"
-                          title="View"
+                          disabled={invoiceLoading.regenerate === o.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewInvoice(o.id);
+                            setOpenMenu(null);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:text-slate-200 dark:hover:bg-slate-700"
                         >
-                          <Eye size={14} />
+                          {invoiceLoading.regenerate === o.id ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : (
+                            <ReceiptText size={12} />
+                          )}
+                          View Invoice
+                        </button>
+                        <button
+                          disabled={invoiceLoading.regenerate === o.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRegenerateInvoice(o.id);
+                            setOpenMenu(null);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          {invoiceLoading.regenerate === o.id ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : (
+                            <RotateCcw size={12} />
+                          )}
+                          {invoiceLoading.regenerate === o.id
+                            ? "Regenerating..."
+                            : "Regenerate"}
+                        </button>
+                        <button
+                          disabled={invoiceLoading.download === o.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDownloadInvoice(o.id, o.orderId);
+                            setOpenMenu(null);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          {invoiceLoading.download === o.id ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : (
+                            <Download size={12} />
+                          )}
+                          {invoiceLoading.download === o.id
+                            ? "Downloading..."
+                            : "Download"}
                         </button>
                       </div>
-                    </td> */}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* PAGINATION — always pinned to the bottom of the card */}
-        <div className="shrink-0 border-t border-gray-100 px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 dark:border-slate-800">
-          <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-slate-400">
-            <span>
-              {orders.length === 0
-                ? "No results"
-                : `Showing ${start + 1}–${start + orders.length}`}
-            </span>
-
-            <label className="flex items-center gap-1.5">
-              <span className="hidden md:inline">Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="cursor-pointer text-xs border border-gray-200 rounded-md px-1.5 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500 dark:text-slate-400">Page {page}</span>
-
-            <PageButton
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </PageButton>
-
-            <PageButton
-              onClick={() => setPage((p) => p + 1)}
-              disabled={isLastPage}
-              label="Next page"
-            >
-              <ChevronRight size={14} />
-            </PageButton>
-          </div>
-        </div>
-      </div>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </DataTable>
 
       {/* COMPANY DETAILS POPOVER */}
       {hoveredOrder && (
