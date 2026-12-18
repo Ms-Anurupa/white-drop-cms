@@ -204,11 +204,11 @@ const OfferTable = ({
                             {OFFER_ICONS[index % 5]}
                           </div>
                           <div className="min-w-0">
-                            <p className="max-w-[270px] truncate text-[11px] font-semibold text-[#12151F] dark:text-slate-100">
+                            <p className="max-w-[270px] truncate text-[13px] font-semibold text-[#12151F] dark:text-slate-100">
                               {offer.offerLabel || "-"}
                             </p>
                             <p
-                              className="mt-0.5 truncate text-[9px] text-[#9AA1B8] dark:text-slate-400"
+                              className="mt-0.5 truncate text-[11px] text-[#9AA1B8] dark:text-slate-400"
                               style={mono}
                             >
                               {offer.offerCode || offer.offerId}
@@ -218,14 +218,14 @@ const OfferTable = ({
                       </td>
 
                       <td className="px-3 py-3">
-                        <span className="text-[10px] text-[#5C6480] dark:text-slate-300">
+                        <span className="text-[13px] text-[#5C6480] dark:text-slate-300">
                           {getOfferTypeName(offer)}
                         </span>
                       </td>
 
                       <td className="px-3 py-3">
                         <span
-                          className="whitespace-nowrap text-[10px] text-[#5C6480] dark:text-slate-300"
+                          className="whitespace-nowrap text-[13px] text-[#5C6480] dark:text-slate-300"
                           style={mono}
                         >
                           {formatDate(offer.fromDate)}
@@ -234,7 +234,7 @@ const OfferTable = ({
 
                       <td className="px-3 py-3">
                         <span
-                          className="whitespace-nowrap text-[10px] text-[#5C6480] dark:text-slate-300"
+                          className="whitespace-nowrap text-[13px] text-[#5C6480] dark:text-slate-300"
                           style={mono}
                         >
                           {formatDate(offer.toDate)}
@@ -243,7 +243,7 @@ const OfferTable = ({
 
                       <td className="px-3 py-3">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[9px] font-medium ${statusClasses.wrapper}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium ${statusClasses.wrapper}`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${statusClasses.dot}`}
@@ -254,7 +254,7 @@ const OfferTable = ({
 
                       <td className="px-3 py-3">
                         <span
-                          className="text-[11px] font-semibold text-[#12151F] dark:text-slate-100"
+                          className="text-[13px] font-semibold text-[#12151F] dark:text-slate-100"
                           style={mono}
                         >
                           {formatNumber(getRedemptions(offer))}
