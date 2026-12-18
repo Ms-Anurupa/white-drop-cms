@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Package,
   Calendar,
@@ -22,6 +22,14 @@ import {
 import usePackagingJobStore from "@/zustand/Store/packagingJobStore";
 import Loader from "./Loader";
 import { SplitButton, SplitButtonItem } from "./SplitButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const SORT_FIELDS = [
   { value: "deliveryDate", label: "Delivery date" },
@@ -386,111 +394,109 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect }) {
   }
 
   return (
-    <div className="cms-table-card">
-      <div className="overflow-x-auto">
-        <table className="cms-table">
-          <thead>
-          <tr>
-            <th className="px-4 py-2.5 text-left">
-              <SortHeader
-                field="deliveryDate"
-                label="Delivery date"
-                filters={filters}
-                onChange={onChange}
-              />
-            </th>
-            <th className="px-4 py-2.5 text-left">
-              <SortHeader
-                field="totalOrders"
-                label="Orders"
-                filters={filters}
-                onChange={onChange}
-                align="left"
-              />
-            </th>
-            <th className="px-4 py-2.5 text-lfet">
-              <SortHeader
-                field="totalSubscriptions"
-                label="Subs"
-                filters={filters}
-                onChange={onChange}
-                align="left"
-              />
-            </th>
-            <th className="px-4 py-2.5 text-lfet">
-              <SortHeader
-                field="extra"
-                label="Extra"
-                filters={filters}
-                onChange={onChange}
-                align="left"
-              />
-            </th>
-            <th className="px-4 py-2.5 text-left">
-              <SortHeader
-                field="totalCount"
-                label="Total"
-                filters={filters}
-                onChange={onChange}
-                align="left"
-              />
-            </th>
-            <th className="px-4 py-2.5 text-left">
-              <SortHeader
-                field="createdAt"
-                label="Generated"
-                filters={filters}
-                onChange={onChange}
-              />
-            </th>
-            <th className="px-4 py-2.5" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-          {jobs.map((job) => (
-            <tr
-              key={job.id}
-              onClick={() => onSelect(job.id)}
-              className="cursor-pointer hover:bg-sky-50/60 dark:hover:bg-slate-800/60"
-            >
-              <td className="px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-slate-900 dark:text-slate-100">
-                    {fmtDate(job.deliveryDate)}
-                  </span>
-                  {isToday(job.deliveryDate) && (
-                    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-                      Today
-                    </span>
-                  )}
-                </div>
-              </td>
-              <td className="px-4 py-3 text-left font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                {fmtNum(job.totalOrders)}
-              </td>
-              <td className="px-4 py-3 text-left font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                {fmtNum(job.totalSubscriptions)}
-              </td>
-              <td className="px-4 py-3 text-left">
-                <ExtraCell job={job} />
-              </td>
-              <td className="px-4 py-3 text-left font-mono text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                {fmtNum(job.totalCount + job.extra)}
-              </td>
-              <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                {fmtDateTime(job.createdAt)}
-              </td>
-              <td className="px-4 py-3 text-left">
-                <span className="text-xs font-medium text-sky-600 dark:text-sky-400">
-                  View breakdown &rsaquo;
+    <DataTable>
+      <TableHeader>
+        <TableRow noHover>
+          <TableHead>
+            <SortHeader
+              field="deliveryDate"
+              label="Delivery date"
+              filters={filters}
+              onChange={onChange}
+            />
+          </TableHead>
+          <TableHead>
+            <SortHeader
+              field="totalOrders"
+              label="Orders"
+              filters={filters}
+              onChange={onChange}
+              align="left"
+            />
+          </TableHead>
+          <TableHead>
+            <SortHeader
+              field="totalSubscriptions"
+              label="Subs"
+              filters={filters}
+              onChange={onChange}
+              align="left"
+            />
+          </TableHead>
+          <TableHead>
+            <SortHeader
+              field="extra"
+              label="Extra"
+              filters={filters}
+              onChange={onChange}
+              align="left"
+            />
+          </TableHead>
+          <TableHead>
+            <SortHeader
+              field="totalCount"
+              label="Total"
+              filters={filters}
+              onChange={onChange}
+              align="left"
+            />
+          </TableHead>
+          <TableHead>
+            <SortHeader
+              field="createdAt"
+              label="Generated"
+              filters={filters}
+              onChange={onChange}
+            />
+          </TableHead>
+          <TableHead />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {jobs.map((job) => (
+          <TableRow
+            key={job.id}
+            clickable
+            onClick={() => onSelect(job.id)}
+            className="hover:bg-sky-50/60 dark:hover:bg-slate-800/60"
+          >
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-slate-900 dark:text-slate-100">
+                  {fmtDate(job.deliveryDate)}
                 </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-    </div>
+                {isToday(job.deliveryDate) && (
+                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                    Today
+                  </span>
+                )}
+              </div>
+            </TableCell>
+            <TableCell numeric className="font-mono">
+              {fmtNum(job.totalOrders)}
+            </TableCell>
+            <TableCell numeric className="font-mono">
+              {fmtNum(job.totalSubscriptions)}
+            </TableCell>
+            <TableCell>
+              <ExtraCell job={job} />
+            </TableCell>
+            <TableCell
+              numeric
+              className="font-mono text-base font-semibold text-slate-900 dark:text-slate-100"
+            >
+              {fmtNum(job.totalCount + job.extra)}
+            </TableCell>
+            <TableCell muted>{fmtDateTime(job.createdAt)}</TableCell>
+            <TableCell>
+              <span className="text-xs font-medium text-sky-600 dark:text-sky-400">
+                View breakdown &rsaquo;
+              </span>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
   );
 }
 
@@ -633,38 +639,34 @@ function JobDetailPanel({ onClose }) {
                   No variant breakdown recorded for this job.
                 </p>
               ) : (
-                <div className="cms-table-card">
-                  <table className="cms-table">
-                    <thead>
-                      <tr>
-                        <th>
-                          Variant
-                        </th>
-                        <th className="text-right">
-                          Bottles
-                        </th>
-                        <th className="text-right">
-                          Total volume
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {details.map((d) => (
-                        <tr key={d.variantId}>
-                          <td className="px-3 py-2 text-slate-700 dark:text-slate-200">
-                            {d.quantity} {d.unit}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                            {fmtNum(d.bottleCount)}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
-                            {fmtNum(d.quantity * d.bottleCount)} {d.unit}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable>
+                  <TableHeader>
+                    <TableRow noHover>
+                      <TableHead>Variant</TableHead>
+                      <TableHead align="right">Bottles</TableHead>
+                      <TableHead align="right">Total volume</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {details.map((d) => (
+                      <TableRow key={d.variantId}>
+                        <TableCell>
+                          {d.quantity} {d.unit}
+                        </TableCell>
+                        <TableCell align="right" numeric muted className="font-mono">
+                          {fmtNum(d.bottleCount)}
+                        </TableCell>
+                        <TableCell
+                          align="right"
+                          numeric
+                          className="font-mono font-medium text-slate-900 dark:text-slate-100"
+                        >
+                          {fmtNum(d.quantity * d.bottleCount)} {d.unit}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </DataTable>
               )}
 
               <p className="mt-4 text-xs text-slate-400 dark:text-slate-500">

@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import subscriptionStore from "@/zustand/Store/subscriptionStore";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 500;
@@ -343,141 +351,134 @@ const SubscriptionPlanListing = () => {
           )}
         </div>
 
-        {/* DESKTOP TABLE */}
-        <div className="hidden overflow-x-auto md:block">
-          <table className="cms-table" aria-busy={loading}>
-            <caption className="sr-only">Active subscription plans</caption>
-            <thead>
-              <tr>
-                <th scope="col">
-                  Plan
-                </th>
-                <th scope="col">
-                  Minimum commitment
-                </th>
-                <th scope="col">
-                  Frequency
-                </th>
-                <th scope="col">
-                  Delivery days
-                </th>
-              </tr>
-            </thead>
-
-            <tbody
-              className={`divide-y divide-stone-100 transition-opacity dark:divide-slate-800 ${isRefetching ? "opacity-60" : "opacity-100"
-                }`}
-            >
+        {/* DESKTOP TABLE & MOBILE CARDS */}
+        <DataTable
+          bordered={false}
+          aria-busy={loading}
+          dimmed={isRefetching}
+          className="rounded-none border-0 shadow-none"
+          mobileBreakpoint="md"
+          mobileView={
+            <div className="space-y-3 bg-stone-50 p-3 dark:bg-slate-950">
               {isInitialLoading ? (
-                <SkeletonRows />
+                <SkeletonCards />
               ) : plans.length > 0 ? (
                 plans.map((plan) => (
-                  <tr
+                  <article
                     key={plan.id}
-                    className="transition-colors hover:bg-teal-50/40 dark:hover:bg-slate-800/60"
+                    className="space-y-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                   >
-                    <td className="max-w-md px-4 py-3">
-                      <p className="font-semibold text-stone-900 dark:text-slate-100">
+                    <div>
+                      <h2 className="font-semibold text-stone-900 dark:text-slate-100">
                         {plan.name}
-                      </p>
+                      </h2>
                       {plan.description && (
-                        <p
-                          className="mt-0.5 line-clamp-1 text-xs text-stone-500 dark:text-slate-400"
-                          title={plan.description}
-                        >
+                        <p className="mt-1 line-clamp-2 text-sm text-stone-500 dark:text-slate-400">
                           {plan.description}
                         </p>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-stone-700 dark:text-slate-300">
-                      {pluralize(plan.minDurationMonths, "month")}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-stone-700 dark:text-slate-300">
-                      {formatInterval(plan.intervalWeeks)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <DeliveryWeek days={plan.defaultDays} />
-                    </td>
-                  </tr>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-2 border-t border-stone-100 pt-3 text-[13px] dark:border-slate-800">
+                      <div>
+                        <dt className="text-xs text-stone-400 dark:text-slate-400">
+                          Minimum commitment
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-stone-800 dark:text-slate-200">
+                          {pluralize(plan.minDurationMonths, "month")}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-stone-400 dark:text-slate-400">
+                          Frequency
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-stone-800 dark:text-slate-200">
+                          {formatInterval(plan.intervalWeeks)}
+                        </dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="mb-1.5 text-xs text-stone-400 dark:text-slate-400">
+                          Delivery days
+                        </dt>
+                        <dd>
+                          <DeliveryWeek days={plan.defaultDays} />
+                        </dd>
+                      </div>
+                    </dl>
+                  </article>
                 ))
               ) : (
                 !loading && (
-                  <tr>
-                    <td colSpan={4}>
-                      <EmptyState
-                        isSearching={isSearching}
-                        onClear={handleClearSearch}
-                        onCreate={handleCreate}
-                      />
-                    </td>
-                  </tr>
+                  <div className="rounded-2xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                    <EmptyState
+                      isSearching={isSearching}
+                      onClear={handleClearSearch}
+                      onCreate={handleCreate}
+                    />
+                  </div>
                 )
               )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* MOBILE CARDS */}
-        <div
-          className={`space-y-3 bg-stone-50 p-3 transition-opacity md:hidden dark:bg-slate-950 ${isRefetching ? "opacity-60" : "opacity-100"
-            }`}
+            </div>
+          }
         >
-          {isInitialLoading ? (
-            // eslint-disable-next-line no-undef
-            <SkeletonCards />
-          ) : plans.length > 0 ? (
-            plans.map((plan) => (
-              <article
-                key={plan.id}
-                className="space-y-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div>
-                  <h2 className="font-semibold text-stone-900 dark:text-slate-100">{plan.name}</h2>
-                  {plan.description && (
-                    <p className="mt-1 line-clamp-2 text-sm text-stone-500 dark:text-slate-400">
-                      {plan.description}
-                    </p>
-                  )}
-                </div>
+          <caption className="sr-only">Active subscription plans</caption>
+          <TableHeader>
+            <TableRow noHover>
+              <TableHead>Plan</TableHead>
+              <TableHead>Minimum commitment</TableHead>
+              <TableHead>Frequency</TableHead>
+              <TableHead>Delivery days</TableHead>
+            </TableRow>
+          </TableHeader>
 
-                <dl className="grid grid-cols-2 gap-2 border-t border-stone-100 pt-3 text-[13px] dark:border-slate-800">
-                  <div>
-                    <dt className="text-xs text-stone-400 dark:text-slate-400">
-                      Minimum commitment
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-stone-800 dark:text-slate-200">
-                      {pluralize(plan.minDurationMonths, "month")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-stone-400 dark:text-slate-400">Frequency</dt>
-                    <dd className="mt-0.5 font-medium text-stone-800 dark:text-slate-200">
-                      {formatInterval(plan.intervalWeeks)}
-                    </dd>
-                  </div>
-                  <div className="col-span-2">
-                    <dt className="mb-1.5 text-xs text-stone-400 dark:text-slate-400">
-                      Delivery days
-                    </dt>
-                    <dd>
-                      <DeliveryWeek days={plan.defaultDays} />
-                    </dd>
-                  </div>
-                </dl>
-              </article>
-            ))
-          ) : (
-            !loading && (
-              <div className="rounded-2xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <EmptyState
-                  isSearching={isSearching}
-                  onClear={handleClearSearch}
-                  onCreate={handleCreate}
-                />
-              </div>
-            )
-          )}
-        </div>
+          <TableBody>
+            {isInitialLoading ? (
+              <SkeletonRows />
+            ) : plans.length > 0 ? (
+              plans.map((plan) => (
+                <TableRow
+                  key={plan.id}
+                  className="hover:bg-teal-50/40 dark:hover:bg-slate-800/60"
+                >
+                  <TableCell className="max-w-md">
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">
+                      {plan.name}
+                    </p>
+                    {plan.description && (
+                      <p
+                        className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-400"
+                        title={plan.description}
+                      >
+                        {plan.description}
+                      </p>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">
+                    {pluralize(plan.minDurationMonths, "month")}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {formatInterval(plan.intervalWeeks)}
+                  </TableCell>
+                  <TableCell>
+                    <DeliveryWeek days={plan.defaultDays} />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              !loading && (
+                <TableRow noHover>
+                  <TableCell colSpan={4} className="p-0">
+                    <EmptyState
+                      isSearching={isSearching}
+                      onClear={handleClearSearch}
+                      onCreate={handleCreate}
+                    />
+                  </TableCell>
+                </TableRow>
+              )
+            )}
+          </TableBody>
+        </DataTable>
 
         {/* PAGINATION */}
         {totalRecords > 0 && (

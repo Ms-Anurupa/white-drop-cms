@@ -20,6 +20,14 @@ import {
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import corporateDataStore from "../../zustand/Store/corporateDataStore";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 /* ─────────────────────────── constants ─────────────────────────── */
 
@@ -322,13 +330,19 @@ const CorporateAccounts = () => {
         <style>{`@keyframes slide{0%{margin-left:-33%}100%{margin-left:100%}}
 @media (prefers-reduced-motion: reduce){.animate-\\[slide_1s_ease-in-out_infinite\\]{animation:none}}`}</style>
 
-        <div
+        <DataTable
+          bordered={false}
+          stickyHeader
+          fixed
+          dimmed={isRefreshing}
           aria-busy={loading}
-          className={`transition-opacity ${isRefreshing ? "opacity-60" : ""}`}
-        >
-          {/* ── mobile cards ── */}
-          <div className="divide-y divide-gray-100 lg:hidden dark:divide-slate-800">
-            {showSkeleton ? (
+          minWidth="min-w-[1000px]"
+          maxHeight="max-h-[calc(100vh-22rem)]"
+          scrollClassName="min-h-[320px]"
+          className="rounded-none border-0 shadow-none"
+          mobileBreakpoint="lg"
+          mobileView={
+            showSkeleton ? (
               <SkeletonCards />
             ) : !hasAccounts ? (
               <EmptyState
@@ -345,10 +359,10 @@ const CorporateAccounts = () => {
                 <article key={account.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate font-medium text-gray-900 dark:text-slate-100">
+                      <h3 className="truncate font-medium text-slate-900 dark:text-slate-100">
                         {account.businessName}
                       </h3>
-                      <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         Serial #{account.serialNumber} · Created{" "}
                         {formatDate(account.createdAt)}
                       </p>
@@ -360,9 +374,9 @@ const CorporateAccounts = () => {
                     />
                   </div>
 
-                  <dl className="space-y-1.5 text-sm text-gray-600 dark:text-slate-300">
+                  <dl className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
                     <div className="flex items-center gap-2">
-                      <dt className="w-10 shrink-0 text-xs text-gray-400 dark:text-slate-500">
+                      <dt className="w-10 shrink-0 text-xs text-slate-400 dark:text-slate-500">
                         GST
                       </dt>
                       <dd className="min-w-0 truncate">
@@ -370,7 +384,7 @@ const CorporateAccounts = () => {
                       </dd>
                     </div>
                     <div className="flex items-center gap-2">
-                      <dt className="w-10 shrink-0 text-xs text-gray-400 dark:text-slate-500">
+                      <dt className="w-10 shrink-0 text-xs text-slate-400 dark:text-slate-500">
                         <Phone size={13} aria-label="Contact" />
                       </dt>
                       <dd>
@@ -378,12 +392,12 @@ const CorporateAccounts = () => {
                       </dd>
                     </div>
                     <div className="flex items-start gap-2">
-                      <dt className="w-10 shrink-0 pt-0.5 text-xs text-gray-400 dark:text-slate-500">
+                      <dt className="w-10 shrink-0 pt-0.5 text-xs text-slate-400 dark:text-slate-500">
                         <MapPin size={13} aria-label="Address" />
                       </dt>
                       <dd className="min-w-0">
                         {formatAddress(account) || (
-                          <span className="text-gray-400 dark:text-slate-500">
+                          <span className="text-slate-400 dark:text-slate-500">
                             No address on file
                           </span>
                         )}
@@ -396,171 +410,154 @@ const CorporateAccounts = () => {
                   )}
                 </article>
               ))
-            )}
-          </div>
+            )
+          }
+          footer={
+            <div className="flex flex-col items-center justify-between gap-3 px-4 py-3 sm:flex-row">
+              <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <span aria-live="polite">
+                  {hasAccounts
+                    ? `Showing ${start + 1}–${start + accounts.length}`
+                    : "No results"}
+                </span>
 
-          {/* ── desktop table ── */}
-          <div className="hidden max-h-[calc(100vh-22rem)] min-h-[320px] overflow-auto lg:block">
-            <table className="cms-table min-w-[1000px] table-fixed">
-              <caption className="sr-only">Corporate accounts</caption>
-              <thead className="sticky top-0 z-10">
-                <tr>
-                  <th scope="col" className="w-14">
-                    #
-                  </th>
-                  <th scope="col" className="w-[30%]">
-                    Business
-                  </th>
-                  <th scope="col" className="w-44">
-                    GST number
-                  </th>
-                  <th scope="col" className="w-40">
-                    Contact
-                  </th>
-                  <th scope="col" className="w-40">
-                    Status
-                  </th>
-                  <th scope="col">
-                    Reason
-                  </th>
-                  <th scope="col" className="w-32">
-                    Created
-                  </th>
-                </tr>
-              </thead>
+                <label className="flex items-center gap-2">
+                  <span>Rows per page</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => changePageSize(Number(e.target.value))}
+                    className="cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                {showSkeleton ? (
-                  <SkeletonRows />
-                ) : !hasAccounts ? (
-                  <tr>
-                    <td colSpan={7}>
-                      <EmptyState
-                        isFiltered={isFiltered}
-                        onClear={clearFilters}
-                        onCreate={() =>
-                          navigate(
-                            "/dashboard/corporate-accounts/create-corporate-account",
-                          )
-                        }
+              <nav className="flex items-center gap-2" aria-label="Pagination">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Page {page}
+                </span>
+                <PageButton
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1 || loading}
+                  label="Previous page"
+                >
+                  <ChevronLeft size={14} />
+                </PageButton>
+                <PageButton
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={isLastPage || loading}
+                  label="Next page"
+                >
+                  <ChevronRight size={14} />
+                </PageButton>
+              </nav>
+            </div>
+          }
+        >
+          <caption className="sr-only">Corporate accounts</caption>
+          <TableHeader>
+            <TableRow noHover>
+              <TableHead className="w-16">#</TableHead>
+              <TableHead className="w-[30%]">Business</TableHead>
+              <TableHead className="w-44">GST number</TableHead>
+              <TableHead className="w-40">Contact</TableHead>
+              <TableHead className="w-40">Status</TableHead>
+              <TableHead>Reason</TableHead>
+              <TableHead className="w-32">Created</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {showSkeleton ? (
+              <SkeletonRows />
+            ) : !hasAccounts ? (
+              <TableRow noHover>
+                <TableCell colSpan={7} className="p-0">
+                  <EmptyState
+                    isFiltered={isFiltered}
+                    onClear={clearFilters}
+                    onCreate={() =>
+                      navigate(
+                        "/dashboard/corporate-accounts/create-corporate-account",
+                      )
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            ) : (
+              accounts.map((account, idx) => {
+                const address = formatAddress(account);
+                return (
+                  <TableRow key={account.id}>
+                    <TableCell numeric muted>
+                      {start + idx + 1}
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                          <Building2 size={15} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p
+                            className="truncate font-medium text-slate-900 dark:text-slate-100"
+                            title={account.businessName}
+                          >
+                            {account.businessName}
+                          </p>
+                          <p
+                            className="truncate text-xs text-slate-500 dark:text-slate-400"
+                            title={address || undefined}
+                          >
+                            {address || `Serial #${account.serialNumber}`}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>
+                      <GstValue value={account.gstNo} />
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap">
+                      <ContactValue value={account.contactNo} />
+                    </TableCell>
+
+                    <TableCell>
+                      <StatusMenu
+                        account={account}
+                        onChange={handleStatusChange}
+                        busy={savingId === account.id}
                       />
-                    </td>
-                  </tr>
-                ) : (
-                  accounts.map((account, idx) => {
-                    const address = formatAddress(account);
-                    return (
-                      <tr
-                        key={account.id}
-                        className="transition-colors hover:bg-gray-50/80 dark:hover:bg-slate-800/60"
-                      >
-                        <td className="px-4 py-3.5 tabular-nums text-gray-400 dark:text-slate-500">
-                          {start + idx + 1}
-                        </td>
+                    </TableCell>
 
-                        <td className="px-4 py-3.5">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400">
-                              <Building2 size={15} aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0">
-                              <p
-                                className="truncate font-medium text-gray-900 dark:text-slate-100"
-                                title={account.businessName}
-                              >
-                                {account.businessName}
-                              </p>
-                              <p
-                                className="truncate text-xs text-gray-500 dark:text-slate-400"
-                                title={address || undefined}
-                              >
-                                {address || `Serial #${account.serialNumber}`}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
+                    <TableCell>
+                      {NEEDS_REASON.includes(account.status) ? (
+                        <ReasonCell notes={account.notes} />
+                      ) : (
+                        <span
+                          className="text-slate-300 dark:text-slate-600"
+                          aria-label="None"
+                        >
+                          —
+                        </span>
+                      )}
+                    </TableCell>
 
-                        <td className="px-4 py-3.5">
-                          <GstValue value={account.gstNo} />
-                        </td>
-
-                        <td className="whitespace-nowrap px-4 py-3.5">
-                          <ContactValue value={account.contactNo} />
-                        </td>
-
-                        <td className="px-4 py-3.5">
-                          <StatusMenu
-                            account={account}
-                            onChange={handleStatusChange}
-                            busy={savingId === account.id}
-                          />
-                        </td>
-
-                        <td className="px-4 py-3.5">
-                          {NEEDS_REASON.includes(account.status) ? (
-                            <ReasonCell notes={account.notes} />
-                          ) : (
-                            <span className="text-gray-300 dark:text-slate-600" aria-label="None">
-                              —
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="whitespace-nowrap px-4 py-3.5 text-gray-500 dark:text-slate-400">
-                          {formatDate(account.createdAt)}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* ── pagination ── */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 sm:flex-row dark:border-slate-800">
-          <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-slate-400">
-            <span aria-live="polite">
-              {hasAccounts
-                ? `Showing ${start + 1}–${start + accounts.length}`
-                : "No results"}
-            </span>
-
-            <label className="flex items-center gap-2">
-              <span>Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => changePageSize(Number(e.target.value))}
-                className="cursor-pointer rounded-md border border-gray-200 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <nav className="flex items-center gap-2" aria-label="Pagination">
-            <span className="text-xs text-gray-500 dark:text-slate-400">Page {page}</span>
-            <PageButton
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1 || loading}
-              label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </PageButton>
-            <PageButton
-              onClick={() => setPage((p) => p + 1)}
-              disabled={isLastPage || loading}
-              label="Next page"
-            >
-              <ChevronRight size={14} />
-            </PageButton>
-          </nav>
-        </div>
+                    <TableCell muted className="whitespace-nowrap">
+                      {formatDate(account.createdAt)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </DataTable>
       </section>
 
       {reasonModal && (

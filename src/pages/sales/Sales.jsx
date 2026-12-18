@@ -26,6 +26,15 @@ import {
 import salesJobStore from "@/zustand/Store/salesJobStore";
 import ExportModal from "@/components/ExportExcelButton";
 import ExportExcelButton from "@/components/ExportExcelButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmptyRow,
+} from "@/components/ui/DataTable";
 
 const TYPE_META = {
   CORPORATE: {
@@ -701,303 +710,289 @@ const Sales = () => {
         </div>
 
         {/* TABLE */}
-        <div className="max-h-[640px] overflow-auto">
-          <table className="cms-table min-w-[850px]">
-            <thead className="sticky top-0 z-10">
-              <tr>
-                <th>
-                  <button
-                    type="button"
-                    onClick={() => toggleSort("date")}
-                    className="flex cursor-pointer items-center gap-1 hover:text-slate-600 dark:hover:text-slate-200"
+        <DataTable
+          stickyHeader
+          bordered={false}
+          maxHeight="max-h-[640px]"
+          minWidth="min-w-[850px]"
+          className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
+          footer={
+            <div className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Showing{" "}
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                    {rangeStart}
+                  </span>{" "}
+                  to{" "}
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                    {rangeEnd}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                    {totalTransactions}
+                  </span>{" "}
+                  sales
+                </p>
+
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  <label
+                    htmlFor="page-size"
+                    className="text-xs text-slate-400 dark:text-slate-500"
                   >
-                    Sale Date
-                    <SortIcon column="date" sort={sort} />
-                  </button>
-                </th>
+                    Rows
+                  </label>
 
-                <th className="px-5 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
-                  Sale Type
-                </th>
-
-                <th className="px-5 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
-                  Customer
-                </th>
-
-                <th className="px-5 py-3.5 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
-                  Items
-                </th>
-
-                <th className="px-5 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
-                  <button
-                    type="button"
-                    onClick={() => toggleSort("value")}
-                    className="ml-auto flex cursor-pointer items-center gap-1 hover:text-slate-600 dark:hover:text-slate-200"
+                  <select
+                    id="page-size"
+                    value={limit}
+                    onChange={(e) => {
+                      setLimit(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="h-7 cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400"
                   >
-                    Sale Value
-                    <SortIcon column="value" sort={sort} />
-                  </button>
-                </th>
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-                <th className="px-5 py-3.5 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
-                  View
-                </th>
-              </tr>
-            </thead>
+              <div className="flex items-center gap-1.5">
+                <PaginationButton
+                  onClick={() => setPage(1)}
+                  disabled={page === 1 || salesJobLoading}
+                >
+                  <ChevronsLeft size={15} />
+                </PaginationButton>
 
-            <tbody>
-              {salesJobLoading ? (
-                Array.from({ length: 6 }).map((_, index) => (
-                  <tr key={index} className="border-b border-slate-100 dark:border-slate-800">
-                    <td className="px-5 py-4">
-                      <Skeleton width="w-20" />
-                      <Skeleton width="w-12" className="mt-2" />
-                    </td>
+                <PaginationButton
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  disabled={page === 1 || salesJobLoading}
+                >
+                  <ChevronLeft size={15} />
+                </PaginationButton>
 
-                    <td className="px-5 py-4">
-                      <Skeleton width="w-24" />
-                    </td>
+                <div className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white tabular-nums">
+                  {page}
+                </div>
 
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
+                <PaginationButton
+                  onClick={() =>
+                    setPage((current) => Math.min(totalPages, current + 1))
+                  }
+                  disabled={page >= totalPages || salesJobLoading}
+                >
+                  <ChevronRight size={15} />
+                </PaginationButton>
 
-                        <div>
-                          <Skeleton width="w-28" />
-                          <Skeleton width="w-20" className="mt-1.5" />
-                        </div>
+                <PaginationButton
+                  onClick={() => setPage(totalPages)}
+                  disabled={page >= totalPages || salesJobLoading}
+                >
+                  <ChevronsRight size={15} />
+                </PaginationButton>
+              </div>
+            </div>
+          }
+        >
+          <TableHeader>
+            <TableRow noHover>
+              <TableHead>
+                <button
+                  type="button"
+                  onClick={() => toggleSort("date")}
+                  className="flex cursor-pointer items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  Sale Date
+                  <SortIcon column="date" sort={sort} />
+                </button>
+              </TableHead>
+
+              <TableHead>Sale Type</TableHead>
+
+              <TableHead>Customer</TableHead>
+
+              <TableHead align="center">Items</TableHead>
+
+              <TableHead align="right">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("value")}
+                  className="ml-auto flex cursor-pointer items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  Sale Value
+                  <SortIcon column="value" sort={sort} />
+                </button>
+              </TableHead>
+
+              <TableHead align="center">View</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {salesJobLoading ? (
+              Array.from({ length: 6 }).map((_, index) => (
+                <TableRow key={index} noHover>
+                  <TableCell>
+                    <Skeleton width="w-20" />
+                    <Skeleton width="w-12" className="mt-2" />
+                  </TableCell>
+
+                  <TableCell>
+                    <Skeleton width="w-24" />
+                  </TableCell>
+
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-8 w-8 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
+
+                      <div>
+                        <Skeleton width="w-28" />
+                        <Skeleton width="w-20" className="mt-1.5" />
                       </div>
-                    </td>
-
-                    <td className="px-5 py-4 text-center">
-                      <Skeleton width="w-8" />
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="ml-auto">
-                        <Skeleton width="w-20" />
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex justify-center">
-                        <Skeleton width="w-8" />
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : filteredSales.length > 0 ? (
-                filteredSales.map((sale) => {
-                  const meta = typeMeta(sale.saleType);
-                  const Icon = meta.icon;
-
-                  const customerName = sale?.details?.customerName;
-
-                  const customerPhone = sale?.details?.customerPhone;
-
-                  return (
-                    <tr
-                      key={sale.id}
-                      onClick={() => setSelectedSale(sale)}
-                      className="group cursor-pointer border-b border-slate-100 dark:border-slate-800 transition last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/60"
-                      style={{
-                        borderLeft: `3px solid ${meta.accent}`,
-                      }}
-                    >
-                      {/* DATE */}
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-slate-700 dark:text-slate-200">
-                          {formatDate(sale.occurredAt ?? sale.saleDate)}
-                        </p>
-
-                        {sale.occurredAt && (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                            <Clock3 size={11} />
-                            {formatTime(sale.occurredAt)}
-                          </p>
-                        )}
-                      </td>
-
-                      {/* TYPE */}
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.badge}`}
-                        >
-                          <Icon size={12} />
-                          {sale.saleType || "Unknown"}
-                        </span>
-                      </td>
-
-                      {/* CUSTOMER */}
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${meta.avatar}`}
-                          >
-                            {getInitials(customerName)}
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="max-w-[180px] truncate font-medium text-slate-700 dark:text-slate-200">
-                              {displayValue(customerName)}
-                            </p>
-
-                            {customerPhone && (
-                              <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-                                <Phone size={10} />
-                                {customerPhone}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* ITEMS */}
-                      <td className="px-5 py-4 text-center">
-                        <span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                          {sale.details?.itemCount ?? 0}
-                        </span>
-                      </td>
-
-                      {/* VALUE */}
-                      <td className="px-5 py-4 text-right">
-                        <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
-                          {formatCurrency(sale.saleValue)}
-                        </span>
-                      </td>
-
-                      {/* VIEW */}
-                      <td className="px-5 py-4 text-center">
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setSelectedSale(sale);
-                          }}
-                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition hover:border-blue-200 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400"
-                          title="View sale"
-                        >
-                          <Eye size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-5 py-16 text-center">
-                    <div className="mx-auto flex max-w-xs flex-col items-center">
-                      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
-                        <ShoppingBag size={22} className="text-slate-400 dark:text-slate-500" />
-                      </div>
-
-                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        {hasActiveFilters
-                          ? "No matching sales"
-                          : "No sales yet"}
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                        {hasActiveFilters
-                          ? "Try a different search term or clear your filters."
-                          : "Sales will show up here once transactions come in."}
-                      </p>
-
-                      {hasActiveFilters && (
-                        <button
-                          type="button"
-                          onClick={clearFilters}
-                          className="mt-4 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-                        >
-                          Clear filters
-                        </button>
-                      )}
                     </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </TableCell>
 
-        {/* PAGINATION */}
-        <div className="flex flex-col gap-3 border-t border-slate-100 dark:border-slate-800 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Showing{" "}
-              <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                {rangeStart}
-              </span>{" "}
-              to{" "}
-              <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                {rangeEnd}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                {totalTransactions}
-              </span>{" "}
-              sales
-            </p>
+                  <TableCell align="center">
+                    <Skeleton width="w-8" />
+                  </TableCell>
 
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <label htmlFor="page-size" className="text-xs text-slate-400 dark:text-slate-500">
-                Rows
-              </label>
+                  <TableCell align="right">
+                    <div className="ml-auto w-fit">
+                      <Skeleton width="w-20" />
+                    </div>
+                  </TableCell>
 
-              <select
-                id="page-size"
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="h-7 cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+                  <TableCell align="center">
+                    <div className="flex justify-center">
+                      <Skeleton width="w-8" />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : filteredSales.length > 0 ? (
+              filteredSales.map((sale) => {
+                const meta = typeMeta(sale.saleType);
+                const Icon = meta.icon;
+                const customerName = sale?.details?.customerName;
+                const customerPhone = sale?.details?.customerPhone;
 
-          <div className="flex items-center gap-1.5">
-            <PaginationButton
-              onClick={() => setPage(1)}
-              disabled={page === 1 || salesJobLoading}
-            >
-              <ChevronsLeft size={15} />
-            </PaginationButton>
+                return (
+                  <TableRow
+                    key={sale.id}
+                    clickable
+                    accentColor={meta.accent}
+                    onClick={() => setSelectedSale(sale)}
+                    className="group"
+                  >
+                    {/* DATE */}
+                    <TableCell>
+                      <p className="font-medium text-slate-700 dark:text-slate-200">
+                        {formatDate(sale.occurredAt ?? sale.saleDate)}
+                      </p>
 
-            <PaginationButton
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              disabled={page === 1 || salesJobLoading}
-            >
-              <ChevronLeft size={15} />
-            </PaginationButton>
+                      {sale.occurredAt && (
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                          <Clock3 size={11} />
+                          {formatTime(sale.occurredAt)}
+                        </p>
+                      )}
+                    </TableCell>
 
-            <div className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white tabular-nums">
-              {page}
-            </div>
+                    {/* TYPE */}
+                    <TableCell>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.badge}`}
+                      >
+                        <Icon size={12} />
+                        {sale.saleType || "Unknown"}
+                      </span>
+                    </TableCell>
 
-            <PaginationButton
-              onClick={() =>
-                setPage((current) => Math.min(totalPages, current + 1))
-              }
-              disabled={page >= totalPages || salesJobLoading}
-            >
-              <ChevronRight size={15} />
-            </PaginationButton>
+                    {/* CUSTOMER */}
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${meta.avatar}`}
+                        >
+                          {getInitials(customerName)}
+                        </div>
 
-            <PaginationButton
-              onClick={() => setPage(totalPages)}
-              disabled={page >= totalPages || salesJobLoading}
-            >
-              <ChevronsRight size={15} />
-            </PaginationButton>
-          </div>
-        </div>
+                        <div className="min-w-0">
+                          <p className="max-w-[180px] truncate font-medium text-slate-700 dark:text-slate-200">
+                            {displayValue(customerName)}
+                          </p>
+
+                          {customerPhone && (
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                              <Phone size={10} />
+                              {customerPhone}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    {/* ITEMS */}
+                    <TableCell align="center">
+                      <span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                        {sale.details?.itemCount ?? 0}
+                      </span>
+                    </TableCell>
+
+                    {/* VALUE */}
+                    <TableCell align="right">
+                      <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                        {formatCurrency(sale.saleValue)}
+                      </span>
+                    </TableCell>
+
+                    {/* VIEW */}
+                    <TableCell align="center">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedSale(sale);
+                        }}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition hover:border-blue-200 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400"
+                        title="View sale"
+                      >
+                        <Eye size={15} />
+                      </button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableEmptyRow
+                colSpan={6}
+                icon={ShoppingBag}
+                title={hasActiveFilters ? "No matching sales" : "No sales yet"}
+                description={
+                  hasActiveFilters
+                    ? "Try a different search term or clear your filters."
+                    : "Sales will show up here once transactions come in."
+                }
+                action={
+                  hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
+                    >
+                      Clear filters
+                    </button>
+                  )
+                }
+              />
+            )}
+          </TableBody>
+        </DataTable>
       </div>
 
       {/* DETAIL MODAL */}

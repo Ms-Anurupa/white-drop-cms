@@ -24,6 +24,14 @@ import useSignedImages from "../../hooks/useSignedImages";
 import { toast } from "react-toastify";
 import DateFilter from "../../components/DateFilter";
 import { SplitButton, SplitButtonItem } from "../../components/SplitButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_LIMIT = 10;
 
@@ -399,256 +407,239 @@ const DeliveryPartnerList = () => {
       )}
 
       {filteredPartners.length > 0 && (
-        <>
-          {/* ================= DESKTOP TABLE ================= */}
-          <div className="hidden md:block cms-table-card">
-            <div className="overflow-x-auto">
-              <table className="cms-table">
-                <thead>
-                  <tr>
-                    <th className="w-14">SL.NO.</th>
-                    <th>Name</th>
-                    <th>Vehicle No.</th>
-                    <th>Contact</th>
-                    <th>Joined</th>
-                    <th>Status</th>
-                    <th>Area Covered</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
+        <DataTable
+          mobileBreakpoint="md"
+          mobileView={filteredPartners.map((p, idx) => {
+            const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;
 
-                <tbody>
-                  {filteredPartners.map((p, idx) => {
-                    const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;
+            return (
+              <div key={p?.deliveryPersonId} className="p-4 space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-xs text-slate-400 dark:text-slate-500">
+                    SL.NO. {serialNo}
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
+                      p?.active
+                        ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        p?.active ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    {p?.active ? "Active" : "Inactive"}
+                  </span>
+                </div>
 
-                    return (
-                      <tr
-                        key={p?.deliveryPersonId}
-                        className="border-b border-gray-100 dark:border-slate-800 last:border-0 hover:bg-blue-50/30 dark:hover:bg-slate-800/60 transition-colors"
-                      >
-                        <td className="p-3 text-sm text-gray-400 dark:text-slate-500 font-medium">
-                          {serialNo}
-                        </td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0">
-                              {p?.photo?.length > 0 ? (
-                                <img
-                                  src={imageUrls[p.deliveryPersonId] || noDoc}
-                                  alt={getFullName(p)}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                getInitials(p)
-                              )}
-                            </div>
-                            <span
-                              className={
-                                p?.firstName
-                                  ? "font-medium text-gray-800 dark:text-slate-100"
-                                  : "italic text-gray-400 dark:text-slate-500"
-                              }
-                            >
-                              {getFullName(p)}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="p-3 text-gray-600 dark:text-slate-300 text-sm">
-                          <span className="flex items-center gap-1.5">
-                            <Bike
-                              size={14}
-                              className="text-gray-400 dark:text-slate-500"
-                            />
-                            {p?.vehicleNumber || "Not Provided"}
-                          </span>
-                        </td>
-                        <td className="p-3 text-sm text-gray-600 dark:text-slate-300">
-                          <span className="flex items-center gap-1.5">
-                            <Phone
-                              size={14}
-                              className="text-gray-400 dark:text-slate-500"
-                            />
-                            {p?.phoneNo || "Not Provided"}
-                          </span>
-                        </td>
-                        <td className="p-3 text-sm text-gray-600 dark:text-slate-300">
-                          {formatDate(p?.createdAt)}
-                        </td>
-                        <td className="p-3">
-                          <DeliveryStatusSelect
-                            person={p}
-                            onChange={handleStatusChange}
-                            className="w-28"
-                          />
-                        </td>
-                        <td className="p-3 text-sm text-black dark:text-slate-200 bg-white dark:bg-transparent">
-                          <AreaCoverCell text={p?.areaCovered} />
-                        </td>
-                        <td className="p-3">
-                          <button
-                            onClick={() =>
-                              navigate(
-                                `/dashboard/deliveryPartnerDetails/${p?.deliveryPersonId}`,
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/50 hover:bg-blue-50 dark:hover:bg-blue-950/80 px-2.5 py-1.5 rounded-lg cursor-pointer transition"
-                          >
-                            <Eye size={14} />
-                            View
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0">
+                    {p?.photo?.length > 0 ? (
+                      <img
+                        src={imageUrls[p.deliveryPersonId] || noDoc}
+                        alt={getFullName(p)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      getInitials(p)
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className={
+                        p?.firstName
+                          ? "font-medium text-sm text-slate-800 dark:text-slate-100"
+                          : "italic text-slate-400 dark:text-slate-500 text-sm"
+                      }
+                    >
+                      {getFullName(p)}
+                    </p>
+                    <p className="text-slate-500 dark:text-slate-400 flex items-center gap-1 text-xs mt-0.5">
+                      <Bike size={12} />
+                      {p?.vehicleNumber || "No vehicle on file"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                  <p className="flex items-center gap-1.5">
+                    <Phone size={12} /> {p?.phoneNo || "Not Provided"}
+                  </p>
+                  <p className="text-slate-400 dark:text-slate-500">
+                    Joined {formatDate(p?.createdAt)}
+                  </p>
+                  <p className="flex items-start gap-1.5">
+                    <MapPin size={12} className="mt-0.5 shrink-0" />
+                    {p?.areaCovered ? (
+                      <span className="text-sm text-slate-700 dark:text-slate-200">
+                        {p.areaCovered}
+                      </span>
+                    ) : (
+                      <span className="italic text-slate-400 dark:text-slate-500">
+                        Area not assigned
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() =>
+                    navigate(
+                      `/dashboard/deliveryPartnerDetails/${p?.deliveryPersonId}`,
+                    )
+                  }
+                  className="w-full mt-1 py-2 cursor-pointer rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Eye size={14} />
+                  View
+                </button>
+              </div>
+            );
+          })}
+          footer={
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Showing page {page} of {totalPages} · {total} total
+              </p>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                  disabled={!pagination.hasPreviousPage && page === 1}
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer transition"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+
+                {getPageNumbers(page, totalPages).map((num, i) =>
+                  num === "..." ? (
+                    <span
+                      key={`ellipsis-${i}`}
+                      className="px-2 text-sm text-slate-400 dark:text-slate-500"
+                    >
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={num}
+                      onClick={() => setPage(num)}
+                      className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
+                        num === page
+                          ? "bg-blue-600 text-white"
+                          : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  ),
+                )}
+
+                <button
+                  onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                  disabled={!pagination.hasNextPage && page === totalPages}
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer transition"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
             </div>
-          </div>
+          }
+        >
+          <TableHeader>
+            <TableRow noHover>
+              <TableHead className="w-16">Sl No.</TableHead>
+              <TableHead>Name</TableHead>
+              <TableHead>Vehicle No.</TableHead>
+              <TableHead>Contact</TableHead>
+              <TableHead>Joined</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Area Covered</TableHead>
+              <TableHead>Action</TableHead>
+            </TableRow>
+          </TableHeader>
 
-          {/* ================= MOBILE CARD VIEW ================= */}
-          <div className="md:hidden space-y-3">
+          <TableBody>
             {filteredPartners.map((p, idx) => {
               const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;
 
               return (
-                <div
-                  key={p?.deliveryPersonId}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-4 space-y-3"
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="font-medium text-xs text-gray-400 dark:text-slate-500">
-                      SL.NO. {serialNo}
-                    </span>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
-                        p?.active
-                          ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
-                          : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400"
-                      }`}
-                    >
+                <TableRow key={p?.deliveryPersonId}>
+                  <TableCell numeric muted className="font-medium">
+                    {serialNo}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0">
+                        {p?.photo?.length > 0 ? (
+                          <img
+                            src={imageUrls[p.deliveryPersonId] || noDoc}
+                            alt={getFullName(p)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          getInitials(p)
+                        )}
+                      </div>
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          p?.active ? "bg-emerald-500" : "bg-gray-400"
-                        }`}
-                      />
-                      {p?.active ? "Active" : "Inactive"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0">
-                      {p?.photo?.length > 0 ? (
-                        <img
-                          src={imageUrls[p.deliveryPersonId] || noDoc}
-                          alt={getFullName(p)}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        getInitials(p)
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p
                         className={
                           p?.firstName
-                            ? "font-medium text-sm text-gray-800 dark:text-slate-100"
-                            : "italic text-gray-400 dark:text-slate-500 text-sm"
+                            ? "font-medium text-slate-800 dark:text-slate-100"
+                            : "italic text-slate-400 dark:text-slate-500"
                         }
                       >
                         {getFullName(p)}
-                      </p>
-                      <p className="text-gray-500 dark:text-slate-400 flex items-center gap-1 text-xs mt-0.5">
-                        <Bike size={12} />
-                        {p?.vehicleNumber || "No vehicle on file"}
-                      </p>
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="text-xs text-gray-600 dark:text-slate-300 space-y-1">
-                    <p className="flex items-center gap-1.5">
-                      <Phone size={12} /> {p?.phoneNo || "Not Provided"}
-                    </p>
-                    <p className="text-gray-400 dark:text-slate-500">
-                      Joined {formatDate(p?.createdAt)}
-                    </p>
-                    <p className="flex items-start gap-1.5">
-                      <MapPin size={12} className="mt-0.5 shrink-0" />
-                      {p?.areaCovered ? (
-                        <span className="p-3 text-sm text-black dark:text-slate-200 bg-white dark:bg-transparent">
-                          {p.areaCovered}
-                        </span>
-                      ) : (
-                        <span className="italic text-gray-400 dark:text-slate-500">
-                          Area not assigned
-                        </span>
-                      )}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() =>
-                      navigate(
-                        `/dashboard/deliveryPartnerDetails/${p?.deliveryPersonId}`,
-                      )
-                    }
-                    className="w-full mt-1 py-2 cursor-pointer rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Eye size={14} />
-                    View
-                  </button>
-                </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5">
+                      <Bike
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      {p?.vehicleNumber || "Not Provided"}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5">
+                      <Phone
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      {p?.phoneNo || "Not Provided"}
+                    </span>
+                  </TableCell>
+                  <TableCell>{formatDate(p?.createdAt)}</TableCell>
+                  <TableCell>
+                    <DeliveryStatusSelect
+                      person={p}
+                      onChange={handleStatusChange}
+                      className="w-28"
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <AreaCoverCell text={p?.areaCovered} />
+                  </TableCell>
+                  <TableCell>
+                    <button
+                      onClick={() =>
+                        navigate(
+                          `/dashboard/deliveryPartnerDetails/${p?.deliveryPersonId}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/50 hover:bg-blue-50 dark:hover:bg-blue-950/80 px-2.5 py-1.5 rounded-lg cursor-pointer transition"
+                    >
+                      <Eye size={14} />
+                      View
+                    </button>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </div>
-
-          {/* PAGINATION */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm">
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400">
-              Showing page {page} of {totalPages} · {total} total
-            </p>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setPage((p) => Math.max(p - 1, 1))}
-                disabled={!pagination.hasPreviousPage && page === 1}
-                className="p-2 rounded-lg border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer transition"
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              {getPageNumbers(page, totalPages).map((num, i) =>
-                num === "..." ? (
-                  <span
-                    key={`ellipsis-${i}`}
-                    className="px-2 text-sm text-gray-400 dark:text-slate-500"
-                  >
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={num}
-                    onClick={() => setPage(num)}
-                    className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
-                      num === page
-                        ? "bg-blue-600 text-white"
-                        : "text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
-                    }`}
-                  >
-                    {num}
-                  </button>
-                ),
-              )}
-
-              <button
-                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-                disabled={!pagination.hasNextPage && page === totalPages}
-                className="p-2 rounded-lg border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer transition"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        </>
+          </TableBody>
+        </DataTable>
       )}
     </div>
   );

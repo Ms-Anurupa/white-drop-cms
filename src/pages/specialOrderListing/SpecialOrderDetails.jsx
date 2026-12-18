@@ -18,6 +18,15 @@ import { toast } from "react-toastify";
 import specialOrderStore from "@/zustand/Store/specialOrderStore";
 import deliveryJobStore from "@/zustand/Store/deliveryJobStore";
 import { resolveFirebaseUrl } from "@/utils/resolveUrl";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmptyRow,
+} from "@/components/ui/DataTable";
 
 const SpecialOrderDetails = () => {
   const navigate = useNavigate();
@@ -751,37 +760,23 @@ const SpecialOrderDetails = () => {
           </div>
 
           {/* Desktop Table View */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="cms-table min-w-[720px]">
-              <thead>
-                <tr>
-                  <th>
-                    Product
-                  </th>
+          <DataTable
+            bordered={false}
+            minWidth="min-w-[720px]"
+            className="hidden md:block rounded-none border-0"
+          >
+            <TableHeader>
+              <TableRow noHover>
+                <TableHead>Product</TableHead>
+                <TableHead>Package</TableHead>
+                <TableHead>Product Size</TableHead>
+                <TableHead align="center">Quantity</TableHead>
+                <TableHead align="right">Price</TableHead>
+                <TableHead align="right">Subtotal</TableHead>
+              </TableRow>
+            </TableHeader>
 
-                  <th>
-                    Package
-                  </th>
-
-                  <th>
-                    Product Size
-                  </th>
-
-                  <th className="text-center">
-                    Quantity
-                  </th>
-
-                  <th className="text-right">
-                    Price
-                  </th>
-
-                  <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 lg:px-5">
-                    Subtotal
-                  </th>
-                </tr>
-              </thead>
-
-            <tbody>
+            <TableBody>
               {cart.length > 0 ? (
                 cart.map((cartItem, index) => {
                   const item = cartItem?.item || {};
@@ -790,12 +785,11 @@ const SpecialOrderDetails = () => {
                   const subtotal = qty * price;
 
                   return (
-                    <tr
+                    <TableRow
                       key={item?.variant_id || item?.product_id || index}
-                      className="border-b border-slate-100 dark:border-slate-800 transition last:border-0 hover:bg-slate-50/60 dark:hover:bg-slate-800/60"
                     >
                       {/* Product */}
-                      <td className="px-5 py-4">
+                      <TableCell>
                         <div className="flex items-center gap-3">
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                             {item?.product_images?.[0] ? (
@@ -808,7 +802,10 @@ const SpecialOrderDetails = () => {
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <Package size={19} className="text-slate-400 dark:text-slate-500" />
+                              <Package
+                                size={19}
+                                className="text-slate-400 dark:text-slate-500"
+                              />
                             )}
                           </div>
 
@@ -822,26 +819,26 @@ const SpecialOrderDetails = () => {
                             </p>
                           </div>
                         </div>
-                      </td>
+                      </TableCell>
 
                       {/* Package */}
-                      <td className="px-5 py-4 text-slate-600 dark:text-slate-300">
-                        {item?.package || "-"}
-                      </td>
+                      <TableCell>{item?.package || "-"}</TableCell>
 
                       {/* Product Size */}
-                      <td className="px-5 py-4">
+                      <TableCell>
                         {item?.quantity ? (
                           <span className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                             {item.quantity} {item.unit || ""}
                           </span>
                         ) : (
-                          <span className="text-slate-400 dark:text-slate-500">-</span>
+                          <span className="text-slate-400 dark:text-slate-500">
+                            -
+                          </span>
                         )}
-                      </td>
+                      </TableCell>
 
                       {/* Quantity */}
-                      <td className="px-5 py-4 text-center">
+                      <TableCell align="center">
                         <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
                           <input
                             type="number"
@@ -853,14 +850,19 @@ const SpecialOrderDetails = () => {
                             className="h-9 w-20 rounded-lg bg-transparent px-2 text-center text-sm font-semibold text-slate-700 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-500/20"
                           />
 
-                          <Pencil size={13} className="mr-2 text-slate-300 dark:text-slate-500" />
+                          <Pencil
+                            size={13}
+                            className="mr-2 text-slate-300 dark:text-slate-500"
+                          />
                         </div>
-                      </td>
+                      </TableCell>
 
                       {/* Editable Price */}
-                      <td className="px-5 py-4 text-right">
+                      <TableCell align="right">
                         <div className="inline-flex items-center gap-1">
-                          <span className="text-sm text-slate-400 dark:text-slate-500">₹</span>
+                          <span className="text-sm text-slate-400 dark:text-slate-500">
+                            ₹
+                          </span>
 
                           <input
                             type="number"
@@ -873,39 +875,34 @@ const SpecialOrderDetails = () => {
                             className="h-9 w-24 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-right text-sm font-semibold text-slate-700 dark:text-slate-100 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-500/20"
                           />
 
-                          <Pencil size={13} className="text-slate-300 dark:text-slate-500" />
+                          <Pencil
+                            size={13}
+                            className="text-slate-300 dark:text-slate-500"
+                          />
                         </div>
-                      </td>
+                      </TableCell>
 
                       {/* Auto calculated Subtotal */}
-                      <td className="px-5 py-4 text-right font-bold text-slate-800 dark:text-slate-100">
+                      <TableCell
+                        align="right"
+                        numeric
+                        className="font-bold text-slate-800 dark:text-slate-100"
+                      >
                         ₹{subtotal.toFixed(2)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               ) : (
-                <tr>
-                  <td colSpan="6" className="px-5 py-14 text-center">
-                    <div className="mx-auto flex max-w-xs flex-col items-center">
-                      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
-                        <Package size={22} className="text-slate-400 dark:text-slate-500" />
-                      </div>
-
-                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        No products found
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                        This order does not contain any products.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
+                <TableEmptyRow
+                  colSpan={6}
+                  icon={Package}
+                  title="No products found"
+                  description="This order does not contain any products."
+                />
               )}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </DataTable>
 
         {/* Total */}
         <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 px-5 py-4">

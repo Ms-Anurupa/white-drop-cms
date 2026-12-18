@@ -9,6 +9,14 @@ import productDataStore from "@/zustand/Store/productDataStore";
 import deliveryJobStore from "@/zustand/Store/deliveryJobStore";
 import OfflineAddressForm from "../OfflineAddressForm";
 import { toast } from "react-toastify";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
   // --- STORES ---
@@ -397,86 +405,85 @@ const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
 
         {/* Local Cart Table */}
         {cart.length > 0 && (
-          <div className="mt-6 cms-table-card">
-            <div className="overflow-x-auto">
-              <table className="cms-table">
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Variant</th>
-                    <th>Price</th>
-                    <th className="w-32">Quantity</th>
-                    <th className="w-16 text-center">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                {cart.map((c) => (
-                  <tr key={c.item.variant_id} className="bg-white dark:bg-slate-900">
-                    <td className="px-4 py-3 font-medium text-gray-900 dark:text-slate-100">
-                      {c.item.product_name}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-slate-300">
-                      {c.item.variant_name}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-slate-300">₹{c.item.price}</td>
-                    <td className="px-4 py-3">
-                      <div className="inline-flex items-center border border-gray-200 rounded-md bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateCartQty(c.item.variant_id, c.qty - 1)
-                          }
-                          disabled={c.qty <= 1}
-                          className="p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors rounded-l-md cursor-pointer dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
-                        >
-                          <Minus size={14} />
-                        </button>
+          <DataTable
+            className="mt-6"
+            footer={
+              <div className="px-4 py-3 flex justify-end gap-6 text-sm">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Total Items:{" "}
+                  <strong className="text-slate-900 dark:text-slate-100">
+                    {cart.length}
+                  </strong>
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  Est. Total:{" "}
+                  <strong className="text-slate-900 dark:text-slate-100">
+                    ₹{cart.reduce((acc, c) => acc + c.item.price * c.qty, 0)}
+                  </strong>
+                </span>
+              </div>
+            }
+          >
+            <TableHeader>
+              <TableRow noHover>
+                <TableHead>Product</TableHead>
+                <TableHead>Variant</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead className="w-32">Quantity</TableHead>
+                <TableHead align="center" className="w-20">
+                  Action
+                </TableHead>
+              </TableRow>
+            </TableHeader>
 
-                        <span className="w-8 text-center text-sm font-medium text-gray-900 border-x border-gray-200 py-1 dark:text-slate-100 dark:border-slate-700">
-                          {c.qty}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateCartQty(c.item.variant_id, c.qty + 1)
-                          }
-                          className="p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors rounded-r-md cursor-pointer dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-center">
+            <TableBody>
+              {cart.map((c) => (
+                <TableRow key={c.item.variant_id}>
+                  <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                    {c.item.product_name}
+                  </TableCell>
+                  <TableCell>{c.item.variant_name}</TableCell>
+                  <TableCell numeric>₹{c.item.price}</TableCell>
+                  <TableCell>
+                    <div className="inline-flex items-center border border-slate-200 rounded-md bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
                       <button
-                        onClick={() => removeCartItem(c.item.variant_id)}
-                        className="text-red-400 hover:text-red-600 dark:hover:text-red-300 transition cursor-pointer"
+                        type="button"
+                        onClick={() =>
+                          updateCartQty(c.item.variant_id, c.qty - 1)
+                        }
+                        disabled={c.qty <= 1}
+                        className="p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors rounded-l-md cursor-pointer dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
                       >
-                        <Trash2 size={16} />
+                        <Minus size={14} />
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
 
-            {/* Cart Total Summary */}
-            <div className="bg-gray-50 px-4 py-3 border-t border-gray-200 flex justify-end gap-6 text-sm dark:bg-slate-800/70 dark:border-slate-700">
-              <span className="text-gray-500 dark:text-slate-400">
-                Total Items:{" "}
-                <strong className="text-gray-900 dark:text-slate-100">{cart.length}</strong>
-              </span>
-              <span className="text-gray-500 dark:text-slate-400">
-                Est. Total:{" "}
-                <strong className="text-gray-900 dark:text-slate-100">
-                  ₹{cart.reduce((acc, c) => acc + c.item.price * c.qty, 0)}
-                </strong>
-              </span>
-            </div>
-          </div>
+                      <span className="w-8 text-center text-sm font-medium text-slate-900 border-x border-slate-200 py-1 dark:text-slate-100 dark:border-slate-700">
+                        {c.qty}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateCartQty(c.item.variant_id, c.qty + 1)
+                        }
+                        className="p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors rounded-r-md cursor-pointer dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                  </TableCell>
+                  <TableCell align="center">
+                    <button
+                      onClick={() => removeCartItem(c.item.variant_id)}
+                      className="text-red-400 hover:text-red-600 dark:hover:text-red-300 transition cursor-pointer"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
         )}
       </div>
 

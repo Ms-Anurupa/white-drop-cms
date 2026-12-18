@@ -23,6 +23,14 @@ import { SplitButton, SplitButtonItem } from "../../components/SplitButton";
 import { resolveFirebaseUrl } from "../../utils/resolveUrl";
 import excelStore from "@/zustand/Store/excelStore";
 import ExportExcelButton from "@/components/ExportExcelButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
@@ -936,48 +944,227 @@ const Order = () => {
       </div>
 
       {/* TABLE CARD */}
-      <div className="order-table-card cms-table-card relative overflow-visible">
-        {loading && (
-          <div className="pointer-events-none absolute inset-0 z-[1010] flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-900/60">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-gray-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <Loader2 size={14} className="animate-spin text-blue-600 dark:text-blue-400" />
-              Loading orders...
-            </div>
-          </div>
-        )}
-        {/* MOBILE VIEW */}
-        <div className="block sm:hidden divide-y divide-gray-100 dark:divide-slate-800 max-h-[70vh] overflow-y-auto futuristic-scroll">
-          {paginated.length === 0 ? (
-            <EmptyState />
-          ) : (
-            paginated.map((o, idx) => (
-              <div key={o.orderId} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                <div className="flex justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400 dark:text-slate-500 shrink-0">
-                        #{start + idx + 1}
-                      </span>
+      <DataTable
+        stickyHeader
+        headerZIndex={1000}
+        fixed
+        density="compact"
+        overflowVisible
+        loadingOverlay={loading}
+        loadingText="Loading orders..."
+        maxHeight="max-h-[calc(100vh-250px)]"
+        scrollClassName="futuristic-scroll"
+        className="order-table-card"
+        mobileBreakpoint="sm"
+        mobileView={
+          <div className="max-h-[70vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 futuristic-scroll">
+            {paginated.length === 0 ? (
+              <EmptyState />
+            ) : (
+              paginated.map((o, idx) => (
+                <div
+                  key={o.orderId}
+                  className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                >
+                  <div className="flex justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-400 dark:text-slate-500 shrink-0">
+                          #{start + idx + 1}
+                        </span>
 
-                      <h3 className="font-medium text-gray-900 dark:text-slate-100 truncate">
-                        {o.orderId}
-                      </h3>
+                        <h3 className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                          {o.orderId}
+                        </h3>
+                      </div>
+
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        {formatDate(o.deliveryDate)}
+                      </p>
+
+                      <div className="mt-2 flex items-center gap-2 flex-wrap">
+                        <StatusSelect
+                          order={o}
+                          onChange={handleStatusChange}
+                          disabled={updatingId === o.id}
+                          className="w-36"
+                        />
+                      </div>
                     </div>
 
-                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
-                      {formatDate(o.deliveryDate)}
-                    </p>
-
-                    <div className="mt-2 flex items-center gap-2 flex-wrap">
-                      <StatusSelect
-                        order={o}
-                        onChange={handleStatusChange}
-                        disabled={updatingId === o.id}
-                        className="w-36"
-                      />
-                    </div>
+                    <img
+                      src={resolveFirebaseUrl({
+                        folderName: "productImages",
+                        fileName:
+                          o?.orderItems?.[0]?.product?.product_images?.[0],
+                      })}
+                      alt="Product"
+                      className="w-14 h-14 rounded-lg object-cover shrink-0 border border-slate-100 dark:border-slate-800"
+                    />
                   </div>
 
+                  <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    <p className="font-medium text-slate-700 dark:text-slate-300">
+                      {o.user?.customer_name}
+                    </p>
+
+                    <p>{o.user?.phone_num}</p>
+
+                    <p>
+                      {[o.shippingAddress?.apartment, o.shippingAddress?.locality]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      navigate(`/dashboard/orders/orderDetails/${o.id}`)
+                    }
+                    className="mt-3 w-full py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Eye size={13} />
+                    View details
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        }
+        footer={
+          <div className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                {totalItems === 0
+                  ? "No results"
+                  : `Showing ${start + 1}–${Math.min(
+                      start + paginated.length,
+                      totalItems,
+                    )} of ${totalItems}`}
+              </span>
+
+              <label className="flex items-center gap-1.5">
+                <span className="hidden md:inline">Rows per page</span>
+
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+
+                    setPage(1);
+                  }}
+                  className="cursor-pointer text-xs border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <PageButton
+                onClick={() => setPage(1)}
+                disabled={currentPage === 1}
+                label="First page"
+              >
+                <ChevronsLeft size={14} />
+              </PageButton>
+
+              <PageButton
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                label="Previous page"
+              >
+                <ChevronLeft size={14} />
+              </PageButton>
+
+              <div className="flex items-center gap-1 mx-1">
+                {getPageNumbers().map((p, i) =>
+                  typeof p === "number" ? (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      aria-current={p === currentPage ? "page" : undefined}
+                      className={`min-w-8 h-8 px-1 cursor-pointer rounded-md text-xs font-medium transition ${
+                        p === currentPage
+                          ? "bg-blue-600 text-white"
+                          : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ) : (
+                    <span
+                      key={`${p}-${i}`}
+                      className="w-8 h-8 flex items-center justify-center text-slate-300 dark:text-slate-600 text-xs"
+                    >
+                      …
+                    </span>
+                  ),
+                )}
+              </div>
+
+              <PageButton
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                label="Next page"
+              >
+                <ChevronRight size={14} />
+              </PageButton>
+
+              <PageButton
+                onClick={() => setPage(totalPages)}
+                disabled={currentPage >= totalPages}
+                label="Last page"
+              >
+                <ChevronsRight size={14} />
+              </PageButton>
+            </div>
+          </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead className="w-16">Sl No.</TableHead>
+            <TableHead className="w-32">Order ID</TableHead>
+            <TableHead className="w-16">Image</TableHead>
+            <TableHead className="w-20">Total</TableHead>
+            <TableHead className="w-48">Customer</TableHead>
+            <TableHead className="w-[168px]">Order Status</TableHead>
+            <TableHead className="w-32">Payment Status</TableHead>
+            <TableHead className="w-28">Payment Mode</TableHead>
+            <TableHead className="w-36">Delivery Slot</TableHead>
+            <TableHead className="w-28">Delivery Date</TableHead>
+            <TableHead className="w-24">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {paginated.length === 0 ? (
+            <TableRow noHover>
+              <TableCell colSpan={11} className="p-0">
+                <EmptyState />
+              </TableCell>
+            </TableRow>
+          ) : (
+            paginated.map((o, idx) => (
+              <TableRow key={o.orderId} className="order-row">
+                <TableCell numeric muted>
+                  {start + idx + 1}
+                </TableCell>
+
+                <TableCell
+                  className="text-slate-900 dark:text-slate-100 whitespace-nowrap overflow-hidden text-ellipsis cursor-default"
+                  onMouseEnter={(e) => showPopover(e, o, "orderId")}
+                  onMouseLeave={hidePopover}
+                >
+                  <span className="block truncate">{o.orderId}</span>
+                </TableCell>
+
+                <TableCell>
                   <img
                     src={resolveFirebaseUrl({
                       folderName: "productImages",
@@ -985,315 +1172,142 @@ const Order = () => {
                         o?.orderItems?.[0]?.product?.product_images?.[0],
                     })}
                     alt="Product"
-                    className="w-14 h-14 rounded-lg object-cover shrink-0 border border-gray-100 dark:border-slate-800"
+                    className="w-8 h-8 rounded-md object-cover border border-slate-100 dark:border-slate-800"
                   />
-                </div>
+                </TableCell>
 
-                <div className="mt-3 text-xs text-gray-500 dark:text-slate-400 leading-relaxed">
-                  <p className="font-medium text-gray-700 dark:text-slate-300">
+                <TableCell
+                  numeric
+                  className="text-slate-900 dark:text-slate-100 whitespace-nowrap"
+                >
+                  ₹{o.orderTotal}
+                </TableCell>
+
+                <TableCell
+                  className="cursor-default"
+                  onMouseEnter={(e) => showAddressPopover(e, o, "customer")}
+                  onMouseLeave={hidePopover}
+                >
+                  <p className="truncate text-[13px] leading-4 text-slate-900 dark:text-slate-100">
                     {o.user?.customer_name}
                   </p>
 
-                  <p>{o.user?.phone_num}</p>
-
-                  <p>
-                    {[o.shippingAddress?.apartment, o.shippingAddress?.locality]
+                  <p className="mt-0.5 truncate text-xs leading-4 text-slate-500 dark:text-slate-400">
+                    {[
+                      o.user?.phone_num,
+                      [
+                        o.shippingAddress?.apartment,
+                        o.shippingAddress?.locality,
+                      ]
+                        .filter(Boolean)
+                        .join(", "),
+                    ]
                       .filter(Boolean)
-                      .join(", ")}
+                      .join(" · ")}
                   </p>
-                </div>
+                </TableCell>
 
-                <button
-                  onClick={() =>
-                    navigate(`/dashboard/orders/orderDetails/${o.id}`)
-                  }
-                  className="mt-3 w-full py-2 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
-                >
-                  <Eye size={13} />
-                  View details
-                </button>
-              </div>
-            ))
-          )}
-        </div>
+                <TableCell>
+                  <StatusSelect
+                    order={o}
+                    onChange={handleStatusChange}
+                    disabled={updatingId === o.id}
+                    className="w-36"
+                  />
+                </TableCell>
 
-        {/* DESKTOP TABLE — compact rows, light font weights */}
-        <div className="hidden sm:block max-h-[calc(100vh-250px)] overflow-x-auto overflow-y-auto futuristic-scroll">
-          <table className="cms-table table-fixed">
-            <thead
-              className="order-table-head sticky top-0"
-              style={{ zIndex: "1000" }}
-            >
-              <tr className="border-b border-transparent">
-                <th className={`w-12 ${TH_CLASS}`}>Sl No.</th>
-                <th className={`w-32 ${TH_CLASS}`}>Order ID</th>
-                <th className={`w-14 ${TH_CLASS}`}>Image</th>
-                <th className={`w-[72px] ${TH_CLASS}`}>Total</th>
-                <th className={`w-48 ${TH_CLASS}`}>Customer</th>
-                <th className={`w-[168px] ${TH_CLASS}`}>Order Status</th>
-                <th className={`w-32 ${TH_CLASS}`}>Payment Status</th>
-                <th className={`w-24 ${TH_CLASS}`}>Payment Mode</th>
-                <th className={`w-32 ${TH_CLASS}`}>Delivery Slot</th>
-                <th className={`w-[104px] ${TH_CLASS}`}>Delivery Date</th>
-                <th className={`w-20 ${TH_CLASS}`}>Action</th>
-              </tr>
-            </thead>
+                <TableCell className="whitespace-nowrap">
+                  <PaymentStatusBadge status={o.paymentStatus} />
+                </TableCell>
 
-            <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-              {paginated.length === 0 ? (
-                <tr>
-                  <td colSpan={11}>
-                    <EmptyState />
-                  </td>
-                </tr>
-              ) : (
-                paginated.map((o, idx) => (
-                  <tr key={o.orderId} className="order-row hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                    <td className="px-2.5 py-1.5 text-gray-400 dark:text-slate-500">
-                      {start + idx + 1}
-                    </td>
-
-                    <td
-                      className="px-2.5 py-1.5 text-gray-900 dark:text-slate-100 whitespace-nowrap overflow-hidden text-ellipsis cursor-default"
-                      onMouseEnter={(e) => showPopover(e, o, "orderId")}
-                      onMouseLeave={hidePopover}
-                    >
-                      <span className="block truncate">{o.orderId}</span>
-                    </td>
-
-                    <td className="px-2.5 py-1.5">
-                      <img
-                        src={resolveFirebaseUrl({
-                          folderName: "productImages",
-                          fileName:
-                            o?.orderItems?.[0]?.product?.product_images?.[0],
-                        })}
-                        alt="Product"
-                        className="w-8 h-8 rounded-md object-cover border border-gray-100 dark:border-slate-800"
-                      />
-                    </td>
-
-                    <td className="px-2.5 py-1.5 text-gray-900 dark:text-slate-100 whitespace-nowrap tabular-nums">
-                      ₹{o.orderTotal}
-                    </td>
-
-                    <td
-                      className="px-2.5 py-1.5 cursor-default"
-                      onMouseEnter={(e) => showAddressPopover(e, o, "customer")}
-                      onMouseLeave={hidePopover}
-                    >
-                      <p className="truncate text-[13px] leading-4 text-gray-900 dark:text-slate-100">
-                        {o.user?.customer_name}
-                      </p>
-
-                      <p className="mt-0.5 truncate text-xs leading-4 text-gray-500 dark:text-slate-400">
-                        {[
-                          o.user?.phone_num,
-                          [
-                            o.shippingAddress?.apartment,
-                            o.shippingAddress?.locality,
-                          ]
-                            .filter(Boolean)
-                            .join(", "),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </td>
-
-                    <td className="px-2.5 py-1.5 align-middle">
-                      <StatusSelect
-                        order={o}
-                        onChange={handleStatusChange}
-                        disabled={updatingId === o.id}
-                        className="w-36"
-                      />
-                    </td>
-
-                    <td className="px-2.5 py-1.5 whitespace-nowrap">
-                      <PaymentStatusBadge status={o.paymentStatus} />
-                    </td>
-
-                    <td className="px-2.5 py-1.5 whitespace-nowrap">
-                      <span
-                        className={`font-medium ${
-                          o.paymentMode === "PG"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : o.paymentMode === "COD"
-                              ? "text-blue-900 dark:text-blue-300"
-                              : "text-gray-700 dark:text-slate-300"
-                        }`}
-                      >
-                        {o.paymentMode === "PG"
-                          ? "Paid"
-                          : o.paymentMode === "COD"
-                            ? "COD"
-                            : o.paymentMode || "-"}
-                      </span>
-                    </td>
-
-                    <td
-                      className="px-2.5 py-1.5 cursor-default"
-                      onMouseEnter={(e) => showPopover(e, o, "deliverySlot")}
-                      onMouseLeave={hidePopover}
-                    >
-                      {o.deliverySlot?.name ? (
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-5 h-5 rounded-md bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center shrink-0 overflow-hidden">
-                            {o.deliverySlot?.icon ? (
-                              <img
-                                src={resolveFirebaseUrl({
-                                  folderName: "public",
-                                  fileName: o.deliverySlot.icon,
-                                })}
-                                alt={o.deliverySlot.name}
-                                className="w-3.5 h-3.5 object-contain"
-                              />
-                            ) : (
-                              <Clock3 size={11} className="text-blue-600 dark:text-blue-400" />
-                            )}
-                          </span>
-
-                          <div className="min-w-0">
-                            <p className="text-xs leading-4 text-gray-800 dark:text-slate-200 truncate">
-                              {o.deliverySlot.name}
-                            </p>
-
-                            {o.deliverySlot?.from && o.deliverySlot?.to && (
-                              <p className="text-[11px] leading-4 text-gray-400 dark:text-slate-500 truncate">
-                                {o.deliverySlot.from}–{o.deliverySlot.to}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400 dark:text-slate-500">—</span>
-                      )}
-                    </td>
-
-                    <td className="px-2.5 py-1.5 whitespace-nowrap">
-                      <p className="text-xs leading-4 text-gray-700 dark:text-slate-300">
-                        {formatDateOnly(o.deliveryDate)}
-                      </p>
-
-                      <p className="text-[11px] leading-4 text-gray-400 dark:text-slate-500">
-                        {formatTimeOnly(o.deliveryDate)}
-                      </p>
-                    </td>
-
-                    <td className="px-2.5 py-1.5">
-                      <button
-                        onClick={() =>
-                          navigate(`/dashboard/orders/orderDetails/${o.id}`)
-                        }
-                        className="inline-flex items-center gap-1 px-2 py-1 cursor-pointer text-xs font-normal rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 transition"
-                      >
-                        <Eye size={12} />
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-          
-        </div>
-
-        {/* PAGINATION */}
-        <div className="border-t border-gray-100 dark:border-slate-800 px-4 sm:px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-slate-400">
-            <span>
-              {totalItems === 0
-                ? "No results"
-                : `Showing ${start + 1}–${Math.min(
-                    start + paginated.length,
-                    totalItems,
-                  )} of ${totalItems}`}
-            </span>
-
-            <label className="flex items-center gap-1.5">
-              <span className="hidden md:inline">Rows per page</span>
-
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-
-                  setPage(1);
-                }}
-                className="cursor-pointer text-xs border border-gray-200 dark:border-slate-700 rounded-md px-1.5 py-1 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <PageButton
-              onClick={() => setPage(1)}
-              disabled={currentPage === 1}
-              label="First page"
-            >
-              <ChevronsLeft size={14} />
-            </PageButton>
-
-            <PageButton
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </PageButton>
-
-            <div className="flex items-center gap-1 mx-1">
-              {getPageNumbers().map((p, i) =>
-                typeof p === "number" ? (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    aria-current={p === currentPage ? "page" : undefined}
-                    className={`min-w-8 h-8 px-1 cursor-pointer rounded-md text-xs font-medium transition ${
-                      p === currentPage
-                        ? "bg-blue-600 text-white"
-                        : "text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+                <TableCell className="whitespace-nowrap">
+                  <span
+                    className={`font-medium ${
+                      o.paymentMode === "PG"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : o.paymentMode === "COD"
+                          ? "text-blue-900 dark:text-blue-300"
+                          : "text-slate-700 dark:text-slate-300"
                     }`}
                   >
-                    {p}
-                  </button>
-                ) : (
-                  <span
-                    key={`${p}-${i}`}
-                    className="w-8 h-8 flex items-center justify-center text-gray-300 dark:text-slate-600 text-xs"
-                  >
-                    …
+                    {o.paymentMode === "PG"
+                      ? "Paid"
+                      : o.paymentMode === "COD"
+                        ? "COD"
+                        : o.paymentMode || "-"}
                   </span>
-                ),
-              )}
-            </div>
+                </TableCell>
 
-            <PageButton
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              label="Next page"
-            >
-              <ChevronRight size={14} />
-            </PageButton>
+                <TableCell
+                  className="cursor-default"
+                  onMouseEnter={(e) => showPopover(e, o, "deliverySlot")}
+                  onMouseLeave={hidePopover}
+                >
+                  {o.deliverySlot?.name ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-md bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center shrink-0 overflow-hidden">
+                        {o.deliverySlot?.icon ? (
+                          <img
+                            src={resolveFirebaseUrl({
+                              folderName: "public",
+                              fileName: o.deliverySlot.icon,
+                            })}
+                            alt={o.deliverySlot.name}
+                            className="w-3.5 h-3.5 object-contain"
+                          />
+                        ) : (
+                          <Clock3
+                            size={11}
+                            className="text-blue-600 dark:text-blue-400"
+                          />
+                        )}
+                      </span>
 
-            <PageButton
-              onClick={() => setPage(totalPages)}
-              disabled={currentPage >= totalPages}
-              label="Last page"
-            >
-              <ChevronsRight size={14} />
-            </PageButton>
-          </div>
-        </div>
-      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs leading-4 text-slate-800 dark:text-slate-200 truncate">
+                          {o.deliverySlot.name}
+                        </p>
+
+                        {o.deliverySlot?.from && o.deliverySlot?.to && (
+                          <p className="text-[11px] leading-4 text-slate-400 dark:text-slate-500 truncate">
+                            {o.deliverySlot.from}–{o.deliverySlot.to}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                      —
+                    </span>
+                  )}
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap">
+                  <p className="text-xs leading-4 text-slate-700 dark:text-slate-300">
+                    {formatDateOnly(o.deliveryDate)}
+                  </p>
+
+                  <p className="text-[11px] leading-4 text-slate-400 dark:text-slate-500">
+                    {formatTimeOnly(o.deliveryDate)}
+                  </p>
+                </TableCell>
+
+                <TableCell>
+                  <button
+                    onClick={() =>
+                      navigate(`/dashboard/orders/orderDetails/${o.id}`)
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 cursor-pointer text-xs font-normal rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                  >
+                    <Eye size={12} />
+                    View
+                  </button>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </DataTable>
 
       {/* ADDRESS POPOVER */}
       {hoveredOrder && (

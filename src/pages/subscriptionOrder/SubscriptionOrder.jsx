@@ -24,6 +24,16 @@ import { resolveFirebaseUrl } from "../../utils/resolveUrl";
 import { SplitButton, SplitButtonItem } from "../../components/SplitButton";
 import Loader from "@/components/Loader";
 import ExportExcelButton from "@/components/ExportExcelButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableSkeletonRows,
+  TableEmptyRow,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -850,415 +860,375 @@ const SubscriptionOrder = () => {
       </div>
 
       {/* TABLE */}
-      <div className="cms-table-card flex min-h-0 flex-1 flex-col">
-        <div className="subscription-scroll min-h-0 flex-1 overflow-auto">
-          <table className="cms-table min-w-[1370px] table-fixed">
-            <thead className="sticky top-0 z-10">
-              <tr>
-                <th className="w-12">
-                  Sl No.
-                </th>
-                <th className="w-40">
-                  Subscription
-                </th>
-                <th className="w-44">
-                  Customer
-                </th>
-                <th className="w-48">
-                  Product
-                </th>
-                <th className="w-48">
-                  Plan
-                </th>
-                <th className="w-48">
-                  Delivery
-                </th>
-                <th className="w-28 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
-                  Amount
-                </th>
-                <th className="w-32 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
-                  Payment
-                </th>
-                <th className="w-32 px-2 py-2 text-left text-[11px] font-semibold text-white dark:text-slate-200">
-                  Status
-                </th>
-              </tr>
-            </thead>
+      <DataTable
+        fillHeight
+        stickyHeader
+        fixed
+        density="compact"
+        minWidth="min-w-[1370px]"
+        scrollClassName="subscription-scroll"
+        footer={
+          <div className="flex shrink-0 items-center justify-between px-3 py-2">
+            {/* LEFT */}
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Page{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {currentPage}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {totalPages}
+                </span>
+              </span>
 
-            <tbody className="divide-y divide-gray-50 bg-white dark:divide-slate-800 dark:bg-slate-900">
-              {/* LOADING */}
-              {subscriptionLoading ? (
-                Array.from({
-                  length: pageSize > 25 ? 8 : 7,
-                }).map((_, index) => (
-                  <tr key={index}>
-                    {Array.from({
-                      length: 9,
-                    }).map((__, cellIndex) => (
-                      <td key={cellIndex} className="px-2 py-3">
-                        <div
-                          className={`h-3 animate-pulse rounded bg-gray-100 dark:bg-slate-800 ${
-                            cellIndex === 0
-                              ? "w-6"
-                              : cellIndex === 1
-                                ? "w-32"
-                                : "w-24"
-                          }`}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : subscriptions.length === 0 ? (
-                /* EMPTY */
-                <tr>
-                  <td colSpan={9} className="px-6 py-16">
-                    <div className="flex flex-col items-center justify-center gap-2 text-gray-400 dark:text-slate-500">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-slate-800">
-                        <Repeat size={25} className="text-gray-300 dark:text-slate-600" />
-                      </div>
+              <span className="hidden text-[11px] text-slate-400 sm:block dark:text-slate-400">
+                {totalItems} subscriptions
+              </span>
 
-                      <p className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-300">
-                        No subscriptions found
-                      </p>
+              {/* PAGE SIZE */}
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <span className="text-[11px] text-slate-400 dark:text-slate-400">
+                  Rows
+                </span>
 
-                      <p className="text-xs text-gray-400 dark:text-slate-400">
-                        Try adjusting your search or filters
-                      </p>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-blue-500"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-                      {hasFilters && (
-                        <button
-                          type="button"
-                          onClick={resetFilters}
-                          className="mt-2 cursor-pointer rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
-                        >
-                          Clear filters
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                /* DATA */
-                subscriptions.map((item, index) => {
-                  const rowStatus = item?.status;
-
-                  return (
-                    <tr
-                      key={item?.id || item?.subId || index}
-                      className="transition hover:bg-slate-50 cursor-pointer dark:hover:bg-slate-800/60"
-                      title="Click to view more details"
-                      onClick={() => handleDetailsNavigate(item.id)}
-                    >
-                      {/* SL NO */}
-                      <td className="px-2 py-2 text-gray-400 dark:text-slate-500">
-                        {startIndex + index + 1}
-                      </td>
-
-                      {/* SUBSCRIPTION */}
-                      <td className="px-2 py-2">
-                        <p className="truncate font-semibold text-blue-900 dark:text-blue-400">
-                          {item?.subId || "-"}
-                        </p>
-
-                        <div className="mt-0.5 flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-400">
-                          <CalendarDays size={10} />
-
-                          {formatShortDate(item?.startDate)}
-                        </div>
-                      </td>
-
-                      {/* CUSTOMER */}
-                      <td className="px-2 py-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-                            <User size={12} />
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-gray-800 dark:text-slate-200">
-                              {item?.user?.customer_name || "Unknown"}
-                            </p>
-
-                            <p className="truncate text-[10px] text-gray-400 dark:text-slate-400">
-                              {item?.user?.phone_num || "-"}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* PRODUCT */}
-                      <td className="px-2 py-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-100 bg-gray-50 dark:border-slate-700 dark:bg-slate-800">
-                            {item?.product?.product_images?.[0] ? (
-                              <img
-                                src={resolveFirebaseUrl({
-                                  folderName: "productImages",
-                                  fileName: item.product.product_images[0],
-                                })}
-                                alt={item?.product?.product_name || "Product"}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <Package size={13} className="text-gray-400 dark:text-slate-500" />
-                            )}
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-gray-900 dark:text-slate-100">
-                              {item?.product?.product_name || "-"}
-                            </p>
-
-                            <p className="truncate text-[10px] text-gray-500 dark:text-slate-400">
-                              {item?.variant?.quantity
-                                ? `${item.variant.quantity} ${
-                                    item?.variant?.unit || ""
-                                  }`
-                                : "-"}
-
-                              {item?.variant?.package
-                                ? ` · ${item.variant.package}`
-                                : ""}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* PLAN */}
-                      <td className="px-2 py-2">
-                        <p className="truncate font-medium text-gray-900 dark:text-slate-100">
-                          {item?.plan?.name || "-"}
-                        </p>
-
-                        <p className="mt-0.5 truncate text-[10px] text-gray-500 dark:text-slate-400">
-                          {item?.durationMonths || 0} month
-                          {Number(item?.durationMonths) > 1 ? "s" : ""} ·{" "}
-                          {item?.totalDeliveries || 0} deliveries
-                        </p>
-
-                        {item?.plan?.description && (
-                          <p className="mt-0.5 truncate text-[10px] text-gray-400 dark:text-slate-500">
-                            {item.plan.description}
-                          </p>
-                        )}
-                      </td>
-
-                      {/* DELIVERY */}
-                      <td className="px-2 py-2">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 truncate font-medium text-gray-700 dark:text-slate-200">
-                            <Clock3
-                              size={11}
-                              className="shrink-0 text-gray-400 dark:text-slate-500"
-                            />
-
-                            <span className="truncate">
-                              {item?.deliverySlot?.name || "-"}
-                            </span>
-                          </div>
-
-                          {(item?.deliverySlot?.from ||
-                            item?.deliverySlot?.to) && (
-                            <p className="text-[10px] text-gray-400 dark:text-slate-400">
-                              {item?.deliverySlot?.from || ""}
-
-                              {item?.deliverySlot?.to
-                                ? ` - ${item.deliverySlot.to}`
-                                : ""}
-                            </p>
-                          )}
-
-                          <div className="flex items-center gap-1.5">
-                            <Truck
-                              size={11}
-                              className="shrink-0 text-gray-400 dark:text-slate-500"
-                            />
-
-                            <span className="truncate text-[10px] text-gray-400 dark:text-slate-400">
-                              {Array.isArray(item?.selectedDays)
-                                ? item.selectedDays
-                                    .map(
-                                      (day) =>
-                                        ({
-                                          MONDAY: "Mon",
-                                          TUESDAY: "Tue",
-                                          WEDNESDAY: "Wed",
-                                          THURSDAY: "Thu",
-                                          FRIDAY: "Fri",
-                                          SATURDAY: "Sat",
-                                          SUNDAY: "Sun",
-                                        })[day] || day,
-                                    )
-                                    .join(" · ")
-                                : "-"}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* AMOUNT */}
-                      <td className="px-2 py-2">
-                        <p className="font-semibold text-green-900 dark:text-emerald-400">
-                          {formatCurrency(item?.totalAmount)}
-                        </p>
-
-                        <p className="mt-0.5 text-[10px] text-gray-500 dark:text-slate-400">
-                          Qty {item?.qtyPerDelivery || 0} / delivery
-                        </p>
-
-                        <p className="text-[10px] text-gray-400 dark:text-slate-400">
-                          {item?.deliveriesRemaining || 0} remaining
-                        </p>
-                      </td>
-
-                      {/* PAYMENT */}
-                      <td className="px-2 py-2">
-                        <StatusPill
-                          status={item?.paymentStatus}
-                          styles={PAYMENT_STATUS_STYLES}
-                          dots={PAYMENT_STATUS_DOTS}
-                        />
-
-                        <div className="mt-1 flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-400">
-                          <CreditCard size={10} />
-
-                          <span className="truncate">
-                            {item?.paymentMode === "PG"
-                              ? "Payment Gateway"
-                              : item?.paymentMode || "-"}
-                          </span>
-                        </div>
-
-                        {item?.paymentInfo?.paymentMethod && (
-                          <p className="mt-0.5 truncate text-[10px] text-gray-400 dark:text-slate-400">
-                            {item.paymentInfo.paymentMethod}
-                          </p>
-                        )}
-                      </td>
-
-                      {/* STATUS */}
-                      <td className="px-1 py-3">
-                        {" "}
-                        {/* or whatever your td classes are */}
-                        <div
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                          }}
-                        >
-                          <SplitButton
-                            variant="outline"
-                            className="w-full"
-                            menuContent={
-                              <div className="relative z-[100]">
-                                {STATUS_OPTIONS.map((option) => (
-                                  <SplitButtonItem
-                                    key={option.value}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      e.preventDefault();
-                                      handleStatusChange(item, option.value);
-                                    }}
-                                  >
-                                    <div className="flex w-full items-center justify-between gap-3">
-                                      <div className="flex items-center gap-2">
-                                        <span
-                                          className={`h-1.5 w-1.5 rounded-full ${option.dot}`}
-                                        />
-                                        <span>{option.label}</span>
-                                      </div>
-
-                                      {rowStatus === option.value && (
-                                        <span className="text-blue-600 dark:text-blue-400">✓</span>
-                                      )}
-                                    </div>
-                                  </SplitButtonItem>
-                                ))}
-                              </div>
-                            }
-                          >
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                  STATUS_DOTS[rowStatus] || "bg-gray-400"
-                                }`}
-                              />
-                              <span className="truncate">
-                                {formatStatusLabel(rowStatus)}
-                              </span>
-                            </div>
-                          </SplitButton>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* PAGINATION */}
-        <div className="flex shrink-0 items-center justify-between border-t border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/70">
-          {/* LEFT */}
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] text-gray-500 dark:text-slate-400">
-              Page{" "}
-              <span className="font-semibold text-gray-700 dark:text-slate-200">{currentPage}</span>{" "}
-              of{" "}
-              <span className="font-semibold text-gray-700 dark:text-slate-200">{totalPages}</span>
-            </span>
-
-            <span className="hidden text-[11px] text-gray-400 sm:block dark:text-slate-400">
-              {totalItems} subscriptions
-            </span>
-
-            {/* PAGE SIZE */}
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <span className="text-[11px] text-gray-400 dark:text-slate-400">Rows</span>
-
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="h-7 cursor-pointer rounded-md border border-gray-200 bg-white px-1.5 text-[11px] text-gray-600 outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-blue-500"
+            {/* RIGHT */}
+            <div className="flex items-center gap-2">
+              <PageButton
+                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                disabled={!hasPreviousPage || subscriptionLoading}
+                label="Previous page"
               >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
+                <ChevronLeft size={14} />
+              </PageButton>
+
+              <span className="min-w-[25px] text-center text-[11px] font-medium text-slate-500 dark:text-slate-300">
+                {currentPage}
+              </span>
+
+              <PageButton
+                onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                disabled={!hasNextPage || subscriptionLoading}
+                label="Next page"
+              >
+                <ChevronRight size={14} />
+              </PageButton>
             </div>
           </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead className="w-16">Sl No.</TableHead>
+            <TableHead className="w-40">Subscription</TableHead>
+            <TableHead className="w-44">Customer</TableHead>
+            <TableHead className="w-48">Product</TableHead>
+            <TableHead className="w-48">Plan</TableHead>
+            <TableHead className="w-48">Delivery</TableHead>
+            <TableHead className="w-28">Amount</TableHead>
+            <TableHead className="w-32">Payment</TableHead>
+            <TableHead className="w-36">Status</TableHead>
+          </TableRow>
+        </TableHeader>
 
-          {/* RIGHT */}
-          <div className="flex items-center gap-2">
-            <PageButton
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={!hasPreviousPage || subscriptionLoading}
-              label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </PageButton>
+        <TableBody>
+          {subscriptionLoading ? (
+            <TableSkeletonRows rows={pageSize > 25 ? 8 : 7} cols={9} />
+          ) : subscriptions.length === 0 ? (
+            <TableEmptyRow
+              colSpan={9}
+              icon={Repeat}
+              title="No subscriptions found"
+              description="Try adjusting your search or filters"
+              action={
+                hasFilters && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="cursor-pointer rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+                  >
+                    Clear filters
+                  </button>
+                )
+              }
+            />
+          ) : (
+            subscriptions.map((item, index) => {
+              const rowStatus = item?.status;
 
-            <span className="min-w-[25px] text-center text-[11px] font-medium text-gray-500 dark:text-slate-300">
-              {currentPage}
-            </span>
+              return (
+                <TableRow
+                  key={item?.id || item?.subId || index}
+                  clickable
+                  title="Click to view more details"
+                  onClick={() => handleDetailsNavigate(item.id)}
+                >
+                  {/* SL NO */}
+                  <TableCell numeric muted>
+                    {startIndex + index + 1}
+                  </TableCell>
 
-            <PageButton
-              onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-              disabled={!hasNextPage || subscriptionLoading}
-              label="Next page"
-            >
-              <ChevronRight size={14} />
-            </PageButton>
-          </div>
-        </div>
-      </div>
+                  {/* SUBSCRIPTION */}
+                  <TableCell>
+                    <p className="truncate font-semibold text-blue-900 dark:text-blue-400">
+                      {item?.subId || "-"}
+                    </p>
+
+                    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-400">
+                      <CalendarDays size={10} />
+
+                      {formatShortDate(item?.startDate)}
+                    </div>
+                  </TableCell>
+
+                  {/* CUSTOMER */}
+                  <TableCell>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                        <User size={12} />
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-800 dark:text-slate-200">
+                          {item?.user?.customer_name || "Unknown"}
+                        </p>
+
+                        <p className="truncate text-[10px] text-slate-400 dark:text-slate-400">
+                          {item?.user?.phone_num || "-"}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+
+                  {/* PRODUCT */}
+                  <TableCell>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-100 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
+                        {item?.product?.product_images?.[0] ? (
+                          <img
+                            src={resolveFirebaseUrl({
+                              folderName: "productImages",
+                              fileName: item.product.product_images[0],
+                            })}
+                            alt={item?.product?.product_name || "Product"}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <Package
+                            size={13}
+                            className="text-slate-400 dark:text-slate-500"
+                          />
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-900 dark:text-slate-100">
+                          {item?.product?.product_name || "-"}
+                        </p>
+
+                        <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                          {item?.variant?.quantity
+                            ? `${item.variant.quantity} ${
+                                item?.variant?.unit || ""
+                              }`
+                            : "-"}
+
+                          {item?.variant?.package
+                            ? ` · ${item.variant.package}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+
+                  {/* PLAN */}
+                  <TableCell>
+                    <p className="truncate font-medium text-slate-900 dark:text-slate-100">
+                      {item?.plan?.name || "-"}
+                    </p>
+
+                    <p className="mt-0.5 truncate text-[10px] text-slate-500 dark:text-slate-400">
+                      {item?.durationMonths || 0} month
+                      {Number(item?.durationMonths) > 1 ? "s" : ""} ·{" "}
+                      {item?.totalDeliveries || 0} deliveries
+                    </p>
+
+                    {item?.plan?.description && (
+                      <p className="mt-0.5 truncate text-[10px] text-slate-400 dark:text-slate-500">
+                        {item.plan.description}
+                      </p>
+                    )}
+                  </TableCell>
+
+                  {/* DELIVERY */}
+                  <TableCell>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 truncate font-medium text-slate-700 dark:text-slate-200">
+                        <Clock3
+                          size={11}
+                          className="shrink-0 text-slate-400 dark:text-slate-500"
+                        />
+
+                        <span className="truncate">
+                          {item?.deliverySlot?.name || "-"}
+                        </span>
+                      </div>
+
+                      {(item?.deliverySlot?.from || item?.deliverySlot?.to) && (
+                        <p className="text-[10px] text-slate-400 dark:text-slate-400">
+                          {item?.deliverySlot?.from || ""}
+
+                          {item?.deliverySlot?.to
+                            ? ` - ${item.deliverySlot.to}`
+                            : ""}
+                        </p>
+                      )}
+
+                      <div className="flex items-center gap-1.5">
+                        <Truck
+                          size={11}
+                          className="shrink-0 text-slate-400 dark:text-slate-500"
+                        />
+
+                        <span className="truncate text-[10px] text-slate-400 dark:text-slate-400">
+                          {Array.isArray(item?.selectedDays)
+                            ? item.selectedDays
+                                .map(
+                                  (day) =>
+                                    ({
+                                      MONDAY: "Mon",
+                                      TUESDAY: "Tue",
+                                      WEDNESDAY: "Wed",
+                                      THURSDAY: "Thu",
+                                      FRIDAY: "Fri",
+                                      SATURDAY: "Sat",
+                                      SUNDAY: "Sun",
+                                    })[day] || day,
+                                )
+                                .join(" · ")
+                            : "-"}
+                        </span>
+                      </div>
+                    </div>
+                  </TableCell>
+
+                  {/* AMOUNT */}
+                  <TableCell>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(item?.totalAmount)}
+                    </p>
+
+                    <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                      Qty {item?.qtyPerDelivery || 0} / delivery
+                    </p>
+
+                    <p className="text-[10px] text-slate-400 dark:text-slate-400">
+                      {item?.deliveriesRemaining || 0} remaining
+                    </p>
+                  </TableCell>
+
+                  {/* PAYMENT */}
+                  <TableCell>
+                    <StatusPill
+                      status={item?.paymentStatus}
+                      styles={PAYMENT_STATUS_STYLES}
+                      dots={PAYMENT_STATUS_DOTS}
+                    />
+
+                    <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-400">
+                      <CreditCard size={10} />
+
+                      <span className="truncate">
+                        {item?.paymentMode === "PG"
+                          ? "Payment Gateway"
+                          : item?.paymentMode || "-"}
+                      </span>
+                    </div>
+
+                    {item?.paymentInfo?.paymentMethod && (
+                      <p className="mt-0.5 truncate text-[10px] text-slate-400 dark:text-slate-400">
+                        {item.paymentInfo.paymentMethod}
+                      </p>
+                    )}
+                  </TableCell>
+
+                  {/* STATUS */}
+                  <TableCell>
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                    >
+                      <SplitButton
+                        variant="outline"
+                        className="w-full"
+                        menuContent={
+                          <div className="relative z-[100]">
+                            {STATUS_OPTIONS.map((option) => (
+                              <SplitButtonItem
+                                key={option.value}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  handleStatusChange(item, option.value);
+                                }}
+                              >
+                                <div className="flex w-full items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`h-1.5 w-1.5 rounded-full ${option.dot}`}
+                                    />
+                                    <span>{option.label}</span>
+                                  </div>
+
+                                  {rowStatus === option.value && (
+                                    <span className="text-blue-600 dark:text-blue-400">
+                                      ✓
+                                    </span>
+                                  )}
+                                </div>
+                              </SplitButtonItem>
+                            ))}
+                          </div>
+                        }
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              STATUS_DOTS[rowStatus] || "bg-gray-400"
+                            }`}
+                          />
+                          <span className="truncate">
+                            {formatStatusLabel(rowStatus)}
+                          </span>
+                        </div>
+                      </SplitButton>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </DataTable>
     </div>
   );
 };

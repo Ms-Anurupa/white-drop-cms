@@ -19,6 +19,14 @@ import {
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
+    DataTable,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+} from "@/components/ui/DataTable";
+import {
     RefreshCw,
     FileText,
     Eye,
@@ -2480,146 +2488,151 @@ const setPackageEditField = (key) => (e) => {
                     No increments yet. Each raise you save will be listed here.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
-                    <table className="cms-table min-w-[560px]">
-                      <thead>
-                        <tr>
-                          <th>
-                            Effective
-                          </th>
-                          <th className="text-right">
-                            Increase
-                          </th>
-                          <th className="text-right">
-                            Base pay after
-                          </th>
-                          <th className="text-right">
-                            Net pay after
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="tabular-nums">
-                        {incrementLogs.map((r, i) => {
-                          const rawAmt = r.incAmount ?? r.amount ?? r.incrementAmount;
-                          const rawAfterBase = r.newBasePay ?? r.basePay ?? r.currentSalary;
-                          const rawBeforeBase = r.previousBasePay ?? r.prevSalary?.basePay;
-                          const prevRowBase =
-                            incrementLogs[i + 1]?.newBasePay ??
-                            incrementLogs[i + 1]?.basePay ??
-                            incrementLogs[i + 1]?.currentSalary;
+                  <DataTable
+                    bordered={false}
+                    minWidth="min-w-[560px]"
+                    className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
+                  >
+                    <TableHeader>
+                      <TableRow noHover>
+                        <TableHead className="pl-5 sm:pl-6">Effective</TableHead>
+                        <TableHead align="right">Increase</TableHead>
+                        <TableHead align="right">Base pay after</TableHead>
+                        <TableHead align="right" className="pr-5 sm:pr-6">
+                          Net pay after
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="tabular-nums">
+                      {incrementLogs.map((r, i) => {
+                        const rawAmt = r.incAmount ?? r.amount ?? r.incrementAmount;
+                        const rawAfterBase = r.newBasePay ?? r.basePay ?? r.currentSalary;
+                        const rawBeforeBase = r.previousBasePay ?? r.prevSalary?.basePay;
+                        const prevRowBase =
+                          incrementLogs[i + 1]?.newBasePay ??
+                          incrementLogs[i + 1]?.basePay ??
+                          incrementLogs[i + 1]?.currentSalary;
 
-                          const before =
-                            rawBeforeBase !== undefined &&
-                            rawBeforeBase !== null &&
-                            rawBeforeBase !== ""
-                              ? num(rawBeforeBase)
-                              : rawAfterBase !== undefined &&
-                                  rawAfterBase !== null &&
-                                  rawAfterBase !== "" &&
-                                  rawAmt !== undefined &&
-                                  rawAmt !== null &&
-                                  rawAmt !== ""
-                                ? Math.max(0, num(rawAfterBase) - num(rawAmt))
-                                : num(prevRowBase);
+                        const before =
+                          rawBeforeBase !== undefined &&
+                          rawBeforeBase !== null &&
+                          rawBeforeBase !== ""
+                            ? num(rawBeforeBase)
+                            : rawAfterBase !== undefined &&
+                                rawAfterBase !== null &&
+                                rawAfterBase !== "" &&
+                                rawAmt !== undefined &&
+                                rawAmt !== null &&
+                                rawAmt !== ""
+                              ? Math.max(0, num(rawAfterBase) - num(rawAmt))
+                              : num(prevRowBase);
 
-                          const amt =
-                            rawAmt !== undefined &&
-                            rawAmt !== null &&
-                            rawAmt !== ""
-                              ? num(rawAmt)
-                              : rawAfterBase !== undefined &&
-                                  rawAfterBase !== null &&
-                                  rawAfterBase !== "" &&
-                                  before > 0
-                                ? Math.max(0, num(rawAfterBase) - before)
-                                : 0;
+                        const amt =
+                          rawAmt !== undefined &&
+                          rawAmt !== null &&
+                          rawAmt !== ""
+                            ? num(rawAmt)
+                            : rawAfterBase !== undefined &&
+                                rawAfterBase !== null &&
+                                rawAfterBase !== "" &&
+                                before > 0
+                              ? Math.max(0, num(rawAfterBase) - before)
+                              : 0;
 
-                          const baseAfter =
-                            rawAfterBase !== undefined &&
-                            rawAfterBase !== null &&
-                            rawAfterBase !== "" &&
-                            num(rawAfterBase) > 0 &&
-                            !(amt > 0 && num(rawAfterBase) === before)
-                              ? num(rawAfterBase)
-                              : before + amt;
+                        const baseAfter =
+                          rawAfterBase !== undefined &&
+                          rawAfterBase !== null &&
+                          rawAfterBase !== "" &&
+                          num(rawAfterBase) > 0 &&
+                          !(amt > 0 && num(rawAfterBase) === before)
+                            ? num(rawAfterBase)
+                            : before + amt;
 
-                          const entryDate =
-                            r.effectiveFrom ??
-                            r.date ??
-                            r.incrementDate ??
-                            r.createdAt;
-                          const pct =
-                            amt > 0 && before > 0 ? (amt / before) * 100 : null;
-                          const netAfter =
-                            r.finalPay !== undefined &&
-                            r.finalPay !== null &&
-                            r.finalPay !== ""
-                              ? r.finalPay
-                              : baseAfter > 0
-                                ? Math.max(
-                                    0,
-                                    baseAfter -
-                                      num(r.pTax) -
-                                      num(r.employeeEsi ?? r.empeEsi) -
-                                      num(r.employerEsi ?? r.emplEsi),
-                                  )
-                                : null;
+                        const entryDate =
+                          r.effectiveFrom ??
+                          r.date ??
+                          r.incrementDate ??
+                          r.createdAt;
+                        const pct =
+                          amt > 0 && before > 0 ? (amt / before) * 100 : null;
+                        const netAfter =
+                          r.finalPay !== undefined &&
+                          r.finalPay !== null &&
+                          r.finalPay !== ""
+                            ? r.finalPay
+                            : baseAfter > 0
+                              ? Math.max(
+                                  0,
+                                  baseAfter -
+                                    num(r.pTax) -
+                                    num(r.employeeEsi ?? r.empeEsi) -
+                                    num(r.employerEsi ?? r.emplEsi),
+                                )
+                              : null;
 
-                          return (
-                            <tr
-                              key={`${entryDate || "inc"}-${i}`}
-                              className={`border-t border-stone-200 dark:border-slate-800 ${
-                                i === 0
-                                  ? "bg-teal-50/40 dark:bg-teal-950/30"
-                                  : "hover:bg-stone-50 dark:hover:bg-slate-800/60"
-                              }`}
-                            >
-                              <td className="py-3 pl-5 pr-3 sm:pl-6">
-                                <div className="flex flex-wrap items-center gap-2 font-medium text-stone-900 dark:text-slate-100">
-                                  <span>{fmtDate(entryDate)}</span>
-                                  {r.isApplied === false && (
-                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
-                                      Pending
+                        return (
+                          <TableRow
+                            key={`${entryDate || "inc"}-${i}`}
+                            className={
+                              i === 0
+                                ? "bg-teal-50/40 hover:bg-teal-50/60 dark:bg-teal-950/30 dark:hover:bg-teal-950/40"
+                                : ""
+                            }
+                          >
+                            <TableCell className="pl-5 sm:pl-6">
+                              <div className="flex flex-wrap items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
+                                <span>{fmtDate(entryDate)}</span>
+                                {r.isApplied === false && (
+                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                    Pending
+                                  </span>
+                                )}
+                              </div>
+                              {r.note && (
+                                <div
+                                  className="mt-0.5 max-w-[240px] truncate text-xs text-slate-500 dark:text-slate-400"
+                                  title={r.note}
+                                >
+                                  {r.note}
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell align="right" numeric>
+                              {amt > 0 ? (
+                                <span className="text-emerald-700 dark:text-emerald-400">
+                                  +{money(amt)}
+                                  {pct !== null && (
+                                    <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
+                                      {pct.toFixed(1)}%
                                     </span>
                                   )}
-                                </div>
-                                {r.note && (
-                                  <div
-                                    className="mt-0.5 max-w-[240px] truncate text-xs text-stone-500 dark:text-slate-400"
-                                    title={r.note}
-                                  >
-                                    {r.note}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="px-3 py-3 text-right">
-                                {amt > 0 ? (
-                                  <span className="text-emerald-700 dark:text-emerald-400">
-                                    +{money(amt)}
-                                    {pct !== null && (
-                                      <span className="ml-1 text-xs text-stone-500 dark:text-slate-400">
-                                        {pct.toFixed(1)}%
-                                      </span>
-                                    )}
-                                  </span>
-                                ) : (
-                                  <span className="text-stone-400 dark:text-slate-500">
-                                    Starting pay
-                                  </span>
-                                )}
-                              </td>
-                              <td className="px-3 py-3 text-right font-semibold text-stone-900 dark:text-slate-100">
-                                {money(baseAfter)}
-                              </td>
-                              <td className="py-3 pl-3 pr-5 text-right text-stone-600 dark:text-slate-300 sm:pr-6">
-                                {moneyOrDash(netAfter)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 dark:text-slate-500">
+                                  Starting pay
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell
+                              align="right"
+                              numeric
+                              className="font-semibold text-slate-900 dark:text-slate-100"
+                            >
+                              {money(baseAfter)}
+                            </TableCell>
+                            <TableCell
+                              align="right"
+                              numeric
+                              muted
+                              className="pr-5 sm:pr-6"
+                            >
+                              {moneyOrDash(netAfter)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </DataTable>
                 )}
 
                 {!loading && incrementLogs.length > 0 && (
@@ -3860,68 +3873,62 @@ const setPackageEditField = (key) => (e) => {
                     No transactions recorded for this loan yet.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="cms-table min-w-[540px]">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Type</th>
-                          <th className="text-right">
-                            Amount
-                          </th>
-                          <th className="text-right">
-                            Balance
-                          </th>
-                          <th>Note</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stone-100 tabular-nums dark:divide-slate-800">
-                        {activeLoanDetails.transactions.map((tx) => {
-                          const isDisbursement = tx.type === "DISBURSEMENT";
-                          return (
-                            <tr key={tx.id}>
-                              <td className="py-2.5 pr-3 text-stone-600 dark:text-slate-300">
-                                {fmtDate(tx.createdAt)}
-                              </td>
-                              <td className="px-3 py-2.5">
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
-                                    isDisbursement
-                                      ? "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
-                                      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
-                                  }`}
-                                >
-                                  {tx.type.replaceAll("_", " ")}
-                                </span>
-                                {tx.salaryLog && (
-                                  <span className="ml-1.5 text-[11px] text-stone-500 dark:text-slate-400">
-                                    ({getMonthName(tx.salaryLog.month)}{" "}
-                                    {tx.salaryLog.fy})
-                                  </span>
-                                )}
-                              </td>
-                              <td
-                                className={`px-3 py-2.5 text-right font-semibold ${
+                  <DataTable bordered={false} minWidth="min-w-[540px]">
+                    <TableHeader>
+                      <TableRow noHover>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead align="right">Amount</TableHead>
+                        <TableHead align="right">Balance</TableHead>
+                        <TableHead>Note</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="tabular-nums">
+                      {activeLoanDetails.transactions.map((tx) => {
+                        const isDisbursement = tx.type === "DISBURSEMENT";
+                        return (
+                          <TableRow key={tx.id}>
+                            <TableCell muted>
+                              {fmtDate(tx.createdAt)}
+                            </TableCell>
+                            <TableCell>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                                   isDisbursement
-                                    ? "text-amber-700 dark:text-amber-300"
-                                    : "text-emerald-700 dark:text-emerald-400"
+                                    ? "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                                    : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
                                 }`}
                               >
-                                {isDisbursement ? "+" : "−"}
-                                {money(tx.amount)}
-                              </td>
-                              <td className="px-3 py-2.5 text-right text-stone-600 dark:text-slate-300">
-                                {money(tx.balanceBefore)} → {money(tx.balanceAfter)}
-                              </td>
-                              <td className="py-2.5 pl-3 text-stone-600 dark:text-slate-400">
-                                {tx.note || "—"}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                {tx.type.replaceAll("_", " ")}
+                              </span>
+                              {tx.salaryLog && (
+                                <span className="ml-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                  ({getMonthName(tx.salaryLog.month)}{" "}
+                                  {tx.salaryLog.fy})
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell
+                              align="right"
+                              numeric
+                              className={`font-semibold ${
+                                isDisbursement
+                                  ? "text-amber-700 dark:text-amber-300"
+                                  : "text-emerald-700 dark:text-emerald-400"
+                              }`}
+                            >
+                              {isDisbursement ? "+" : "−"}
+                              {money(tx.amount)}
+                            </TableCell>
+                            <TableCell align="right" numeric muted>
+                              {money(tx.balanceBefore)} → {money(tx.balanceAfter)}
+                            </TableCell>
+                            <TableCell muted>{tx.note || "—"}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </DataTable>
                 )}
               </div>
             </div>

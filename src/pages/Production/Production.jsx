@@ -10,6 +10,14 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 10;
 
@@ -208,67 +216,20 @@ export default function Production() {
         ))}
       </div>
 
-      {/* TABLE - DESKTOP */}
-      <div className="hidden xl:block cms-table-card">
-        <div className="max-h-[430px] overflow-y-auto">
-          <table className="cms-table">
-            <thead className="sticky top-0">
-              <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Stock</th>
-                <th>Min Stock</th>
-                <th>Status</th>
-                <th>Updated</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {currentData.map((item) => (
-                <tr
-                  key={item.id}
-                  className="border-t dark:border-slate-800 hover:bg-blue-50/40 dark:hover:bg-slate-800/60 transition"
-                >
-                  <td className="px-6 py-2">
-                    <p className="font-medium dark:text-slate-100">{item.product}</p>
-                    <p className="text-xs text-gray-400 dark:text-slate-500">{item.id}</p>
-                  </td>
-
-                  <td className="px-6 py-2 text-gray-600 dark:text-slate-300">{item.category}</td>
-
-                  <td className="px-6 py-2 text-gray-600 dark:text-slate-300">
-                    {item.stock} {item.unit}
-                  </td>
-
-                  <td className="px-6 py-2 text-gray-600 dark:text-slate-300">{item.minStock}</td>
-
-                  <td className="px-6 py-2">
-                    <span
-                      className={`px-3 py-1 text-xs rounded-full ${statusColor[item.status]}`}
-                    >
-                      {item.status}
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-2 text-gray-500 dark:text-slate-400">{item.updated}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* MOBILE CARDS */}
-      <div className="grid xl:hidden gap-4 sm:grid-cols-2">
-        {currentData.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 p-5"
-          >
+      <DataTable
+        stickyHeader
+        maxHeight="max-h-[430px]"
+        mobileBreakpoint="xl"
+        mobileView={currentData.map((item) => (
+          <div key={item.id} className="p-5">
             <div className="flex justify-between">
               <div>
-                <h3 className="font-semibold dark:text-slate-100">{item.product}</h3>
-                <p className="text-xs text-gray-400 dark:text-slate-500">{item.category}</p>
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                  {item.product}
+                </h3>
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  {item.category}
+                </p>
               </div>
 
               <span
@@ -278,30 +239,74 @@ export default function Production() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mt-5 text-sm">
+            <div className="grid grid-cols-2 gap-4 mt-4 text-sm">
               <div>
-                <p className="text-gray-400 dark:text-slate-500">Stock</p>
+                <p className="text-slate-400 dark:text-slate-500">Stock</p>
                 <p className="dark:text-slate-200">{item.stock}</p>
               </div>
 
               <div>
-                <p className="text-gray-400 dark:text-slate-500">Min</p>
+                <p className="text-slate-400 dark:text-slate-500">Min</p>
                 <p className="dark:text-slate-200">{item.minStock}</p>
               </div>
 
               <div>
-                <p className="text-gray-400 dark:text-slate-500">Updated</p>
+                <p className="text-slate-400 dark:text-slate-500">Updated</p>
                 <p className="dark:text-slate-200">{item.updated}</p>
               </div>
 
               <div>
-                <p className="text-gray-400 dark:text-slate-500">ID</p>
+                <p className="text-slate-400 dark:text-slate-500">ID</p>
                 <p className="dark:text-slate-200">{item.id}</p>
               </div>
             </div>
           </div>
         ))}
-      </div>
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead>Product</TableHead>
+            <TableHead>Category</TableHead>
+            <TableHead>Stock</TableHead>
+            <TableHead>Min Stock</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Updated</TableHead>
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {currentData.map((item) => (
+            <TableRow key={item.id}>
+              <TableCell>
+                <p className="font-medium text-slate-900 dark:text-slate-100">
+                  {item.product}
+                </p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  {item.id}
+                </p>
+              </TableCell>
+
+              <TableCell>{item.category}</TableCell>
+
+              <TableCell numeric>
+                {item.stock} {item.unit}
+              </TableCell>
+
+              <TableCell numeric>{item.minStock}</TableCell>
+
+              <TableCell>
+                <span
+                  className={`px-3 py-1 text-xs rounded-full ${statusColor[item.status]}`}
+                >
+                  {item.status}
+                </span>
+              </TableCell>
+
+              <TableCell muted>{item.updated}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </DataTable>
 
       {/* PAGINATION */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">

@@ -15,6 +15,16 @@ import {
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Loader from "@/components/Loader";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableSkeletonRows,
+  TableEmptyRow,
+} from "@/components/ui/DataTable";
 
 const SpecialOrderListing = () => {
   const navigate = useNavigate();
@@ -392,419 +402,225 @@ const SpecialOrderListing = () => {
       </div>
 
       {/* Table */}
-      <div className="cms-table-card">
-        <div className="overflow-x-auto">
-          <table className="cms-table min-w-[1400px]">
-            <thead>
-              <tr>
-                <th>
-                  Sl No.
-                </th>
+      <DataTable
+        minWidth="min-w-[1200px]"
+        footer={
+          <div className="flex flex-col items-center justify-between gap-3 px-4 py-3 sm:flex-row">
+            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+              <span>Rows:</span>
 
-                <th>
-                  Customer
-                </th>
+              <select
+                value={limit}
+                onChange={(e) => {
+                  setLimit(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-8 cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 text-sm outline-none"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
 
-                <th>
-                  Contact
-                </th>
+              <span>
+                {total > 0
+                  ? `${fromRecord}-${toRecord} of ${total}`
+                  : "0 records"}
+              </span>
+            </div>
 
-                <th>
-                  Product
-                </th>
+            <div className="flex items-center gap-1">
+              {/* First */}
+              <button
+                type="button"
+                disabled={page === 1 || loading}
+                onClick={() => setPage(1)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronsLeft size={16} />
+              </button>
 
-                <th>
-                  Qty
-                </th>
+              {/* Previous */}
+              <button
+                type="button"
+                disabled={page === 1 || loading}
+                onClick={() => setPage((prev) => prev - 1)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft size={16} />
+              </button>
 
-                <th>
-                  Total
-                </th>
+              <span className="px-3 text-sm text-slate-600 dark:text-slate-300">
+                {page} / {totalPages}
+              </span>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
-                  Payment
-                </th>
+              {/* Next */}
+              <button
+                type="button"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage((prev) => prev + 1)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight size={16} />
+              </button>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
-                  Date
-                </th>
+              {/* Last */}
+              <button
+                type="button"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage(totalPages)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronsRight size={16} />
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead className="w-16">Sl No.</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead>Contact</TableHead>
+            <TableHead>Product</TableHead>
+            <TableHead>Qty</TableHead>
+            <TableHead>Total</TableHead>
+            <TableHead>Payment</TableHead>
+            <TableHead>Date</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead align="center">Action</TableHead>
+          </TableRow>
+        </TableHeader>
 
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-slate-300">
-                  Status
-                </th>
+        <TableBody>
+          {loading ? (
+            <TableSkeletonRows rows={limit > 8 ? 8 : limit} cols={10} />
+          ) : orders.length > 0 ? (
+            orders.map((order, index) => {
+              const customerName = order?.user?.customer_name || "-";
+              const phone = order?.user?.phone_num || "-";
+              const firstItem = order?.cart?.[0]?.item;
+              const itemCount = getItemCount(order);
+              const productCount = getProductCount(order);
 
-                <th className="w-16 px-2.5 py-2.5 mr-6 text-left text-xs font-semibold text-gray-500 dark:text-slate-400">
-                  Action
-                </th>
-              </tr>
-            </thead>
+              return (
+                <TableRow key={order?.id || index}>
+                  <TableCell numeric muted>
+                    {(page - 1) * limit + index + 1}
+                  </TableCell>
 
-            <tbody>
-              {loading ? (
-                Array.from({ length: limit > 8 ? 8 : limit }).map(
-                  (_, index) => (
-                    <tr
-                      key={index}
-                      className="border-b border-gray-100 dark:border-slate-800"
-                    >
-                      {Array.from({ length: 10 }).map((__, cellIndex) => (
-                        <td key={cellIndex} className="px-4 py-3">
-                          <div
-                            className={`h-3 animate-pulse rounded bg-gray-100 dark:bg-slate-800 ${
-                              cellIndex === 0
-                                ? "w-6"
-                                : cellIndex === 1
-                                  ? "w-32"
-                                  : "w-16"
-                            }`}
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  ),
-                )
-              ) : orders.length > 0 ? (
-                orders.map((order, index) => {
-                  const customerName = order?.user?.customer_name || "-";
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+                        <UserRound size={15} />
+                      </div>
 
-                  const phone = order?.user?.phone_num || "-";
-
-                  const firstItem = order?.cart?.[0]?.item;
-
-                  const itemCount = getItemCount(order);
-
-                  const productCount = getProductCount(order);
-
-                  return (
-                    <tr
-                      key={order?.id || index}
-                      className="
-                        border-b
-                        border-gray-100
-                        dark:border-slate-800
-                        transition
-                        hover:bg-gray-50
-                        dark:hover:bg-slate-800/60
-                      "
-                    >
-                      {/* Sl No */}
-                      <td className="px-4 py-3 text-gray-500 dark:text-slate-400">
-                        {(page - 1) * limit + index + 1}
-                      </td>
-
-                      {/* Customer */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="
-                              flex
-                              h-8
-                              w-8
-                              shrink-0
-                              items-center
-                              justify-center
-                              rounded-full
-                              bg-blue-50
-                              dark:bg-blue-950/60
-                              text-blue-600
-                              dark:text-blue-400
-                            "
-                          >
-                            <UserRound size={15} />
-                          </div>
-
-                          <div>
-                            <div className="font-medium text-gray-700 dark:text-slate-200">
-                              {customerName}
-                            </div>
-
-                            <div className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
-                              CUSTOMER
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Contact */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2 whitespace-nowrap text-gray-600 dark:text-slate-300">
-                          <Phone
-                            size={14}
-                            className="text-gray-400 dark:text-slate-500"
-                          />
-
-                          {phone}
-                        </div>
-                      </td>
-
-                      {/* Product */}
-                      <td className="px-4 py-3">
-                        <div className="max-w-[280px]">
-                          <div className="font-medium text-gray-700 dark:text-slate-200">
-                            {firstItem?.product_name || "-"}
-                          </div>
-
-                          <div className="mt-1 text-xs text-gray-400 dark:text-slate-500">
-                            {firstItem?.quantity
-                              ? `${firstItem.quantity} ${firstItem.unit || ""}`
-                              : "-"}
-                          </div>
-
-                          {productCount > 1 && (
-                            <div className="mt-1 text-xs text-blue-600 dark:text-blue-400">
-                              + {productCount - 1} more product
-                              {productCount - 1 !== 1 ? "s" : ""}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Qty */}
-                      <td className="px-4 py-3 text-gray-600 dark:text-slate-300">
-                        {itemCount}
-                      </td>
-
-                      {/* Total */}
-                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-800 dark:text-slate-100">
-                        ₹{Number(order?.orderTotal || 0).toFixed(2)}
-                      </td>
-
-                      {/* Payment */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <CreditCard
-                            size={14}
-                            className="text-gray-400 dark:text-slate-500"
-                          />
-
-                          <span className="text-sm font-medium text-gray-600 dark:text-slate-300">
-                            {order?.paymentMode || "-"}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Date */}
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <div className="text-gray-600 dark:text-slate-300">
-                          {formatDate(order?.createdAt)}
+                      <div>
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                          {customerName}
                         </div>
 
-                        <div className="mt-1 text-xs text-gray-400 dark:text-slate-500">
-                          {formatTime(order?.createdAt)}
+                        <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+                          CUSTOMER
                         </div>
-                      </td>
+                      </div>
+                    </div>
+                  </TableCell>
 
-                      {/* Status */}
-                      <td className="px-4 py-3">
-                        <span
-                          className={`
-                            inline-flex
-                            rounded-full
-                            border
-                            px-2.5
-                            py-1
-                            text-xs
-                            font-medium
-                            ${getStatusClass(order?.status)}
-                          `}
-                        >
-                          {order?.status || "PENDING"}
-                        </span>
-                      </td>
+                  <TableCell>
+                    <div className="flex items-center gap-2 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                      <Phone
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      {phone}
+                    </div>
+                  </TableCell>
 
-                      <td className="px-2.5 py-2.5 pr-6 m-6">
-                        <button
-                          onClick={() =>
-                            navigate(
-                              `/dashboard/special-orders/specialOrderDetails/${order.id}`,
-                            )
-                          }
-                          className="inline-flex items-center gap-1 px-2 py-1.5 cursor-pointer text-xs font-medium rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 transition"
-                        >
-                          <Eye size={12} />
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td
-                    colSpan="9"
-                    className="px-4 py-12 text-center text-sm text-gray-400 dark:text-slate-500"
+                  <TableCell>
+                    <div className="max-w-[280px]">
+                      <div className="font-medium text-slate-800 dark:text-slate-200">
+                        {firstItem?.product_name || "-"}
+                      </div>
+
+                      <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                        {firstItem?.quantity
+                          ? `${firstItem.quantity} ${firstItem.unit || ""}`
+                          : "-"}
+                      </div>
+
+                      {productCount > 1 && (
+                        <div className="mt-0.5 text-xs text-blue-600 dark:text-blue-400">
+                          + {productCount - 1} more product
+                          {productCount - 1 !== 1 ? "s" : ""}
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  <TableCell numeric>{itemCount}</TableCell>
+
+                  <TableCell
+                    numeric
+                    className="whitespace-nowrap font-semibold text-slate-800 dark:text-slate-100"
                   >
-                    No special orders found
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                    ₹{Number(order?.orderTotal || 0).toFixed(2)}
+                  </TableCell>
 
-        {/* Pagination */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 dark:border-slate-800 px-4 py-3 sm:flex-row">
-          <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400">
-            <span>Rows:</span>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <CreditCard
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      <span className="font-medium text-slate-600 dark:text-slate-300">
+                        {order?.paymentMode || "-"}
+                      </span>
+                    </div>
+                  </TableCell>
 
-            <select
-              value={limit}
-              onChange={(e) => {
-                setLimit(Number(e.target.value));
-                setPage(1);
-              }}
-              className="
-                h-8
-                cursor-pointer
-                rounded-md
-                border
-                border-gray-200
-                dark:border-slate-700
-                bg-white
-                dark:bg-slate-800
-                text-gray-700
-                dark:text-slate-200
-                px-2
-                text-sm
-                outline-none
-              "
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-            </select>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="text-slate-600 dark:text-slate-300">
+                      {formatDate(order?.createdAt)}
+                    </div>
 
-            <span>
-              {total > 0
-                ? `${fromRecord}-${toRecord} of ${total}`
-                : "0 records"}
-            </span>
-          </div>
+                    <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                      {formatTime(order?.createdAt)}
+                    </div>
+                  </TableCell>
 
-          <div className="flex items-center gap-1">
-            {/* First */}
-            <button
-              type="button"
-              disabled={page === 1 || loading}
-              onClick={() => setPage(1)}
-              className="
-                flex
-                h-8
-                w-8
-                cursor-pointer
-                items-center
-                justify-center
-                rounded-md
-                border
-                border-gray-200
-                dark:border-slate-700
-                bg-white
-                dark:bg-slate-800
-                text-gray-500
-                dark:text-slate-400
-                hover:bg-gray-50
-                dark:hover:bg-slate-700
-                disabled:cursor-not-allowed
-                disabled:opacity-40
-              "
-            >
-              <ChevronsLeft size={16} />
-            </button>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${getStatusClass(
+                        order?.status,
+                      )}`}
+                    >
+                      {order?.status || "PENDING"}
+                    </span>
+                  </TableCell>
 
-            {/* Previous */}
-            <button
-              type="button"
-              disabled={page === 1 || loading}
-              onClick={() => setPage((prev) => prev - 1)}
-              className="
-                flex
-                h-8
-                w-8
-                cursor-pointer
-                items-center
-                justify-center
-                rounded-md
-                border
-                border-gray-200
-                dark:border-slate-700
-                bg-white
-                dark:bg-slate-800
-                text-gray-500
-                dark:text-slate-400
-                hover:bg-gray-50
-                dark:hover:bg-slate-700
-                disabled:cursor-not-allowed
-                disabled:opacity-40
-              "
-            >
-              <ChevronLeft size={16} />
-            </button>
-
-            <span className="px-3 text-sm text-gray-600 dark:text-slate-300">
-              {page} / {totalPages}
-            </span>
-
-            {/* Next */}
-            <button
-              type="button"
-              disabled={page >= totalPages || loading}
-              onClick={() => setPage((prev) => prev + 1)}
-              className="
-                flex
-                h-8
-                w-8
-                cursor-pointer
-                items-center
-                justify-center
-                rounded-md
-                border
-                border-gray-200
-                dark:border-slate-700
-                bg-white
-                dark:bg-slate-800
-                text-gray-500
-                dark:text-slate-400
-                hover:bg-gray-50
-                dark:hover:bg-slate-700
-                disabled:cursor-not-allowed
-                disabled:opacity-40
-              "
-            >
-              <ChevronRight size={16} />
-            </button>
-
-            {/* Last */}
-            <button
-              type="button"
-              disabled={page >= totalPages || loading}
-              onClick={() => setPage(totalPages)}
-              className="
-                flex
-                h-8
-                w-8
-                cursor-pointer
-                items-center
-                justify-center
-                rounded-md
-                border
-                border-gray-200
-                dark:border-slate-700
-                bg-white
-                dark:bg-slate-800
-                text-gray-500
-                dark:text-slate-400
-                hover:bg-gray-50
-                dark:hover:bg-slate-700
-                disabled:cursor-not-allowed
-                disabled:opacity-40
-              "
-            >
-              <ChevronsRight size={16} />
-            </button>
-          </div>
-        </div>
-      </div>
+                  <TableCell align="center">
+                    <button
+                      onClick={() =>
+                        navigate(
+                          `/dashboard/special-orders/specialOrderDetails/${order.id}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 cursor-pointer text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                    >
+                      <Eye size={12} />
+                      View
+                    </button>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          ) : (
+            <TableEmptyRow colSpan={10} title="No special orders found" />
+          )}
+        </TableBody>
+      </DataTable>
     </div>
   );
 };

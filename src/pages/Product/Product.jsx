@@ -22,6 +22,14 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50];
 import { SplitButton, SplitButtonItem } from "../../components/SplitButton"; // adjust path
 import Loader from "../../components/Loader";
 import { resolveFirebaseUrl } from "../../utils/resolveUrl";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE", "COMING_SOON"];
 
@@ -236,29 +244,34 @@ const Product = () => {
       </div>
 
       {/* TABLE CARD — no inner scroll, the page itself scrolls */}
-      <div className="cms-table-card">
-        {/* MOBILE VIEW */}
-        <div className="block sm:hidden divide-y divide-gray-100 dark:divide-slate-800">
-          {paginated.length === 0 ? (
+      <DataTable
+        fixed
+        density="compact"
+        mobileBreakpoint="sm"
+        mobileView={
+          paginated.length === 0 ? (
             <EmptyState />
           ) : (
             paginated.map((item, index) => (
-              <div key={item.product_id} className="p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+              <div
+                key={item.product_id}
+                className="p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              >
                 <div className="flex justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-gray-400 dark:text-slate-500 shrink-0">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
                         #{start + index + 1}
                       </span>
-                      <h3 className="text-[13px] font-medium text-gray-900 dark:text-slate-100 truncate">
+                      <h3 className="text-[13px] font-medium text-slate-900 dark:text-slate-100 truncate">
                         {item.product_name}
                       </h3>
                     </div>
-                    <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-0.5 truncate">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                       {item.catch_phrase}
                     </p>
                     <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-[13px] text-gray-900 dark:text-slate-100">
+                      <span className="font-semibold text-[13px] text-slate-900 dark:text-slate-100">
                         ₹{item.variant?.price ?? item.price}
                       </span>
                       <StatusPill available={item.variant?.availability} />
@@ -270,7 +283,7 @@ const Product = () => {
                       fileName: item?.product_images?.[0],
                     })}
                     alt={item.product_name}
-                    className="w-12 h-12 rounded-md object-cover shrink-0 border border-gray-100 dark:border-slate-800"
+                    className="w-12 h-12 rounded-md object-cover shrink-0 border border-slate-100 dark:border-slate-800"
                   />
                 </div>
 
@@ -281,7 +294,7 @@ const Product = () => {
                         `/dashboard/product/editProduct/${item.product_id}`,
                       )
                     }
-                    className="flex-1 h-8 text-xs font-medium rounded-md border border-gray-200 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
+                    className="flex-1 h-8 text-xs font-medium rounded-md border border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
                   >
                     <Pencil size={12} />
                     Edit
@@ -296,231 +309,229 @@ const Product = () => {
                 </div>
               </div>
             ))
-          )}
-        </div>
+          )
+        }
+        footer={
+          <div className="px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+              <span>
+                {filtered.length === 0
+                  ? "No results"
+                  : `Showing ${start + 1}–${Math.min(
+                      start + pageSize,
+                      filtered.length,
+                    )} of ${filtered.length}`}
+              </span>
 
-        {/* DESKTOP TABLE */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="cms-table table-fixed">
-            <colgroup>
-              <col className="w-12" />
-              <col />
-              <col className="hidden md:table-column" />
-              <col className="w-14" />
-              <col className="w-20" />
-              <col className="w-28" />
-              <col className="hidden md:table-column w-16" />
-              <col className="w-40" />
-              <col className="w-20" />
-            </colgroup>
-
-            <thead>
-              <tr>
-                {[
-                  { label: "Sl No.", cls: "" },
-                  { label: "Name", cls: "" },
-                  { label: "Catch phrase", cls: "hidden md:table-cell" },
-                  { label: "Image", cls: "" },
-                  { label: "Price", cls: "" },
-                  { label: "Availability", cls: "" },
-                  { label: "Unit", cls: "hidden md:table-cell" },
-                  { label: "Status", cls: "" },
-                  { label: "Actions", cls: "" },
-                ].map((h) => (
-                  <th key={h.label} className={h.cls}>
-                    {h.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-              {paginated?.length === 0 ? (
-                <tr>
-                  <td colSpan={9}>
-                    <EmptyState />
-                  </td>
-                </tr>
-              ) : (
-                paginated.map((item, index) => (
-                  <tr
-                    key={item.product_id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-                  >
-                    <td className="px-3 py-1.5 text-gray-400 dark:text-slate-500 tabular-nums">
-                      {start + index + 1}
-                    </td>
-
-                    <td
-                      className="px-3 py-1.5 font-medium text-gray-900 dark:text-slate-100 truncate"
-                      title={item.product_name}
-                    >
-                      {item.product_name}
-                    </td>
-
-                    <td
-                      className="hidden md:table-cell px-3 py-1.5 text-gray-500 dark:text-slate-400 truncate"
-                      title={item.catch_phrase}
-                    >
-                      {item.catch_phrase}
-                    </td>
-
-                    <td className="px-3 py-1.5">
-                      <img
-                        src={resolveFirebaseUrl({
-                          folderName: "productImages",
-                          fileName: item?.product_images?.[0],
-                        })}
-                        alt={item.product_name}
-                        className="w-9 h-9 rounded-md object-cover border border-gray-100 dark:border-slate-800"
-                      />
-                    </td>
-
-                    <td className="px-3 py-1.5 font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap tabular-nums">
-                      ₹{item.variant?.price ?? "-"}
-                    </td>
-
-                    <td className="px-3 py-1.5">
-                      <StatusPill available={item.variant?.availability} />
-                    </td>
-
-                    <td className="hidden md:table-cell px-3 py-1.5 text-gray-500 dark:text-slate-400 whitespace-nowrap">
-                      {item.variant?.unit ?? "-"}
-                    </td>
-
-                    <td className="px-3 py-1.5">
-                      <ProductStatusSelect
-                        status={item.status}
-                        onChange={(newStatus) =>
-                          handleStatusChange(item.product_id, newStatus)
-                        }
-                      />
-                    </td>
-
-                    <td className="px-3 py-1.5">
-                      <div className="flex gap-1.5">
-                        <button
-                          title="Edit product"
-                          aria-label="Edit product"
-                          onClick={() =>
-                            navigate(
-                              `/dashboard/product/editProduct/${item.product_id}`,
-                            )
-                          }
-                          className="p-1.5 cursor-pointer rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100 transition"
-                        >
-                          <Pencil size={13} />
-                        </button>
-
-                        <button
-                          title="Delete product"
-                          aria-label="Delete product"
-                          onClick={() => handleHardDelete(item.product_id)}
-                          className="p-1.5 cursor-pointer rounded-md border border-red-100 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/60 transition"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* PAGINATION */}
-        <div className="border-t border-gray-200 bg-gray-50/50 dark:border-slate-800 dark:bg-slate-800/50 px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-3 text-[11px] text-gray-500 dark:text-slate-400">
-            <span>
-              {filtered.length === 0
-                ? "No results"
-                : `Showing ${start + 1}–${Math.min(
-                    start + pageSize,
-                    filtered.length,
-                  )} of ${filtered.length}`}
-            </span>
-
-            <label className="flex items-center gap-1.5">
-              <span className="hidden md:inline">Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="cursor-pointer text-[11px] border border-gray-200 rounded-md px-1.5 py-0.5 bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <PageButton
-              onClick={() => setPage(1)}
-              disabled={currentPage === 1}
-              label="First page"
-            >
-              <ChevronsLeft size={13} />
-            </PageButton>
-
-            <PageButton
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              label="Previous page"
-            >
-              <ChevronLeft size={13} />
-            </PageButton>
-
-            <div className="flex items-center gap-0.5 mx-1">
-              {getPageNumbers().map((p, i) =>
-                typeof p === "number" ? (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    aria-current={p === currentPage ? "page" : undefined}
-                    className={`min-w-7 h-7 px-1 cursor-pointer rounded-md text-[11px] font-medium transition ${
-                      p === currentPage
-                        ? "bg-blue-600 text-white"
-                        : "text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ) : (
-                  <span
-                    key={`${p}-${i}`}
-                    className="w-7 h-7 flex items-center justify-center text-gray-300 dark:text-slate-600 text-[11px]"
-                  >
-                    …
-                  </span>
-                ),
-              )}
+              <label className="flex items-center gap-1.5">
+                <span className="hidden md:inline">Rows per page</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="cursor-pointer text-[11px] border border-slate-200 rounded-md px-1.5 py-0.5 bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
-            <PageButton
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              label="Next page"
-            >
-              <ChevronRight size={13} />
-            </PageButton>
+            <div className="flex items-center gap-1">
+              <PageButton
+                onClick={() => setPage(1)}
+                disabled={currentPage === 1}
+                label="First page"
+              >
+                <ChevronsLeft size={13} />
+              </PageButton>
 
-            <PageButton
-              onClick={() => setPage(totalPages)}
-              disabled={currentPage >= totalPages}
-              label="Last page"
-            >
-              <ChevronsRight size={13} />
-            </PageButton>
+              <PageButton
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                label="Previous page"
+              >
+                <ChevronLeft size={13} />
+              </PageButton>
+
+              <div className="flex items-center gap-0.5 mx-1">
+                {getPageNumbers().map((p, i) =>
+                  typeof p === "number" ? (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      aria-current={p === currentPage ? "page" : undefined}
+                      className={`min-w-7 h-7 px-1 cursor-pointer rounded-md text-[11px] font-medium transition ${
+                        p === currentPage
+                          ? "bg-blue-600 text-white"
+                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ) : (
+                    <span
+                      key={`${p}-${i}`}
+                      className="w-7 h-7 flex items-center justify-center text-slate-300 dark:text-slate-600 text-[11px]"
+                    >
+                      …
+                    </span>
+                  ),
+                )}
+              </div>
+
+              <PageButton
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                label="Next page"
+              >
+                <ChevronRight size={13} />
+              </PageButton>
+
+              <PageButton
+                onClick={() => setPage(totalPages)}
+                disabled={currentPage >= totalPages}
+                label="Last page"
+              >
+                <ChevronsRight size={13} />
+              </PageButton>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      >
+        <colgroup>
+          <col className="w-16" />
+          <col />
+          <col className="hidden md:table-column" />
+          <col className="w-16" />
+          <col className="w-24" />
+          <col className="w-28" />
+          <col className="hidden md:table-column w-20" />
+          <col className="w-40" />
+          <col className="w-24" />
+        </colgroup>
+
+        <TableHeader>
+          <TableRow noHover>
+            {[
+              { label: "Sl No.", cls: "" },
+              { label: "Name", cls: "" },
+              { label: "Catch phrase", cls: "hidden md:table-cell" },
+              { label: "Image", cls: "" },
+              { label: "Price", cls: "" },
+              { label: "Availability", cls: "" },
+              { label: "Unit", cls: "hidden md:table-cell" },
+              { label: "Status", cls: "" },
+              { label: "Actions", cls: "" },
+            ].map((h) => (
+              <TableHead key={h.label} className={h.cls}>
+                {h.label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {paginated?.length === 0 ? (
+            <TableRow noHover>
+              <TableCell colSpan={9} className="p-0">
+                <EmptyState />
+              </TableCell>
+            </TableRow>
+          ) : (
+            paginated.map((item, index) => (
+              <TableRow key={item.product_id}>
+                <TableCell numeric muted>
+                  {start + index + 1}
+                </TableCell>
+
+                <TableCell
+                  truncate
+                  className="font-medium text-slate-900 dark:text-slate-100"
+                  title={item.product_name}
+                >
+                  {item.product_name}
+                </TableCell>
+
+                <TableCell
+                  truncate
+                  muted
+                  className="hidden md:table-cell"
+                  title={item.catch_phrase}
+                >
+                  {item.catch_phrase}
+                </TableCell>
+
+                <TableCell>
+                  <img
+                    src={resolveFirebaseUrl({
+                      folderName: "productImages",
+                      fileName: item?.product_images?.[0],
+                    })}
+                    alt={item.product_name}
+                    className="w-9 h-9 rounded-md object-cover border border-slate-100 dark:border-slate-800"
+                  />
+                </TableCell>
+
+                <TableCell
+                  numeric
+                  className="font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap"
+                >
+                  ₹{item.variant?.price ?? "-"}
+                </TableCell>
+
+                <TableCell>
+                  <StatusPill available={item.variant?.availability} />
+                </TableCell>
+
+                <TableCell muted className="hidden md:table-cell whitespace-nowrap">
+                  {item.variant?.unit ?? "-"}
+                </TableCell>
+
+                <TableCell>
+                  <ProductStatusSelect
+                    status={item.status}
+                    onChange={(newStatus) =>
+                      handleStatusChange(item.product_id, newStatus)
+                    }
+                  />
+                </TableCell>
+
+                <TableCell>
+                  <div className="flex gap-1.5">
+                    <button
+                      title="Edit product"
+                      aria-label="Edit product"
+                      onClick={() =>
+                        navigate(
+                          `/dashboard/product/editProduct/${item.product_id}`,
+                        )
+                      }
+                      className="p-1.5 cursor-pointer rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100 transition"
+                    >
+                      <Pencil size={13} />
+                    </button>
+
+                    <button
+                      title="Delete product"
+                      aria-label="Delete product"
+                      onClick={() => handleHardDelete(item.product_id)}
+                      className="p-1.5 cursor-pointer rounded-md border border-red-100 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/60 transition"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </DataTable>
     </div>
   );
 };

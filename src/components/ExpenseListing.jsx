@@ -18,6 +18,14 @@ import excelStore from "@/zustand/Store/excelStore";
 import { toast } from "react-toastify";
 import ExportModal from "./ExportExcelButton";
 import ExportExcelButton from "./ExportExcelButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const DATE_PILLS = [
   { label: "All Time", value: "" },
@@ -146,6 +154,142 @@ const ExpenseListing = () => {
   const exportType = selectedCategory?.name?.toLowerCase() === "salary" ? "salary" : "expense";
   console.log(exportType);
   console.log(selectedCategory);
+
+  const paginationFooter =
+    pagination.totalPages > 1 ? (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Page{" "}
+          <span className="font-semibold text-slate-800 dark:text-slate-200">
+            {pagination.page}
+          </span>{" "}
+          of{" "}
+          <span className="font-semibold text-slate-800 dark:text-slate-200">
+            {pagination.totalPages}
+          </span>
+        </p>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={pagination.page === 1 || showSkeleton}
+            onClick={() => setPage(1)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="First Page"
+          >
+            «
+          </button>
+
+          <button
+            type="button"
+            disabled={!pagination.hasPrevPage || showSkeleton}
+            onClick={() => setPage(pagination.page - 1)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="Previous Page"
+          >
+            ‹
+          </button>
+
+          {(() => {
+            const pages = [];
+            const total = pagination.totalPages;
+            const current = pagination.page;
+
+            let start = Math.max(1, current - 1);
+            let end = Math.min(total, current + 1);
+
+            if (current === 1) end = Math.min(total, 3);
+            if (current === total) start = Math.max(1, total - 2);
+
+            if (start > 1) {
+              pages.push(
+                <button
+                  key={1}
+                  type="button"
+                  onClick={() => setPage(1)}
+                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  1
+                </button>,
+              );
+              if (start > 2) {
+                pages.push(
+                  <span
+                    key="dots-start"
+                    className="px-1 text-xs text-slate-400 select-none dark:text-slate-500"
+                  >
+                    ...
+                  </span>,
+                );
+              }
+            }
+
+            for (let i = start; i <= end; i++) {
+              const isActive = i === current;
+              pages.push(
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setPage(i)}
+                  className={`h-8 w-8 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                    isActive
+                      ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {i}
+                </button>,
+              );
+            }
+
+            if (end < total) {
+              if (end < total - 1) {
+                pages.push(
+                  <span
+                    key="dots-end"
+                    className="px-1 text-xs text-slate-400 select-none dark:text-slate-500"
+                  >
+                    ...
+                  </span>,
+                );
+              }
+              pages.push(
+                <button
+                  key={total}
+                  type="button"
+                  onClick={() => setPage(total)}
+                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  {total}
+                </button>,
+              );
+            }
+
+            return pages;
+          })()}
+
+          <button
+            type="button"
+            disabled={!pagination.hasNextPage || showSkeleton}
+            onClick={() => setPage(pagination.page + 1)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="Next Page"
+          >
+            ›
+          </button>
+
+          <button
+            type="button"
+            disabled={pagination.page === pagination.totalPages || showSkeleton}
+            onClick={() => setPage(pagination.totalPages)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="Last Page"
+          >
+            »
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   return (
     <div className="cms-page">
@@ -310,148 +454,158 @@ const ExpenseListing = () => {
       </div>
 
       {/* Comprehensive Table */}
-      <div className="cms-table-card">
-        <div className="overflow-x-auto">
-          <table className="cms-table whitespace-nowrap">
-            <thead>
+      <DataTable nowrap footer={paginationFooter}>
+            <TableHeader>
               {/* Categorized Column Headers */}
-              <tr className="border-b border-slate-200 bg-slate-100/70 font-semibold text-slate-600 uppercase tracking-wider dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
-                <th colSpan={6} className="px-4 py-2 border-r border-slate-200 dark:border-slate-700">
+              <TableRow noHover className="bg-slate-100/80 dark:bg-slate-800">
+                <TableHead
+                  colSpan={6}
+                  className="py-2 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700"
+                >
                   Basic Expense Details
-                </th>
-                <th colSpan={7} className="px-4 py-2 border-r border-slate-200 dark:border-slate-700">
+                </TableHead>
+                <TableHead
+                  colSpan={7}
+                  className="py-2 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700"
+                >
                   Invoice & Supplier Details
-                </th>
-                <th colSpan={6} className="px-4 py-2 border-r border-slate-200 dark:border-slate-700">
+                </TableHead>
+                <TableHead
+                  colSpan={6}
+                  className="py-2 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700"
+                >
                   Tax Breakdown
-                </th>
-                <th colSpan={4} className="px-4 py-2">
+                </TableHead>
+                <TableHead
+                  colSpan={4}
+                  className="py-2 text-slate-600 dark:text-slate-300"
+                >
                   Filing Compliance
-                </th>
-              </tr>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
-                <th className="px-3 py-3 border-r border-slate-100 dark:border-slate-800">#</th>
-                <th className="px-4 py-3">Expense Details</th>
-                <th className="px-4 py-3">Expense Head</th>
-                <th className="px-3 py-3">Qty</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3 border-r border-slate-200 dark:border-slate-700">
+                </TableHead>
+              </TableRow>
+              <TableRow noHover>
+                <TableHead className="px-3 border-r border-slate-100 dark:border-slate-800">
+                  #
+                </TableHead>
+                <TableHead>Expense Details</TableHead>
+                <TableHead>Expense Head</TableHead>
+                <TableHead className="px-3">Qty</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead className="border-r border-slate-200 dark:border-slate-700">
                   Expense Date
-                </th>
+                </TableHead>
 
-                <th className="px-4 py-3">Supplier Name</th>
-                <th className="px-4 py-3">GSTIN</th>
-                <th className="px-4 py-3">Invoice #</th>
-                <th className="px-4 py-3">Invoice Type</th>
-                <th className="px-4 py-3">Invoice Date</th>
-                <th className="px-4 py-3">Invoice Value</th>
-                <th className="px-4 py-3 border-r border-slate-200 dark:border-slate-700">
+                <TableHead>Supplier Name</TableHead>
+                <TableHead>GSTIN</TableHead>
+                <TableHead>Invoice #</TableHead>
+                <TableHead>Invoice Type</TableHead>
+                <TableHead>Invoice Date</TableHead>
+                <TableHead>Invoice Value</TableHead>
+                <TableHead className="border-r border-slate-200 dark:border-slate-700">
                   Place of Supply
-                </th>
+                </TableHead>
 
-                <th className="px-4 py-3">Taxable Value</th>
-                <th className="px-4 py-3">IGST</th>
-                <th className="px-4 py-3">CGST</th>
-                <th className="px-4 py-3">SGST / UTGST</th>
-                <th className="px-4 py-3">Cess</th>
-                <th className="px-4 py-3 border-r border-slate-200 dark:border-slate-700">
+                <TableHead>Taxable Value</TableHead>
+                <TableHead>IGST</TableHead>
+                <TableHead>CGST</TableHead>
+                <TableHead>SGST / UTGST</TableHead>
+                <TableHead>Cess</TableHead>
+                <TableHead className="border-r border-slate-200 dark:border-slate-700">
                   Reverse Tax (Rate)
-                </th>
+                </TableHead>
 
-                <th className="px-4 py-3">GSTR-1 Status</th>
-                <th className="px-4 py-3">GSTR-1 Period</th>
-                <th className="px-4 py-3">GSTR-1 Date</th>
-                <th className="px-4 py-3">GSTR-3B Status</th>
-              </tr>
-            </thead>
+                <TableHead>GSTR-1 Status</TableHead>
+                <TableHead>GSTR-1 Period</TableHead>
+                <TableHead>GSTR-1 Date</TableHead>
+                <TableHead>GSTR-3B Status</TableHead>
+              </TableRow>
+            </TableHeader>
 
-            <tbody className="divide-y divide-slate-100 text-slate-700 dark:divide-slate-800 dark:text-slate-300">
+            <TableBody>
               {showSkeleton &&
                 Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={23} className="px-4 py-4">
+                  <TableRow key={i} noHover>
+                    <TableCell colSpan={23} className="py-4">
                       <div className="h-5 w-full animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
 
               {!showSkeleton &&
                 expenses.map((expense, idx) => (
-                  <tr
-                    key={expense.id}
-                    className="hover:bg-slate-50/80 transition-colors dark:hover:bg-slate-800/60"
-                  >
+                  <TableRow key={expense.id}>
                     {/* Basic Purchase Details */}
-                    <td className="px-3 py-3 font-mono text-slate-400 border-r border-slate-100 dark:text-slate-500 dark:border-slate-800">
+                    <TableCell
+                      numeric
+                      muted
+                      className="px-3 font-mono border-r border-slate-100 dark:border-slate-800"
+                    >
                       {serial(idx)}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+                    </TableCell>
+                    <TableCell className="font-semibold text-slate-900 dark:text-slate-100">
                       <div>{expense.itemName}</div>
                       {expense.notes && (
                         <div className="max-w-[180px] truncate text-[11px] font-normal text-slate-400 dark:text-slate-500">
                           {expense.notes}
                         </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {expense.category?.name || expense.category || "—"}
                       </span>
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3">
                       {expense.quantity
                         ? `${expense.quantity} ${expense.unit || ""}`.trim()
                         : "—"}
-                    </td>
-                    <td className="px-4 py-3 font-bold text-slate-900 dark:text-slate-100">
+                    </TableCell>
+                    <TableCell
+                      numeric
+                      className="font-bold text-slate-900 dark:text-slate-100"
+                    >
                       {inr(
-                        expense.category?.name === "SALARY" || expense.category?.name === "SALARY_ADVANCE"
+                        expense.category?.name === "SALARY" ||
+                          expense.category?.name === "SALARY_ADVANCE"
                           ? expense.price
                           : expense.price * expense.quantity,
                       )}
-                    </td>
-                    <td className="px-4 py-3 border-r border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    </TableCell>
+                    <TableCell
+                      muted
+                      className="border-r border-slate-200 dark:border-slate-800"
+                    >
                       {formatDate(expense.purchaseDate)}
-                    </td>
+                    </TableCell>
 
                     {/* Invoice & Supplier Details */}
-                    <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
-                      {expense.supplierName || expense.supplierName || "—"}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
+                    <TableCell className="font-medium text-slate-800 dark:text-slate-200">
+                      {expense.supplierName || "—"}
+                    </TableCell>
+                    <TableCell className="font-mono">
                       {expense.gstin || "—"}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
+                    </TableCell>
+                    <TableCell className="font-mono">
                       {expense.invoiceNumber || "—"}
-                    </td>
-                    <td className="px-4 py-3">{expense.invoiceType || "—"}</td>
-                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                      {formatDate(expense.invoiceDate)}
-                    </td>
-                    <td className="px-4 py-3 font-medium">
+                    </TableCell>
+                    <TableCell>{expense.invoiceType || "—"}</TableCell>
+                    <TableCell muted>{formatDate(expense.invoiceDate)}</TableCell>
+                    <TableCell numeric className="font-medium">
                       {inr(expense.invoiceValue)}
-                    </td>
-                    <td className="px-4 py-3 border-r border-slate-200 dark:border-slate-800">
+                    </TableCell>
+                    <TableCell className="border-r border-slate-200 dark:border-slate-800">
                       {expense.placeOfSupply || "—"}
-                    </td>
+                    </TableCell>
 
                     {/* Tax Breakdown */}
-                    <td className="px-4 py-3 font-medium">
+                    <TableCell numeric className="font-medium">
                       {inr(expense.taxableValue)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                      {inr(expense.integratedTax)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                      {inr(expense.centralTax)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                      {inr(expense.stateUtTax)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                      {inr(expense.cess)}
-                    </td>
-                    <td className="px-4 py-3 border-r border-slate-200 dark:border-slate-800">
+                    </TableCell>
+                    <TableCell numeric>{inr(expense.integratedTax)}</TableCell>
+                    <TableCell numeric>{inr(expense.centralTax)}</TableCell>
+                    <TableCell numeric>{inr(expense.stateUtTax)}</TableCell>
+                    <TableCell numeric>{inr(expense.cess)}</TableCell>
+                    <TableCell className="border-r border-slate-200 dark:border-slate-800">
                       {expense.supplyAttractReverseTax ? (
                         <span>
                           {expense.supplyAttractReverseTax}{" "}
@@ -462,42 +616,42 @@ const ExpenseListing = () => {
                       ) : (
                         "—"
                       )}
-                    </td>
+                    </TableCell>
 
                     {/* Filing Compliance */}
-                    <td className="px-4 py-3">
+                    <TableCell>
                       <StatusBadge
                         status={expense.gstr1IffGstr1A5FilingStatus}
                       />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {expense.gstr1IffGstr1A5FilingPeriod || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                    </TableCell>
+                    <TableCell muted>
                       {formatDate(expense.gstr1IffGstr1A5FilingDate)}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <StatusBadge status={expense.gstr3bFilingStatus} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
 
               {!showSkeleton && expenses.length === 0 && !error && (
-                <tr>
-                  <td colSpan={23} className="px-4 py-16 text-center">
+                <TableRow noHover>
+                  <TableCell colSpan={23} className="px-4 py-16 text-center">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                       <Inbox size={24} />
                     </div>
                     <p className="mt-3 text-base font-semibold text-slate-800 dark:text-slate-200">
                       No expense entries found
                     </p>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
 
               {!showSkeleton && error && (
-                <tr>
-                  <td colSpan={23} className="px-4 py-12 text-center">
+                <TableRow noHover>
+                  <TableCell colSpan={23} className="px-4 py-12 text-center">
                     <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
                       <AlertCircle size={20} />
                     </div>
@@ -511,158 +665,11 @@ const ExpenseListing = () => {
                     >
                       Try Again
                     </button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Numbered Pagination */}
-        {pagination.totalPages > 1 && (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-slate-100 bg-slate-50/50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-            {/* Page Info */}
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Page{" "}
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
-                {pagination.page}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
-                {pagination.totalPages}
-              </span>
-            </p>
-
-            {/* Page Controls */}
-            <div className="flex items-center gap-1.5">
-              {/* First Page (<<) */}
-              <button
-                type="button"
-                disabled={pagination.page === 1 || showSkeleton}
-                onClick={() => setPage(1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                title="First Page"
-              >
-                «
-              </button>
-
-              {/* Previous Page (<) */}
-              <button
-                type="button"
-                disabled={!pagination.hasPrevPage || showSkeleton}
-                onClick={() => setPage(pagination.page - 1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                title="Previous Page"
-              >
-                ‹
-              </button>
-
-              {/* Page Numbers */}
-              {(() => {
-                const pages = [];
-                const total = pagination.totalPages;
-                const current = pagination.page;
-
-                let start = Math.max(1, current - 1);
-                let end = Math.min(total, current + 1);
-
-                if (current === 1) end = Math.min(total, 3);
-                if (current === total) start = Math.max(1, total - 2);
-
-                if (start > 1) {
-                  pages.push(
-                    <button
-                      key={1}
-                      type="button"
-                      onClick={() => setPage(1)}
-                      className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      1
-                    </button>,
-                  );
-                  if (start > 2) {
-                    pages.push(
-                      <span
-                        key="dots-start"
-                        className="px-1 text-xs text-slate-400 select-none dark:text-slate-500"
-                      >
-                        ...
-                      </span>,
-                    );
-                  }
-                }
-
-                for (let i = start; i <= end; i++) {
-                  const isActive = i === current;
-                  pages.push(
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setPage(i)}
-                      className={`h-8 w-8 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-                        isActive
-                          ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
-                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                      }`}
-                    >
-                      {i}
-                    </button>,
-                  );
-                }
-
-                if (end < total) {
-                  if (end < total - 1) {
-                    pages.push(
-                      <span
-                        key="dots-end"
-                        className="px-1 text-xs text-slate-400 select-none dark:text-slate-500"
-                      >
-                        ...
-                      </span>,
-                    );
-                  }
-                  pages.push(
-                    <button
-                      key={total}
-                      type="button"
-                      onClick={() => setPage(total)}
-                      className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      {total}
-                    </button>,
-                  );
-                }
-
-                return pages;
-              })()}
-
-              {/* Next Page (>) */}
-              <button
-                type="button"
-                disabled={!pagination.hasNextPage || showSkeleton}
-                onClick={() => setPage(pagination.page + 1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                title="Next Page"
-              >
-                ›
-              </button>
-
-              {/* Last Page (>>) */}
-              <button
-                type="button"
-                disabled={
-                  pagination.page === pagination.totalPages || showSkeleton
-                }
-                onClick={() => setPage(pagination.totalPages)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                title="Last Page"
-              >
-                »
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+            </TableBody>
+          </DataTable>
     </div>
   );
 };

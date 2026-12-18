@@ -12,6 +12,14 @@ import {
 } from "../../utils/salaryHelper";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 10;
 const BACK_ROUTE = "/dashboard/employee-list";
@@ -375,103 +383,95 @@ const EmployeeSalary = () => {
           </dl>
 
           {/* Payment table */}
-          <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
-            <table className="cms-table min-w-[1000px]">
-              <thead>
-                <tr>
-                  <th>Period</th>
-                  <th className="text-right">ESI NO</th>
-                  <th className="text-right">Base pay</th>
-                  <th className="text-right">
-                    Prof. Tax
-                  </th>
-                  <th className="text-right">
-                    Employer Cont.(ESI)
-                  </th>
-                  <th className="text-right">
-                    Employee Cont.(ESI)
-                  </th>
-                  <th className="text-right">Bonus</th>
-                  <th className="text-right">Overtime</th>
-                  <th className="text-right">LOP</th>
-                  <th className="text-right">
-                    Total payout
-                  </th>
-                </tr>
-              </thead>
+          <DataTable
+            bordered={false}
+            minWidth="min-w-[1000px]"
+            className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
+          >
+            <TableHeader>
+              <TableRow noHover>
+                <TableHead className="pl-5 sm:pl-6">Period</TableHead>
+                <TableHead align="right">ESI NO</TableHead>
+                <TableHead align="right">Base pay</TableHead>
+                <TableHead align="right">Prof. Tax</TableHead>
+                <TableHead align="right">Employer Cont.(ESI)</TableHead>
+                <TableHead align="right">Employee Cont.(ESI)</TableHead>
+                <TableHead align="right">Bonus</TableHead>
+                <TableHead align="right">Overtime</TableHead>
+                <TableHead align="right">LOP</TableHead>
+                <TableHead align="right" className="pr-5 sm:pr-6">
+                  Total payout
+                </TableHead>
+              </TableRow>
+            </TableHeader>
 
-              <tbody className="tabular-nums">
-                {records.map((r, i) => {
-                  // Records are newest first, so the next row is the previous payment
-                  console.log(r);
-                  return (
-                    <tr
-                      key={r.id || i}
-                      className={`border-t border-stone-200 dark:border-slate-800 ${
-                        i === 0
-                          ? "bg-teal-50/40 dark:bg-teal-950/30"
-                          : "hover:bg-stone-50 dark:hover:bg-slate-800/60"
-                      }`}
-                    >
-                      <td className="py-3 pl-5 pr-3 sm:pl-6">
-                        <div className="font-medium text-stone-900 dark:text-slate-100">
-                          {getMonthName(r.month)} {r.fy}
-                        </div>
-                        <div className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
-                          Saved {fmtDate(r.createdAt)}
-                        </div>
-                        {r.note && (
-                          <div
-                            className="mt-0.5 max-w-[220px] truncate text-xs text-stone-500 dark:text-slate-400"
-                            title={r.note}
-                          >
-                            {r.note}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-right text-stone-600 dark:text-slate-300">
-                        {r?.employees?.salary?.esiNo}
-                      </td>
+            <TableBody className="tabular-nums">
+              {records.map((r, i) => (
+                <TableRow
+                  key={r.id || i}
+                  className={
+                    i === 0
+                      ? "bg-teal-50/40 hover:bg-teal-50/60 dark:bg-teal-950/30 dark:hover:bg-teal-950/40"
+                      : ""
+                  }
+                >
+                  <TableCell className="pl-5 sm:pl-6">
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                      {getMonthName(r.month)} {r.fy}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      Saved {fmtDate(r.createdAt)}
+                    </div>
+                    {r.note && (
+                      <div
+                        className="mt-0.5 max-w-[220px] truncate text-xs text-slate-500 dark:text-slate-400"
+                        title={r.note}
+                      >
+                        {r.note}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell align="right" numeric>
+                    {r?.employees?.salary?.esiNo}
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right text-stone-700 dark:text-slate-300">
-                        {money(r.basePay)}
-                      </td>
+                  <TableCell align="right" numeric>
+                    {money(r.basePay)}
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right text-stone-600 dark:text-slate-300">
-                        <Amount value={r.pTax} />
-                      </td>
+                  <TableCell align="right" numeric>
+                    <Amount value={r.pTax} />
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right text-stone-600 dark:text-slate-300">
-                        <Amount value={r.employerEsi} />
-                      </td>
+                  <TableCell align="right" numeric>
+                    <Amount value={r.employerEsi} />
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right text-stone-600 dark:text-slate-300">
-                        <Amount value={r.employeeEsi} />
-                      </td>
+                  <TableCell align="right" numeric>
+                    <Amount value={r.employeeEsi} />
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right text-stone-600 dark:text-slate-300">
-                        <Amount value={r.bonus} />
-                      </td>
+                  <TableCell align="right" numeric>
+                    <Amount value={r.bonus} />
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right text-stone-600 dark:text-slate-300">
-                        <Amount value={r.overtime} />
-                      </td>
+                  <TableCell align="right" numeric>
+                    <Amount value={r.overtime} />
+                  </TableCell>
 
-                      <td className="px-3 py-3 text-right">
-                        <Amount value={r.lop} negative />
-                      </td>
+                  <TableCell align="right" numeric>
+                    <Amount value={r.lop} negative />
+                  </TableCell>
 
-                      <td className="py-3 pl-3 pr-5 text-right sm:pr-6">
-                        <div className="font-semibold text-stone-900 dark:text-slate-100">
-                          {money(inHandOf(r))}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  <TableCell align="right" numeric className="pr-5 sm:pr-6">
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {money(inHandOf(r))}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
 
           {/* Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3 text-sm text-stone-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400 sm:px-6">

@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
 import { Search, Plus, ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 10;
 
@@ -144,15 +152,125 @@ const LocalityManager = () => {
       </div>
 
       {/* ── TABLE ── */}
-      <div className="cms-table-card">
-        {/* Mobile Cards */}
-        <div className="sm:hidden p-3 space-y-3">
-          {paginated.map((l) => (
-            <div key={l.id} className="border rounded-lg p-3 space-y-2 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="flex justify-between">
-                <h3 className="font-semibold dark:text-slate-100">{l.name}</h3>
+      <DataTable
+        mobileBreakpoint="sm"
+        mobileView={
+          <div className="p-3 space-y-3">
+            {paginated.map((l) => (
+              <div
+                key={l.id}
+                className="border rounded-lg p-3 space-y-2 dark:border-slate-800 dark:bg-slate-800/40"
+              >
+                <div className="flex justify-between">
+                  <h3 className="font-semibold dark:text-slate-100">
+                    {l.name}
+                  </h3>
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${
+                      l.status === "Active"
+                        ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        : "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300"
+                    }`}
+                  >
+                    {l.status}
+                  </span>
+                </div>
+
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Pincode: {l.pincode}
+                </p>
+
+                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>{l.addedBy}</span>
+                  <span>{l.createdAt}</span>
+                </div>
+
+                <button
+                  onClick={() => toggleStatus(l.id)}
+                  className="w-full text-xs border rounded-lg py-2 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  Toggle Status
+                </button>
+              </div>
+            ))}
+          </div>
+        }
+        footer={
+          <div className="flex justify-between items-center px-4 py-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {filtered.length === 0
+                ? "No data"
+                : `${start + 1}–${Math.min(
+                    start + PAGE_SIZE,
+                    filtered.length,
+                  )} of ${filtered.length}`}
+            </p>
+
+            <div className="flex gap-2 items-center">
+              <button
+                onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <ChevronLeft size={16} />
+              </button>
+
+              <span className="text-xs dark:text-slate-300">
+                {page} / {totalPages || 1}
+              </span>
+
+              <button
+                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            {[
+              "Sr. No.",
+              "Locality Name",
+              "Pincode",
+              "Added By",
+              "Created At",
+              "Edit",
+              "Status",
+              "Set Status",
+            ].map((h) => (
+              <TableHead key={h}>{h}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {paginated.map((l, index) => (
+            <TableRow key={l.id}>
+              <TableCell numeric muted>
+                {start + index + 1}
+              </TableCell>
+
+              <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                {l.name}
+              </TableCell>
+
+              <TableCell>{l.pincode}</TableCell>
+
+              <TableCell>{l.addedBy}</TableCell>
+
+              <TableCell muted>{l.createdAt}</TableCell>
+
+              <TableCell>
+                <button className="text-blue-600 text-xs dark:text-blue-400">
+                  Edit
+                </button>
+              </TableCell>
+
+              <TableCell>
                 <span
-                  className={`text-xs px-2 py-1 rounded-full ${
+                  className={`px-2 py-1 text-xs rounded-full ${
                     l.status === "Active"
                       ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                       : "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300"
@@ -160,128 +278,28 @@ const LocalityManager = () => {
                 >
                   {l.status}
                 </span>
-              </div>
+              </TableCell>
 
-              <p className="text-sm text-gray-500 dark:text-slate-400">Pincode: {l.pincode}</p>
-
-              <div className="flex justify-between text-xs text-gray-500 dark:text-slate-400">
-                <span>{l.addedBy}</span>
-                <span>{l.createdAt}</span>
-              </div>
-
-              <button
-                onClick={() => toggleStatus(l.id)}
-                className="w-full text-xs border rounded-lg py-2 hover:bg-gray-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                Toggle Status
-              </button>
-            </div>
+              <TableCell>
+                <button
+                  onClick={() => toggleStatus(l.id)}
+                  className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 ${
+                    l.status === "Active"
+                      ? "bg-green-500"
+                      : "bg-slate-300 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ${
+                      l.status === "Active" ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </TableCell>
+            </TableRow>
           ))}
-        </div>
-
-        {/* Desktop Table */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="cms-table">
-            <thead>
-              <tr>
-                {[
-                  "Sr. No.",
-                  "Locality Name",
-                  "Pincode",
-                  "Added By",
-                  "Created At",
-                  "Edit",
-                  "Status",
-                  "Set Status",
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody className="dark:divide-y dark:divide-slate-800 dark:text-slate-300">
-              {paginated.map((l, index) => (
-                <tr key={l.id} className=" hover:bg-gray-50 transition dark:hover:bg-slate-800/60">
-                  <td className="px-3 py-3">{start + index + 1}</td>
-
-                  <td className="px-3 py-3 font-medium dark:text-slate-100">{l.name}</td>
-
-                  <td className="px-3 py-3">{l.pincode}</td>
-
-                  <td className="px-3 py-3">{l.addedBy}</td>
-
-                  <td className="px-3 py-3 text-gray-500 dark:text-slate-400">{l.createdAt}</td>
-
-                  <td className="px-3 py-3">
-                    <button className="text-blue-600 text-xs dark:text-blue-400">Edit</button>
-                  </td>
-
-                  <td className="px-3 py-3">
-                    <span
-                      className={`px-2 py-1 text-xs rounded-full ${
-                        l.status === "Active"
-                          ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300"
-                      }`}
-                    >
-                      {l.status}
-                    </span>
-                  </td>
-
-                  <td className="px-3 py-3">
-                    <button
-                      onClick={() => toggleStatus(l.id)}
-                      className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 ${
-                        l.status === "Active" ? "bg-green-500" : "bg-gray-300 dark:bg-slate-700"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ${
-                          l.status === "Active"
-                            ? "translate-x-6"
-                            : "translate-x-1"
-                        }`}
-                      />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex justify-between items-center px-4 py-3 bg-gray-50 border-t dark:bg-slate-800/50 dark:border-slate-800">
-          <p className="text-xs text-gray-500 dark:text-slate-400">
-            {filtered.length === 0
-              ? "No data"
-              : `${start + 1}–${Math.min(
-                  start + PAGE_SIZE,
-                  filtered.length,
-                )} of ${filtered.length}`}
-          </p>
-
-          <div className="flex gap-2 items-center">
-            <button
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <ChevronLeft size={16} />
-            </button>
-
-            <span className="text-xs dark:text-slate-300">
-              {page} / {totalPages || 1}
-            </span>
-
-            <button
-              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-              className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      </div>
+        </TableBody>
+      </DataTable>
 
       {/* ── MODAL ── */}
       {openModal && (

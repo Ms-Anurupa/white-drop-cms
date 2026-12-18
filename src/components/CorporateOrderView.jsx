@@ -24,6 +24,14 @@ import corporateDataStore from "../zustand/Store/corporateDataStore";
 import Loader from "./Loader";
 import AddOfflinePaymentModal from "./AddOfflinePaymentModal"; // Ensure the path is correct
 import AddOrderItemModal from "./AddOrderItemModal";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 // Shared Status Mappings
 const DELIVERY_STATUS_STYLES = {
@@ -412,49 +420,42 @@ const CorporateOrderView = () => {
 
                 {Array.isArray(orderDetails?.items) &&
                   orderDetails.items.length > 0 && (
-                    <div className="cms-table-card overflow-x-auto">
-                      <table className="cms-table whitespace-nowrap">
-                        <thead>
-                          <tr>
-                            <th>#</th>
-                            <th>
-                              Order Date
-                            </th>
-                            <th>Qty</th>
-                            <th className="text-right">
-                              Price/Unit
-                            </th>
-                            <th className="text-right">
-                              Total
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-                          {orderDetails.items.map((item, idx) => (
-                            <tr
-                              key={idx}
-                              className="transition hover:bg-gray-50/50 dark:hover:bg-slate-800/60"
+                    <DataTable nowrap>
+                      <TableHeader>
+                        <TableRow noHover>
+                          <TableHead>#</TableHead>
+                          <TableHead>Order Date</TableHead>
+                          <TableHead>Qty</TableHead>
+                          <TableHead align="right">Price/Unit</TableHead>
+                          <TableHead align="right">Total</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {orderDetails.items.map((item, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell numeric muted>
+                              {idx + 1}
+                            </TableCell>
+                            <TableCell>
+                              {formatShortDate(item.orderDate)}
+                            </TableCell>
+                            <TableCell>
+                              {item.qty} {item.unit}
+                            </TableCell>
+                            <TableCell align="right" numeric>
+                              {formatCurrency(item.pricePerUnit)}
+                            </TableCell>
+                            <TableCell
+                              align="right"
+                              numeric
+                              className="font-medium text-slate-900 dark:text-slate-100"
                             >
-                              <td className="px-4 py-3 text-gray-500 dark:text-slate-400">
-                                {idx + 1}
-                              </td>
-                              <td className="px-4 py-3 text-gray-700 dark:text-slate-300">
-                                {formatShortDate(item.orderDate)}
-                              </td>
-                              <td className="px-4 py-3 text-gray-700 dark:text-slate-300">
-                                {item.qty} {item.unit}
-                              </td>
-                              <td className="px-4 py-3 text-right text-gray-600 dark:text-slate-400">
-                                {formatCurrency(item.pricePerUnit)}
-                              </td>
-                              <td className="px-4 py-3 text-right font-medium text-gray-900 dark:text-slate-100">
-                                {formatCurrency(item.itemTotalPrice)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                              {formatCurrency(item.itemTotalPrice)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </DataTable>
                   )}
 
                 {/* DELIVERY NOTE */}
@@ -555,53 +556,57 @@ const CorporateOrderView = () => {
                 </div>
 
                 {offlinePaymentLogs.length > 0 ? (
-                  <div className="overflow-x-auto">
-                    <table className="cms-table whitespace-nowrap">
-                      <thead>
-                        <tr>
-                          <th>
-                            Date & Time
-                          </th>
-                          <th>Mode</th>
-                          <th className="text-right">
-                            Due Before
-                          </th>
-                          <th className="text-right text-emerald-600 dark:text-emerald-400">
-                            Amount Received
-                          </th>
-                          <th className="text-right">
-                            Due After
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-                        {offlinePaymentLogs.map((log) => (
-                          <tr
-                            key={log.id}
-                            className="transition hover:bg-gray-50/50 dark:hover:bg-slate-800/60"
+                  <DataTable
+                    bordered={false}
+                    nowrap
+                    className="rounded-none border-0 shadow-none"
+                  >
+                    <TableHeader>
+                      <TableRow noHover>
+                        <TableHead>Date & Time</TableHead>
+                        <TableHead>Mode</TableHead>
+                        <TableHead align="right">Due Before</TableHead>
+                        <TableHead
+                          align="right"
+                          className="text-emerald-600 dark:text-emerald-400"
+                        >
+                          Amount Received
+                        </TableHead>
+                        <TableHead align="right">Due After</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {offlinePaymentLogs.map((log) => (
+                        <TableRow key={log.id}>
+                          <TableCell muted>
+                            {formatShortDate(log.createdAt, true)}
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-flex rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                              {log.paymentMode}
+                            </span>
+                          </TableCell>
+                          <TableCell align="right" numeric muted>
+                            {formatCurrency(log.dueBefore)}
+                          </TableCell>
+                          <TableCell
+                            align="right"
+                            numeric
+                            className="font-semibold text-emerald-600 dark:text-emerald-400"
                           >
-                            <td className="px-4 py-3 text-gray-600 dark:text-slate-300">
-                              {formatShortDate(log.createdAt, true)}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className="inline-flex rounded bg-gray-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:text-slate-300">
-                                {log.paymentMode}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-right text-gray-500 dark:text-slate-400">
-                              {formatCurrency(log.dueBefore)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                              +{formatCurrency(log.paymentRec)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-medium text-gray-800 dark:text-slate-100">
-                              {formatCurrency(log.dueAfter)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            +{formatCurrency(log.paymentRec)}
+                          </TableCell>
+                          <TableCell
+                            align="right"
+                            numeric
+                            className="font-medium text-slate-800 dark:text-slate-100"
+                          >
+                            {formatCurrency(log.dueAfter)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </DataTable>
                 ) : (
                   <div className="p-8 text-center text-sm text-gray-400 dark:text-slate-500">
                     No offline payments recorded yet.

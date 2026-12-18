@@ -9,6 +9,14 @@ import {
   Users,
   Plus,
 } from "lucide-react";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/DataTable";
 
 
 const PAGE_SIZES = [10, 25, 50];
@@ -67,76 +75,70 @@ function Avatar({ name }) {
 function EmployeeRow({ emp }) {
   const navigate = useNavigate();
   return (
-    <>
-      <tr
-        className={`border-t border-stone-200 transition-colors hover:bg-stone-50 dark:border-slate-800 dark:hover:bg-slate-800/60`}
-      >
-        <td className="py-3 pl-4 pr-2 sm:pl-6"></td>
+    <TableRow>
+      <TableCell className="pl-4 pr-2 sm:pl-6" />
 
-        <td className="px-2 py-3">
-          <div className="flex items-center gap-3">
-            <Avatar name={emp.empName} />
+      <TableCell>
+        <div className="flex items-center gap-3">
+          <Avatar name={emp.empName} />
 
-            <div className="min-w-0">
-              <div className="truncate font-medium text-stone-900 dark:text-slate-100">
-                {emp.empName}
-              </div>
+          <div className="min-w-0">
+            <div className="truncate font-medium text-slate-900 dark:text-slate-100">
+              {emp.empName}
+            </div>
 
-              <div className="truncate text-xs text-stone-500 dark:text-slate-400">
-                {emp.empEmail || "No email"}
-              </div>
+            <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+              {emp.empEmail || "No email"}
             </div>
           </div>
-        </td>
+        </div>
+      </TableCell>
 
-        <td className="px-3 py-3 tabular-nums text-stone-700 dark:text-slate-300">
-          {emp.empPhone}
-        </td>
+      <TableCell numeric>{emp.empPhone}</TableCell>
 
-        <td className="hidden max-w-[260px] px-3 py-3 text-stone-600 dark:text-slate-300 lg:table-cell">
-          <span className="line-clamp-2">{emp.empAddress || "—"}</span>
-        </td>
+      <TableCell className="hidden max-w-[260px] lg:table-cell">
+        <span className="line-clamp-2">{emp.empAddress || "—"}</span>
+      </TableCell>
 
-        <td className="px-3 py-3 text-right tabular-nums">
-          <div className="text-xs text-stone-500 dark:text-slate-400">
-            Joined{" "}
-            {new Date(emp.createdAt).toLocaleDateString("en-IN", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </div>
-        </td>
+      <TableCell align="right" numeric>
+        <div className="text-xs text-slate-500 dark:text-slate-400">
+          Joined{" "}
+          {new Date(emp.createdAt).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+        </div>
+      </TableCell>
 
-        <td className="px-3 py-3 text-center">
-          <button
-            type="button"
-            onClick={() =>
-              navigate(`/dashboard/manage-employee/${emp.id}`, {
-                state: { employeeId: emp.id, employee: emp },
-              })
-            }
-            className="cursor-pointer rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Manage Employee
-          </button>
-        </td>
+      <TableCell align="center">
+        <button
+          type="button"
+          onClick={() =>
+            navigate(`/dashboard/manage-employee/${emp.id}`, {
+              state: { employeeId: emp.id, employee: emp },
+            })
+          }
+          className="cursor-pointer rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          Manage Employee
+        </button>
+      </TableCell>
 
-        <td className="px-3 py-3 text-center pr-4 sm:pr-6">
-          <button
-            type="button"
-            onClick={() =>
-              navigate(`/dashboard/employee-salary/${emp.id}`, {
-                state: { employeeId: emp.id, employee: emp },
-              })
-            }
-            className="cursor-pointer rounded-lg bg-stone-100 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-200 hover:text-stone-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
-          >
-            View
-          </button>
-        </td>
-      </tr>
-    </>
+      <TableCell align="center" className="pr-4 sm:pr-6">
+        <button
+          type="button"
+          onClick={() =>
+            navigate(`/dashboard/employee-salary/${emp.id}`, {
+              state: { employeeId: emp.id, employee: emp },
+            })
+          }
+          className="cursor-pointer rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+        >
+          View
+        </button>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -292,158 +294,150 @@ const EmployeeList = () => {
       </div>
 
       {/* Table */}
-      <div className="cms-table-card">
-        <div className="overflow-x-auto">
-          <table className="cms-table min-w-[720px]">
-            <thead>
-              <tr>
-                <th className="w-12">
-                  <span className="sr-only">Expand</span>
-                </th>
+      <DataTable
+        minWidth="min-w-[720px]"
+        footer={
+          <>
+            {error && (
+              <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+                <p className="text-sm text-slate-700 dark:text-slate-300">
+                  {typeof error === "string"
+                    ? error
+                    : "Couldn't load employees. Check your connection and try again."}
+                </p>
 
-                <th>Employee</th>
-                <th>Phone</th>
-
-                <th className="hidden lg:table-cell">
-                  Address
-                </th>
-
-                <th className="text-right">
-                  Joining Date
-                </th>
-
-                <th className="text-center">
-                  Manage Employee
-                </th>
-                <th>Salary History</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {loading && !employees.length ? (
-                <SkeletonRows count={Math.min(limit, 6)} />
-              ) : error ? null : employees.length ? (
-                employees.map((emp) => (
-                  <EmployeeRow
-                    key={emp.id}
-                    emp={emp}
-                    open={expandedId === emp.id}
-                    onToggle={() =>
-                      setExpandedId((id) => (id === emp.id ? null : emp.id))
-                    }
-                  />
-                ))
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Error */}
-        {error && (
-          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <p className="text-sm text-stone-700 dark:text-slate-300">
-              {typeof error === "string"
-                ? error
-                : "Couldn't load employees. Check your connection and try again."}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setReloadKey((k) => k + 1)}
-              className="cursor-pointer rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {/* Empty */}
-        {!loading && !error && employees.length === 0 && (
-          <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-slate-800 dark:text-slate-400">
-              <Icon d={ICONS.users} className="h-5 w-5" />
-            </div>
-
-            <p className="text-sm font-medium text-stone-800 dark:text-slate-100">
-              {filtered
-                ? "No employees match your filters"
-                : "No employees yet"}
-            </p>
-
-            <p className="text-sm text-stone-500 dark:text-slate-400">
-              {filtered
-                ? "Try a different name or phone number, or clear the status filter."
-                : "Employees you add will show up here."}
-            </p>
-
-            {filtered && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setStatus("");
-                }}
-                className="cursor-pointer mt-2 text-sm font-medium text-teal-700 hover:underline dark:text-teal-400"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Footer / pagination */}
-        {!error && meta.totalItems > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400 sm:px-6">
-            <div className="flex items-center gap-3">
-              <span className="tabular-nums">
-                {from}–{to} of {meta.totalItems}
-              </span>
-
-              <label className="flex items-center gap-2">
-                <span className="text-stone-500 dark:text-slate-400">Rows</span>
-
-                <select
-                  value={limit}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                  className="rounded-md border border-stone-300 bg-white py-1 pl-2 pr-6 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  className="cursor-pointer rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                 >
-                  {PAGE_SIZES.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+                  Try again
+                </button>
+              </div>
+            )}
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1 || loading}
-                aria-label="Previous page"
-                className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md border border-stone-300 bg-white hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <Icon d={ICONS.left} />
-              </button>
+            {!loading && !error && employees.length === 0 && (
+              <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <Icon d={ICONS.users} className="h-5 w-5" />
+                </div>
 
-              <span className="px-2 tabular-nums">
-                Page {meta.currentPage} of {meta.totalPages}
-              </span>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                  {filtered
+                    ? "No employees match your filters"
+                    : "No employees yet"}
+                </p>
 
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-                disabled={page >= meta.totalPages || loading}
-                aria-label="Next page"
-                className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md border border-stone-300 bg-white hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <Icon d={ICONS.right} />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {filtered
+                    ? "Try a different name or phone number, or clear the status filter."
+                    : "Employees you add will show up here."}
+                </p>
+
+                {filtered && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setStatus("");
+                    }}
+                    className="cursor-pointer mt-2 text-sm font-medium text-teal-700 hover:underline dark:text-teal-400"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!error && meta.totalItems > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-slate-600 dark:text-slate-400 sm:px-6">
+                <div className="flex items-center gap-3">
+                  <span className="tabular-nums">
+                    {from}–{to} of {meta.totalItems}
+                  </span>
+
+                  <label className="flex items-center gap-2">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Rows
+                    </span>
+
+                    <select
+                      value={limit}
+                      onChange={(e) => setLimit(Number(e.target.value))}
+                      className="rounded-md border border-slate-300 bg-white py-1 pl-2 pr-6 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      {PAGE_SIZES.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page <= 1 || loading}
+                    aria-label="Previous page"
+                    className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Icon d={ICONS.left} />
+                  </button>
+
+                  <span className="px-2 tabular-nums">
+                    Page {meta.currentPage} of {meta.totalPages}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPage((p) => Math.min(meta.totalPages, p + 1))
+                    }
+                    disabled={page >= meta.totalPages || loading}
+                    aria-label="Next page"
+                    className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Icon d={ICONS.right} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        }
+      >
+        <TableHeader>
+          <TableRow noHover>
+            <TableHead className="w-12">
+              <span className="sr-only">Expand</span>
+            </TableHead>
+            <TableHead>Employee</TableHead>
+            <TableHead>Phone</TableHead>
+            <TableHead className="hidden lg:table-cell">Address</TableHead>
+            <TableHead align="right">Joining Date</TableHead>
+            <TableHead align="center">Manage Employee</TableHead>
+            <TableHead align="center">Salary History</TableHead>
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {loading && !employees.length ? (
+            <SkeletonRows count={Math.min(limit, 6)} />
+          ) : error ? null : employees.length ? (
+            employees.map((emp) => (
+              <EmployeeRow
+                key={emp.id}
+                emp={emp}
+                open={expandedId === emp.id}
+                onToggle={() =>
+                  setExpandedId((id) => (id === emp.id ? null : emp.id))
+                }
+              />
+            ))
+          ) : null}
+        </TableBody>
+      </DataTable>
     </div>
   );
 };
