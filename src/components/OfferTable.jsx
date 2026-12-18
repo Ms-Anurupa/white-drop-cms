@@ -80,10 +80,9 @@ const OfferTable = ({
 
   const handleDeleteOffer = async (offer) => {
     if (!offer) return;
-    const isCurrentlyActive = offer.calculatedStatus === "ACTIVE";
-    const newStatus = !isCurrentlyActive;
-    const actionText = isCurrentlyActive ? "deactivate" : "activate";
-
+    const newStatus = !offer.isActive;
+    const actionText = newStatus ? "activate" : "deactivate";
+    
     try {
       setDeletingOfferId(offer.offerId);
       await deleteOffer({ offerId: offer.offerId, status: newStatus });

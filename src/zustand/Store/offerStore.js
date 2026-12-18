@@ -213,12 +213,12 @@ const useOfferStore = create((set) => ({
     },
     
     deleteOffer: async (payload) => {
+        console.log(payload);
         try {
             set({
                 deleting: true,
                 deleteError: null,
             });
-
             const res = await api.post("/admin/deleteOffer", payload, {
                 withAuth: true,
             });
