@@ -6,6 +6,7 @@ import { useConfirm } from "./ConfirmProvider";
 import { resolveFirebaseUrl } from "../utils/resolveUrl";
 import { ArrowLeft, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import subscriptionStore from "@/zustand/Store/subscriptionStore";
+import useOfferStore from "@/zustand/Store/offerStore";
 
 /* ---------- UI-only helpers (no business logic) ---------- */
 
@@ -52,6 +53,8 @@ const EditProduct = () => {
   );
   const activeSubPlans = subscriptionStore((state) => state.activeSubPlans);
   const getActiveSubPlan = subscriptionStore((state) => state.getActiveSubPlan);
+  const offers = useOfferStore((state) => state.offers);
+  const getAllOffers = useOfferStore((state) => state.getAllOffers);
 
   const [productList, setProductList] = useState({
     product_name: "",
@@ -60,8 +63,10 @@ const EditProduct = () => {
     images: [],
     variants: [],
     subPlanIds: [],
+    offerIds: [],
   });
   const [planSearch, setPlanSearch] = useState("");
+  const [offerSearch, setOfferSearch] = useState("");
 
   // Fetch units
   useEffect(() => {
@@ -80,6 +85,16 @@ const EditProduct = () => {
     });
   }, []);
 
+  useEffect(() => {
+    getAllOffers({
+      page: 1,
+      limit: 100,
+      search: "",
+    }).catch(() => {
+      toast.error("Failed to fetch offers");
+    });
+  }, []);
+
   // Fetch product and prefill
   useEffect(() => {
     const fetchProduct = async () => {
@@ -92,6 +107,16 @@ const EditProduct = () => {
               (variant.subPlans || []).map((plan) => plan.id),
             ),
           ),
+        ];
+
+        const existingOfferIds = [
+          ...new Set([
+            ...(store.product?.offerIds || []),
+            ...(store.product?.offers || []).map((offer) => offer.offerId || offer.id),
+            ...(store.product?.variants || []).flatMap((variant) =>
+              (variant.offers || []).map((offer) => offer.offerId || offer.id),
+            ),
+          ].filter(Boolean)),
         ];
 
         setProductList({
@@ -113,6 +138,7 @@ const EditProduct = () => {
               }))
             : [],
           subPlanIds: existingSubPlanIds,
+          offerIds: existingOfferIds,
         });
       } catch {
         toast.error("Failed to fetch product");
@@ -135,6 +161,24 @@ const EditProduct = () => {
       .toLowerCase()
       .includes(planSearch.toLowerCase()),
   );
+
+  const handleOfferToggle = (offerId) => {
+    setProductList((prev) => ({
+      ...prev,
+      offerIds: prev.offerIds.includes(offerId)
+        ? prev.offerIds.filter((id) => id !== offerId)
+        : [...prev.offerIds, offerId],
+    }));
+  };
+
+  const filteredOffers = (offers || []).filter((offer) => {
+    const query = offerSearch.toLowerCase();
+    return (
+      (offer.offerLabel || "").toLowerCase().includes(query) ||
+      (offer.offerCode || "").toLowerCase().includes(query) ||
+      (offer.description || "").toLowerCase().includes(query)
+    );
+  });
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
@@ -240,7 +284,8 @@ const EditProduct = () => {
         ),
 
         variants: productList.variants,
-        subPlanIds: productList.subPlanIds
+        subPlanIds: productList.subPlanIds,
+        offerIds: productList.offerIds,
       };
 
       formData.append("productData", JSON.stringify(payload));
@@ -735,6 +780,131 @@ const EditProduct = () => {
                         {plan.description && (
                           <p className="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                             {plan.description}
+                          </p>
+                        )}
+                      </div>
+
+                      {selected && (
+                        <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                          Selected
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* Offers */}
+        <Card
+          title="Offers"
+          subtitle="Select which offers are available for this product"
+          action={
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              {productList.offerIds.length} selected
+            </span>
+          }
+        >
+          <div className="space-y-4">
+            {/* Search */}
+            <input
+              type="text"
+              value={offerSearch}
+              onChange={(e) => setOfferSearch(e.target.value)}
+              placeholder="Search offers by name or code..."
+              className={inputClass}
+            />
+
+            {/* Select all / Clear */}
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {filteredOffers.length} offers available
+              </p>
+
+              <div className="flex gap-3 text-sm font-medium">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProductList((prev) => ({
+                      ...prev,
+                      offerIds: [
+                        ...new Set([
+                          ...prev.offerIds,
+                          ...filteredOffers
+                            .map((offer) => offer.offerId || offer.id)
+                            .filter(Boolean),
+                        ]),
+                      ],
+                    }))
+                  }
+                  className="cursor-pointer text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                >
+                  Select all
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProductList((prev) => ({
+                      ...prev,
+                      offerIds: [],
+                    }))
+                  }
+                  className="cursor-pointer text-red-500 hover:text-red-600"
+                >
+                  Clear all
+                </button>
+              </div>
+            </div>
+
+            {/* Offers */}
+            {filteredOffers.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 py-10 text-center">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  No offers found.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {filteredOffers.map((offer) => {
+                  const id = offer.offerId || offer.id;
+                  const selected = productList.offerIds.includes(id);
+
+                  return (
+                    <label
+                      key={id}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+                        selected
+                          ? "border-indigo-500 bg-indigo-50/70 dark:border-indigo-500 dark:bg-indigo-950/30"
+                          : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => handleOfferToggle(id)}
+                        className="h-4 w-4 cursor-pointer accent-indigo-600"
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            {offer.offerLabel || offer.offerCode || "Untitled offer"}
+                          </p>
+                          {offer.calculatedStatus && (
+                            <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                              {offer.calculatedStatus}
+                            </span>
+                          )}
+                        </div>
+
+                        {(offer.offerCode || offer.description) && (
+                          <p className="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
+                            {offer.offerCode
+                              ? `${offer.offerCode}${offer.description ? ` · ${offer.description}` : ""}`
+                              : offer.description}
                           </p>
                         )}
                       </div>

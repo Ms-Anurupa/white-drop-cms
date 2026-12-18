@@ -7,37 +7,30 @@ import {
   Tag,
   AlertCircle,
   Loader2,
-  ListTree,
   Search,
   ChevronLeft,
   ChevronRight,
-  SlidersHorizontal,
-  CheckCircle2,
-  CircleOff,
-  Database,
 } from "lucide-react";
 
 import useOfferStore from "../zustand/Store/offerStore";
 import useThemeStore from "@/zustand/Store/themeStore";
 
 const LIGHT_THEME_VARS = {
-  "--bg": "#F7F8FC",
+  "--bg": "#F8FAFC",
   "--panel": "#FFFFFF",
   "--panel-soft": "#F8FAFC",
   "--panel-2": "#F1F5F9",
-  "--line": "#E7EAF0",
-  "--line-dark": "#D8DDE7",
-  "--text": "#111827",
-  "--muted": "#64748B",
-  "--muted-2": "#94A3B8",
-  "--primary": "#5B5BD6",
-  "--primary-dark": "#4848B8",
-  "--primary-soft": "rgba(91, 91, 214, 0.09)",
-  "--danger": "#E5484D",
-  "--danger-soft": "rgba(229, 72, 77, 0.08)",
-  "--success": "#159A72",
-  "--success-soft": "rgba(21, 154, 114, 0.09)",
-  "--warning": "#D97706",
+  "--line": "#E2E8F0",
+  "--line-dark": "#CBD5E1",
+  "--text": "#0F172A",
+  "--muted": "#475569",
+  "--muted-2": "#64748B",
+  "--primary": "#4F46E5",
+  "--primary-soft": "rgba(79, 70, 229, 0.08)",
+  "--danger": "#DC2626",
+  "--danger-soft": "rgba(220, 38, 38, 0.08)",
+  "--success": "#059669",
+  "--success-soft": "rgba(5, 150, 105, 0.1)",
 };
 
 const DARK_THEME_VARS = {
@@ -47,21 +40,19 @@ const DARK_THEME_VARS = {
   "--panel-2": "#1E293B",
   "--line": "#1E293B",
   "--line-dark": "#334155",
-  "--text": "#F1F5F9",
-  "--muted": "#94A3B8",
+  "--text": "#F8FAFC",
+  "--muted": "#CBD5E1",
   "--muted-2": "#94A3B8",
   "--primary": "#818CF8",
-  "--primary-dark": "#6366F1",
   "--primary-soft": "rgba(129, 140, 248, 0.14)",
   "--danger": "#F87171",
   "--danger-soft": "rgba(248, 113, 113, 0.14)",
   "--success": "#34D399",
   "--success-soft": "rgba(52, 211, 153, 0.14)",
-  "--warning": "#FBBF24",
 };
 
 const SCOPED_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
 
 #offer-type-root {
   font-family: 'DM Sans', system-ui, sans-serif;
@@ -71,108 +62,48 @@ const SCOPED_CSS = `
   font-family: 'Manrope', sans-serif;
 }
 
-#offer-type-root .mono {
-  font-family: 'JetBrains Mono', monospace;
-}
-
-#offer-type-root button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
+#offer-type-root button,
 #offer-type-root input {
   font-family: inherit;
 }
 
-#offer-type-root .scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #CBD5E1 transparent;
-}
-
-.dark #offer-type-root .scrollbar {
-  scrollbar-color: #334155 transparent;
-}
-
-#offer-type-root .scrollbar::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-#offer-type-root .scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-#offer-type-root .scrollbar::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 10px;
-}
-
-.dark #offer-type-root .scrollbar::-webkit-scrollbar-thumb {
-  background: #334155;
+#offer-type-root button {
+  cursor: pointer;
 }
 
 #offer-type-root .fadein {
-  animation: offerFade 0.22s ease both;
+  animation: offerFade 0.2s ease both;
 }
 
 @keyframes offerFade {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-#offer-type-root .card-hover {
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
+#offer-type-root .offer-card {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
-#offer-type-root .card-hover:hover {
+#offer-type-root .offer-card:hover {
   transform: translateY(-2px);
-  box-shadow:
-    0 14px 35px rgba(15, 23, 42, 0.07),
-    0 3px 8px rgba(15, 23, 42, 0.04);
-  border-color: #D9DDF0 !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+  border-color: var(--line-dark) !important;
 }
 
-.dark #offer-type-root .card-hover:hover {
-  box-shadow:
-    0 14px 35px rgba(0, 0, 0, 0.35),
-    0 3px 8px rgba(0, 0, 0, 0.25);
-  border-color: #334155 !important;
+.dark #offer-type-root .offer-card:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
 #offer-type-root .search-input:focus {
   outline: none;
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 4px var(--primary-soft);
-}
-
-#offer-type-root .filter-pill {
-  transition: all 160ms ease;
-}
-
-#offer-type-root .filter-pill:hover {
-  transform: translateY(-1px);
-}
-
-#offer-type-root .property-row {
-  transition: background 150ms ease;
-}
-
-#offer-type-root .property-row:hover {
-  background: #EEF1F7 !important;
-}
-
-.dark #offer-type-root .property-row:hover {
-  background: #283548 !important;
+  box-shadow: 0 0 0 3px var(--primary-soft);
 }
 `;
 
@@ -181,7 +112,6 @@ const ACCENT_PALETTE = [
   "#D97706",
   "#7C3AED",
   "#059669",
-  "#65A30D",
   "#2563EB",
   "#DB2777",
   "#EA580C",
@@ -189,43 +119,22 @@ const ACCENT_PALETTE = [
 ];
 
 function accentFor(name = "") {
-  let h = 0;
-
+  let hash = 0;
   for (let i = 0; i < name.length; i++) {
-    h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
   }
-
-  return ACCENT_PALETTE[h % ACCENT_PALETTE.length];
+  return ACCENT_PALETTE[hash % ACCENT_PALETTE.length];
 }
 
 function useScopedStyles() {
   useEffect(() => {
     const style = document.createElement("style");
-
     style.innerHTML = SCOPED_CSS;
     document.head.appendChild(style);
-
     return () => {
       document.head.removeChild(style);
     };
   }, []);
-}
-
-function IconBadge({ Icon, color, size = 15 }) {
-  return (
-    <span
-      style={{
-        width: size + 18,
-        height: size + 18,
-        background: `${color}12`,
-        color,
-        border: `1px solid ${color}20`,
-      }}
-      className="inline-flex shrink-0 items-center justify-center rounded-xl"
-    >
-      <Icon size={size} />
-    </span>
-  );
 }
 
 function ConfirmDialog({
@@ -246,34 +155,37 @@ function ConfirmDialog({
       className="fixed inset-0 z-[60] flex items-center justify-center p-4"
       style={{
         background: isDark ? "rgba(2,6,23,0.72)" : "rgba(15,23,42,0.42)",
-        backdropFilter: "blur(5px)",
+        backdropFilter: "blur(4px)",
       }}
     >
       <div
-        className="fadein w-full max-w-[410px] overflow-hidden rounded-2xl shadow-2xl"
+        className="fadein w-full max-w-[440px] overflow-hidden rounded-2xl shadow-2xl"
         style={{
           background: "var(--panel)",
           border: "1px solid var(--line)",
         }}
       >
         <div className="p-6">
-          <div className="flex items-start gap-3">
-            <IconBadge
-              Icon={AlertCircle}
-              color={danger ? (isDark ? "#F87171" : "#E5484D") : (isDark ? "#818CF8" : "#5B5BD6")}
-              size={18}
-            />
+          <div className="flex items-start gap-3.5">
+            <span
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+              style={{
+                background: danger ? "var(--danger-soft)" : "var(--primary-soft)",
+                color: danger ? "var(--danger)" : "var(--primary)",
+              }}
+            >
+              <AlertCircle size={20} />
+            </span>
 
             <div className="min-w-0">
               <div
-                className="display text-[15px] font-bold"
+                className="display text-[17px] font-bold"
                 style={{ color: "var(--text)" }}
               >
                 {title}
               </div>
-
               <div
-                className="mt-1.5 text-[13px] leading-5"
+                className="mt-1.5 text-[14px] leading-6"
                 style={{ color: "var(--muted)" }}
               >
                 {body}
@@ -283,7 +195,7 @@ function ConfirmDialog({
         </div>
 
         <div
-          className="flex justify-end gap-2 px-6 py-4"
+          className="flex justify-end gap-2.5 px-6 py-4"
           style={{
             borderTop: "1px solid var(--line)",
             background: "var(--panel-soft)",
@@ -293,7 +205,7 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="rounded-lg px-4 py-2 text-[12px] font-semibold disabled:opacity-50"
+            className="rounded-xl px-4 py-2 text-[14px] font-semibold disabled:opacity-50"
             style={{
               color: "var(--muted)",
               background: "var(--panel)",
@@ -307,12 +219,18 @@ function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="flex items-center gap-2 rounded-lg px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-60"
+            className="flex items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold text-white disabled:opacity-60"
             style={{
-              background: danger ? (isDark ? "#DC2626" : "var(--danger)") : (isDark ? "#4F46E5" : "var(--primary)"),
+              background: danger
+                ? isDark
+                  ? "#DC2626"
+                  : "var(--danger)"
+                : isDark
+                  ? "#4F46E5"
+                  : "var(--primary)",
             }}
           >
-            {loading && <Loader2 size={14} className="animate-spin" />}
+            {loading && <Loader2 size={15} className="animate-spin" />}
             {confirmLabel}
           </button>
         </div>
@@ -324,29 +242,32 @@ function ConfirmDialog({
 function SkeletonCard() {
   return (
     <div
-      className="animate-pulse rounded-2xl p-5"
+      className="animate-pulse rounded-2xl p-6"
       style={{
         background: "var(--panel)",
         border: "1px solid var(--line)",
       }}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex gap-3">
-          <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800" />
-
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-slate-200 dark:bg-slate-800" />
           <div>
-            <div className="h-4 w-32 rounded bg-slate-100 dark:bg-slate-800" />
-            <div className="mt-2 h-3 w-48 rounded bg-slate-100 dark:bg-slate-800" />
+            <div className="h-5 w-36 rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="mt-2 h-4 w-20 rounded-full bg-slate-200 dark:bg-slate-800" />
           </div>
         </div>
-
-        <div className="h-7 w-16 rounded-full bg-slate-100 dark:bg-slate-800" />
+        <div className="flex gap-2">
+          <div className="h-9 w-9 rounded-lg bg-slate-200 dark:bg-slate-800" />
+          <div className="h-9 w-9 rounded-lg bg-slate-200 dark:bg-slate-800" />
+        </div>
       </div>
 
-      <div className="mt-6 space-y-2">
-        <div className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800" />
-        <div className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800" />
-        <div className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800" />
+      <div className="mt-4 h-4 w-full rounded bg-slate-200 dark:bg-slate-800" />
+      <div className="mt-2 h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+
+      <div className="mt-6 space-y-3">
+        <div className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800/70" />
+        <div className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800/70" />
       </div>
     </div>
   );
@@ -359,34 +280,20 @@ const OfferType = () => {
   const isDark = resolvedTheme === "dark";
   const themeVars = isDark ? DARK_THEME_VARS : LIGHT_THEME_VARS;
 
-
-  // ZUSTAND
-
-
   const getAllOfferTypes = useOfferStore((state) => state.getAllOfferTypes);
-
   const offerTypes = useOfferStore((state) => state.offerTypes);
-
   const loading = useOfferStore((state) => state.loading);
-
   const error = useOfferStore((state) => state.error);
-
   const updateOfferTypeStatus = useOfferStore(
     (state) => state.updateOfferTypeStatus,
   );
-
   const deleteOfferType = useOfferStore((state) => state.deleteOfferType);
-
-
-  // PAGINATION
-
 
   const [page, setPage] = useState(1);
   const [limit] = useState(9);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-
   const [status, setStatus] = useState("");
 
   const [pagination, setPagination] = useState({
@@ -396,29 +303,17 @@ const OfferType = () => {
     totalPages: 1,
   });
 
-
-  // LOCAL STATE
-
-
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [statusLoadingId, setStatusLoadingId] = useState(null);
 
-
-  // SEARCH DEBOUNCE
-
-
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search.trim());
+      setPage(1);
     }, 450);
-
     return () => clearTimeout(timer);
   }, [search]);
-
-
-  // FETCH OFFER TYPES
-
 
   useEffect(() => {
     let cancelled = false;
@@ -437,8 +332,8 @@ const OfferType = () => {
         if (response?.pagination) {
           setPagination(response.pagination);
         }
-      } catch (error) {
-        console.error("Failed to fetch offer types:", error);
+      } catch (err) {
+        console.error("Failed to fetch offer types:", err);
       }
     };
 
@@ -449,18 +344,6 @@ const OfferType = () => {
     };
   }, [getAllOfferTypes, page, limit, debouncedSearch, status]);
 
-
-  // RESET PAGE WHEN FILTER CHANGES
-
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, status]);
-
-
-  // STATUS COUNTERS
-
-
   const activeCount = useMemo(
     () => offerTypes.filter((item) => item.isActive).length,
     [offerTypes],
@@ -470,10 +353,6 @@ const OfferType = () => {
     () => offerTypes.filter((item) => !item.isActive).length,
     [offerTypes],
   );
-
-
-  // STATUS TOGGLE
-
 
   const handleToggleStatus = async (offerType) => {
     if (statusLoadingId) return;
@@ -507,7 +386,6 @@ const OfferType = () => {
 
   const confirmPermanentDelete = async () => {
     const offerType = confirmDelete;
-
     if (!offerType) return;
 
     try {
@@ -519,10 +397,6 @@ const OfferType = () => {
 
       setConfirmDelete(null);
 
-      /*
-       * If deleting the last item from a page,
-       * move back one page.
-       */
       if (offerTypes.length === 1 && page > 1) {
         setPage((prev) => prev - 1);
       } else {
@@ -540,63 +414,21 @@ const OfferType = () => {
     }
   };
 
-
   const handleStatusFilter = (value) => {
     setStatus(value);
     setPage(1);
   };
 
-
   const totalPages = Math.max(1, pagination?.totalPages || 1);
-
   const totalItems = pagination?.total || 0;
-
   const startItem = totalItems === 0 ? 0 : (page - 1) * limit + 1;
-
   const endItem = Math.min(page * limit, totalItems);
 
-
-  const FilterButton = ({ value, label, icon: Icon, count }) => {
-    const active = status === value;
-
-    return (
-      <button
-        type="button"
-        onClick={() => handleStatusFilter(value)}
-        className="filter-pill flex h-9 items-center gap-2 rounded-lg px-3 text-[12px] font-semibold"
-        style={{
-          background: active ? "var(--text)" : "var(--panel)",
-          color: active ? (isDark ? "#0F172A" : "#FFFFFF") : "var(--muted)",
-          border: active ? "1px solid var(--text)" : "1px solid var(--line)",
-          boxShadow: active
-            ? isDark
-              ? "0 4px 12px rgba(0,0,0,0.35)"
-              : "0 4px 12px rgba(15,23,42,0.12)"
-            : "none",
-        }}
-      >
-        <Icon size={14} />
-
-        {label}
-
-        {typeof count === "number" && (
-          <span
-            className="rounded-md px-1.5 py-0.5 text-[10px]"
-            style={{
-              background: active
-                ? isDark
-                  ? "rgba(15,23,42,0.12)"
-                  : "rgba(255,255,255,0.14)"
-                : "var(--panel-2)",
-              color: active ? (isDark ? "#0F172A" : "#FFFFFF") : "var(--muted-2)",
-            }}
-          >
-            {count}
-          </span>
-        )}
-      </button>
-    );
-  };
+  const filterTabs = [
+    { value: "", label: "All" },
+    { value: "active", label: "Active", count: activeCount },
+    { value: "inactive", label: "Inactive", count: inactiveCount },
+  ];
 
   return (
     <div
@@ -608,307 +440,255 @@ const OfferType = () => {
         color: "var(--text)",
       }}
     >
-
-      <div
-        style={{
-          background: isDark
-            ? "linear-gradient(180deg, #0F172A 0%, #0B1120 100%)"
-            : "linear-gradient(180deg, #FFFFFF 0%, #FBFCFE 100%)",
-          borderBottom: "1px solid var(--line)",
-        }}
-      >
-        <div className="mx-auto max-w-[1500px] px-6 pb-5 pt-7">
-          {/* TOP ROW */}
-
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            {/* TITLE */}
-
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <span
-                  className="flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-bold uppercase tracking-[0.12em]"
-                  style={{
-                    background: "var(--primary-soft)",
-                    color: "var(--primary)",
-                  }}
-                >
-                  <Database size={12} />
-                  Configuration
-                </span>
-              </div>
-
-              <h1
-                className="display text-[28px] font-extrabold tracking-[-0.035em] md:text-[32px]"
-                style={{
-                  color: "var(--text)",
-                }}
-              >
-                Offer Types
-              </h1>
-
-              <p
-                className="mt-1.5 max-w-[600px] text-[13px] leading-5"
-                style={{
-                  color: "var(--muted)",
-                }}
-              >
-                Manage the reusable rule schemas that power your offer engine.
-              </p>
-            </div>
-
-            {/* SEARCH */}
-
-            <div className="w-full xl:w-[390px]">
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
-                  style={{
-                    color: "var(--muted-2)",
-                  }}
-                />
-
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by name or description..."
-                  className="search-input h-11 w-full rounded-xl pl-10 pr-10 text-[12px] placeholder:text-slate-400 dark:placeholder:text-slate-500"
-                  style={{
-                    background: "var(--panel)",
-                    border: "1px solid var(--line)",
-                    color: "var(--text)",
-                    boxShadow: isDark
-                      ? "0 3px 12px rgba(0,0,0,0.25)"
-                      : "0 3px 12px rgba(15,23,42,0.03)",
-                  }}
-                />
-
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2"
-                    style={{
-                      color: "var(--muted-2)",
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* FILTER / META ROW */}
-
-          <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                className="mr-1 flex items-center gap-1.5 text-[11px] font-semibold"
-                style={{
-                  color: "var(--muted-2)",
-                }}
-              >
-                <SlidersHorizontal size={13} />
-                FILTER
-              </div>
-
-              <FilterButton value="" label="All" icon={ListTree} />
-
-              <FilterButton
-                value="active"
-                label="Active"
-                icon={CheckCircle2}
-                count={activeCount}
-              />
-
-              <FilterButton
-                value="inactive"
-                label="Inactive"
-                icon={CircleOff}
-                count={inactiveCount}
-              />
-            </div>
-
-            <div
-              className="text-[11px]"
-              style={{
-                color: "var(--muted-2)",
-              }}
+      <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8">
+        {/* HEADER */}
+        <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1
+              className="display text-[28px] font-extrabold tracking-[-0.025em] sm:text-[32px]"
+              style={{ color: "var(--text)" }}
             >
-              {loading ? (
-                "Refreshing..."
-              ) : (
-                <>
-                  Showing{" "}
-                  <strong style={{ color: "var(--text)" }}>
-                    {startItem}-{endItem}
-                  </strong>{" "}
-                  of{" "}
-                  <strong style={{ color: "var(--text)" }}>{totalItems}</strong>{" "}
-                  offer types
-                </>
-              )}
-            </div>
+              Offer Types
+            </h1>
+            <p
+              className="mt-1.5 text-[15px] leading-6"
+              style={{ color: "var(--muted)" }}
+            >
+              Manage offer templates and the rule fields used when creating offers.
+            </p>
           </div>
-        </div>
-      </div>
 
-      {/* 
-          CONTENT
-       */}
-
-      <main className="mx-auto max-w-[1500px] px-6 py-6">
-        {/* ERROR */}
-
-        {error && (
           <div
-            className="mb-5 flex items-center gap-2 rounded-xl px-4 py-3 text-[12px]"
-            style={{
-              background: "var(--danger-soft)",
-              border: isDark
-                ? "1px solid rgba(248,113,113,0.28)"
-                : "1px solid rgba(229,72,77,0.16)",
-              color: "var(--danger)",
-            }}
+            className="text-[14px]"
+            style={{ color: "var(--muted-2)" }}
           >
-            <AlertCircle size={15} />
-            {error}
+            {loading ? (
+              "Loading offer types..."
+            ) : (
+              <>
+                Showing{" "}
+                <strong style={{ color: "var(--text)" }}>
+                  {startItem}–{endItem}
+                </strong>{" "}
+                of <strong style={{ color: "var(--text)" }}>{totalItems}</strong>{" "}
+                offer types
+              </>
+            )}
           </div>
-        )}
+        </header>
 
-        {/* LOADING */}
+        {/* TOOLBAR: SEARCH & STATUS FILTER */}
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-[380px]">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+              style={{ color: "var(--muted-2)" }}
+            />
 
-        {loading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: limit }).map((_, index) => (
-              <SkeletonCard key={index} />
-            ))}
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search offer types..."
+              className="search-input h-11 w-full rounded-xl pl-10 pr-10 text-[14px] placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              style={{
+                background: "var(--panel)",
+                border: "1px solid var(--line)",
+                color: "var(--text)",
+              }}
+            />
+
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                style={{ color: "var(--muted-2)" }}
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
-        ) : offerTypes.length === 0 ? (
 
           <div
-            className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl px-6 text-center"
+            className="inline-flex self-start rounded-xl p-1 sm:self-auto"
             style={{
               background: "var(--panel)",
               border: "1px solid var(--line)",
             }}
           >
-            <div
-              className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl"
-              style={{
-                background: "var(--panel-2)",
-                color: "var(--muted-2)",
-              }}
-            >
-              {search || status ? <Search size={23} /> : <Tag size={23} />}
+            {filterTabs.map((tab) => {
+              const active = status === tab.value;
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  onClick={() => handleStatusFilter(tab.value)}
+                  className="flex items-center gap-2 rounded-lg px-3.5 py-2 text-[14px] font-semibold transition-colors"
+                  style={{
+                    background: active ? "var(--text)" : "transparent",
+                    color: active
+                      ? isDark
+                        ? "#0F172A"
+                        : "#FFFFFF"
+                      : "var(--muted)",
+                  }}
+                >
+                  <span>{tab.label}</span>
+                  {typeof tab.count === "number" && (
+                    <span
+                      className="rounded-md px-1.5 py-0.5 text-[12px] font-medium"
+                      style={{
+                        background: active
+                          ? isDark
+                            ? "rgba(15,23,42,0.14)"
+                            : "rgba(255,255,255,0.2)"
+                          : "var(--panel-2)",
+                        color: active
+                          ? isDark
+                            ? "#0F172A"
+                            : "#FFFFFF"
+                          : "var(--muted-2)",
+                      }}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ERROR */}
+        {error && (
+          <div
+            className="mt-6 flex items-center gap-2.5 rounded-xl px-4 py-3.5 text-[14px]"
+            style={{
+              background: "var(--danger-soft)",
+              border: isDark
+                ? "1px solid rgba(248,113,113,0.28)"
+                : "1px solid rgba(220,38,38,0.18)",
+              color: "var(--danger)",
+            }}
+          >
+            <AlertCircle size={18} />
+            {error}
+          </div>
+        )}
+
+        {/* CONTENT */}
+        <main className="mt-6">
+          {loading ? (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: limit }).map((_, index) => (
+                <SkeletonCard key={index} />
+              ))}
             </div>
-
-            <h3
-              className="display text-[15px] font-bold"
+          ) : offerTypes.length === 0 ? (
+            <div
+              className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl px-6 text-center"
               style={{
-                color: "var(--text)",
+                background: "var(--panel)",
+                border: "1px solid var(--line)",
               }}
             >
-              {search || status
-                ? "No matching offer types"
-                : "No offer types yet"}
-            </h3>
-
-            <p
-              className="mt-1.5 max-w-[400px] text-[12px] leading-5"
-              style={{
-                color: "var(--muted)",
-              }}
-            >
-              {search || status
-                ? "Try changing your search term or selecting a different status filter."
-                : "Offer types will appear here once they are configured."}
-            </p>
-
-            {(search || status) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setStatus("");
-                  setPage(1);
-                }}
-                className="mt-5 rounded-lg px-4 py-2 text-[12px] font-semibold"
+              <div
+                className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl"
                 style={{
-                  background: "var(--text)",
-                  color: isDark ? "#0F172A" : "#FFFFFF",
+                  background: "var(--panel-2)",
+                  color: "var(--muted-2)",
                 }}
               >
-                Clear filters
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
+                {search || status ? <Search size={24} /> : <Tag size={24} />}
+              </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {offerTypes.map((item) => {
-                const properties = item.offerRule?.properties || {};
+              <h3
+                className="display text-[18px] font-bold"
+                style={{ color: "var(--text)" }}
+              >
+                {search || status
+                  ? "No matching offer types"
+                  : "No offer types yet"}
+              </h3>
 
-                const required = item.offerRule?.required || [];
+              <p
+                className="mt-2 max-w-[420px] text-[14px] leading-6"
+                style={{ color: "var(--muted)" }}
+              >
+                {search || status
+                  ? "Try adjusting your search term or switching the status filter."
+                  : "Offer types will appear here once they are configured."}
+              </p>
 
-                const isActive = item.isActive !== false;
+              {(search || status) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setStatus("");
+                    setPage(1);
+                  }}
+                  className="mt-5 rounded-xl px-5 py-2.5 text-[14px] font-semibold"
+                  style={{
+                    background: "var(--text)",
+                    color: isDark ? "#0F172A" : "#FFFFFF",
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {offerTypes.map((item) => {
+                  const properties = item.offerRule?.properties || {};
+                  const propertyEntries = Object.entries(properties);
+                  const required = item.offerRule?.required || [];
+                  const isActive = item.isActive !== false;
+                  const accent = accentFor(item.name?.trim() || "?");
+                  const isStatusUpdating =
+                    statusLoadingId === item.offerTypeId;
 
-                const accent = accentFor(item.name?.trim() || "?");
-
-                const propertyCount = Object.keys(properties).length;
-
-                const isStatusUpdating = statusLoadingId === item.offerTypeId;
-
-                return (
-                  <div
-                    key={item.offerTypeId}
-                    className="card-hover overflow-hidden rounded-2xl"
-                    style={{
-                      background: "var(--panel)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    {/* CARD TOP ACCENT */}
-
+                  return (
                     <div
+                      key={item.offerTypeId}
+                      className="offer-card flex flex-col rounded-2xl p-6"
                       style={{
-                        height: "3px",
-                        background: isActive
-                          ? `linear-gradient(90deg, ${accent}, ${accent}55)`
-                          : "var(--line-dark)",
+                        background: "var(--panel)",
+                        border: "1px solid var(--line)",
                       }}
-                    />
-
-                    {/* CARD HEADER */}
-
-                    <div className="p-5">
+                    >
+                      {/* CARD HEADER */}
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-start gap-3">
-                          <IconBadge
-                            Icon={Tag}
-                            color={isActive ? accent : "#94A3B8"}
-                            size={17}
-                          />
+                        <div className="flex min-w-0 items-start gap-3.5">
+                          <span
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                            style={{
+                              background: isActive
+                                ? `${accent}15`
+                                : "var(--panel-2)",
+                              color: isActive ? accent : "var(--muted-2)",
+                            }}
+                          >
+                            <Tag size={20} />
+                          </span>
 
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <h2
-                                className="display truncate text-[14px] font-bold"
-                                style={{
-                                  color: "var(--text)",
-                                }}
-                                title={item.name}
-                              >
-                                {item.name?.trim()}
-                              </h2>
-                            </div>
+                            <h2
+                              className="display truncate text-[17px] font-bold leading-snug"
+                              style={{ color: "var(--text)" }}
+                              title={item.name}
+                            >
+                              {item.name?.trim()}
+                            </h2>
 
-                            <div className="mt-1.5 flex items-center gap-2">
+                            <div className="mt-1.5 flex items-center gap-2.5">
                               <span
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wide"
+                                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
                                 style={{
                                   background: isActive
                                     ? "var(--success-soft)"
@@ -920,50 +700,22 @@ const OfferType = () => {
                               >
                                 <span
                                   className="h-1.5 w-1.5 rounded-full"
-                                  style={{
-                                    background: "currentColor",
-                                  }}
+                                  style={{ background: "currentColor" }}
                                 />
-
                                 {isActive ? "Active" : "Inactive"}
-                              </span>
-
-                              <span
-                                className="text-[10px]"
-                                style={{
-                                  color: "var(--muted-2)",
-                                }}
-                              >
-                                {propertyCount}{" "}
-                                {propertyCount === 1
-                                  ? "property"
-                                  : "properties"}
                               </span>
                             </div>
                           </div>
                         </div>
 
                         {/* ACTIONS */}
-
                         <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            title="Delete permanently"
-                            onClick={() => handlePermanentDelete(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-50 dark:hover:bg-red-950/60"
-                            style={{
-                              color: "var(--danger)",
-                            }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-
                           <button
                             type="button"
                             title={isActive ? "Deactivate" : "Activate"}
                             disabled={isStatusUpdating}
                             onClick={() => handleToggleStatus(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
                             style={{
                               color: isActive
                                 ? "var(--success)"
@@ -971,306 +723,260 @@ const OfferType = () => {
                             }}
                           >
                             {isStatusUpdating ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <Loader2 size={17} className="animate-spin" />
                             ) : isActive ? (
-                              <Power size={14} />
+                              <Power size={17} />
                             ) : (
-                              <PowerOff size={14} />
+                              <PowerOff size={17} />
                             )}
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Delete permanently"
+                            onClick={() => handlePermanentDelete(item)}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-red-50 dark:hover:bg-red-950/60"
+                            style={{ color: "var(--danger)" }}
+                          >
+                            <Trash2 size={17} />
                           </button>
                         </div>
                       </div>
 
                       {/* DESCRIPTION */}
-
                       {item.description && (
                         <p
-                          className="mt-4 line-clamp-2 text-[11px] leading-5"
-                          style={{
-                            color: "var(--muted)",
-                          }}
+                          className="mt-4 line-clamp-2 text-[14px] leading-6"
+                          style={{ color: "var(--muted)" }}
                         >
                           {item.description}
                         </p>
                       )}
-                    </div>
 
-                    {/* PROPERTY SECTION */}
-
-                    <div className="px-5 pb-5">
-                      <div className="mb-2.5 flex items-center justify-between">
-                        <div
-                          className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em]"
-                          style={{
-                            color: "var(--muted-2)",
-                          }}
-                        >
-                          <ListTree size={11} />
-                          Rule Schema
+                      {/* RULE FIELDS */}
+                      <div
+                        className="mt-5 flex-1 pt-4"
+                        style={{ borderTop: "1px solid var(--line)" }}
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <span
+                            className="text-[13px] font-semibold"
+                            style={{ color: "var(--muted-2)" }}
+                          >
+                            Rule Fields
+                          </span>
+                          <span
+                            className="text-[13px] font-medium"
+                            style={{ color: "var(--muted-2)" }}
+                          >
+                            {propertyEntries.length}{" "}
+                            {propertyEntries.length === 1 ? "field" : "fields"}
+                          </span>
                         </div>
 
-                        <span
-                          className="rounded-md px-2 py-1 text-[9px] font-bold"
-                          style={{
-                            background: "var(--panel-2)",
-                            color: "var(--muted)",
-                          }}
-                        >
-                          {propertyCount}
-                        </span>
-                      </div>
-
-                      {propertyCount === 0 ? (
-                        <div
-                          className="rounded-xl p-4 text-center"
-                          style={{
-                            background: "var(--panel-soft)",
-                            border: "1px dashed var(--line-dark)",
-                          }}
-                        >
-                          <span
-                            className="text-[10px]"
+                        {propertyEntries.length === 0 ? (
+                          <div
+                            className="rounded-xl px-4 py-4 text-center text-[13px]"
                             style={{
+                              background: "var(--panel-soft)",
                               color: "var(--muted-2)",
                             }}
                           >
-                            No properties configured
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="space-y-1.5">
-                          {Object.entries(properties).map(
-                            ([key, definition]) => (
-                              <div
-                                key={key}
-                                className="property-row rounded-xl p-3"
-                                style={{
-                                  background: "var(--panel-soft)",
-                                  border: "1px solid var(--line)",
-                                }}
-                              >
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="min-w-0">
-                                    <div
-                                      className="mono truncate text-[10px] font-medium"
-                                      style={{
-                                        color: "var(--text)",
-                                      }}
+                            No rule fields configured
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {propertyEntries.map(([key, definition]) => {
+                              const isRequired = required.includes(key);
+                              const hasEnum = definition?.enum?.length > 0;
+                              const hasRange =
+                                definition?.minimum !== undefined ||
+                                definition?.maximum !== undefined;
+
+                              return (
+                                <div
+                                  key={key}
+                                  className="rounded-xl px-3.5 py-3"
+                                  style={{
+                                    background: "var(--panel-soft)",
+                                  }}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span
+                                      className="truncate text-[14px] font-semibold"
+                                      style={{ color: "var(--text)" }}
+                                      title={key}
                                     >
                                       {key}
-                                    </div>
+                                    </span>
 
-                                    {definition?.description && (
-                                      <div
-                                        className="mt-1 text-[10px] leading-4"
+                                    {isRequired && (
+                                      <span
+                                        className="shrink-0 rounded-md px-2 py-0.5 text-[12px] font-semibold"
                                         style={{
-                                          color: "var(--muted-2)",
+                                          background: "var(--danger-soft)",
+                                          color: "var(--danger)",
                                         }}
                                       >
-                                        {definition.description}
-                                      </div>
+                                        Required
+                                      </span>
                                     )}
                                   </div>
 
-                                  <span
-                                    className="shrink-0 rounded-md px-1.5 py-1 text-[8px] font-bold uppercase"
-                                    style={{
-                                      background: "var(--panel-2)",
-                                      color: "var(--muted)",
-                                    }}
-                                  >
-                                    {definition?.type || "string"}
-                                  </span>
-                                </div>
-
-                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                  {definition?.enum?.length > 0 && (
-                                    <span
-                                      className="rounded-md px-1.5 py-1 text-[9px]"
-                                      style={{
-                                        background: "var(--primary-soft)",
-                                        color: "var(--primary)",
-                                      }}
+                                  {definition?.description && (
+                                    <p
+                                      className="mt-1 text-[13px] leading-5"
+                                      style={{ color: "var(--muted)" }}
                                     >
-                                      {definition.enum.join(" · ")}
-                                    </span>
+                                      {definition.description}
+                                    </p>
                                   )}
 
-                                  {(definition?.minimum !== undefined ||
-                                    definition?.maximum !== undefined) && (
-                                      <span
-                                        className="rounded-md px-1.5 py-1 text-[9px]"
-                                        style={{
-                                          background: "var(--panel-2)",
-                                          color: "var(--muted)",
-                                        }}
-                                      >
-                                        {definition.minimum ?? "−"} →{" "}
-                                        {definition.maximum ?? "∞"}
-                                      </span>
-                                    )}
+                                  {(hasEnum || hasRange) && (
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                      {hasEnum && (
+                                        <span
+                                          className="rounded-md px-2 py-0.5 text-[12px] font-medium"
+                                          style={{
+                                            background: "var(--primary-soft)",
+                                            color: "var(--primary)",
+                                          }}
+                                        >
+                                          {definition.enum.join(" · ")}
+                                        </span>
+                                      )}
 
-                                  {required.includes(key) && (
-                                    <span
-                                      className="rounded-md px-1.5 py-1 text-[8px] font-bold uppercase"
-                                      style={{
-                                        background: "var(--danger-soft)",
-                                        color: "var(--danger)",
-                                      }}
-                                    >
-                                      Required
-                                    </span>
+                                      {hasRange && (
+                                        <span
+                                          className="rounded-md px-2 py-0.5 text-[12px] font-medium"
+                                          style={{
+                                            background: "var(--panel-2)",
+                                            color: "var(--muted)",
+                                          }}
+                                        >
+                                          {definition.minimum ?? "−"} –{" "}
+                                          {definition.maximum ?? "∞"}
+                                        </span>
+                                      )}
+                                    </div>
                                   )}
                                 </div>
-                              </div>
-                            ),
-                          )}
-                        </div>
-                      )}
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
 
-                    {/* CARD FOOTER */}
-
-                    <div
-                      className="flex items-center justify-between px-5 py-3.5"
-                      style={{
-                        borderTop: "1px solid var(--line)",
-                        background: isDark
-                          ? "rgba(30,41,59,0.55)"
-                          : "rgba(248,250,252,0.55)",
-                      }}
-                    >
-                      <span
-                        className="text-[10px]"
-                        style={{
-                          color: "var(--muted-2)",
-                        }}
-                      >
-                        Schema configuration
-                      </span>
-
-                      <span
-                        className="text-[10px] font-semibold"
-                        style={{
-                          color: "var(--text)",
-                        }}
-                      >
-                        {required.length} required
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div
-              className="mt-6 flex flex-col gap-3 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-              style={{
-                background: "var(--panel)",
-                border: "1px solid var(--line)",
-              }}
-            >
+              {/* PAGINATION */}
               <div
-                className="text-[11px]"
+                className="mt-6 flex flex-col gap-3 rounded-2xl px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                 style={{
-                  color: "var(--muted)",
+                  background: "var(--panel)",
+                  border: "1px solid var(--line)",
                 }}
               >
-                Page <strong style={{ color: "var(--text)" }}>{page}</strong> of{" "}
-                <strong style={{ color: "var(--text)" }}>{totalPages}</strong>
-              </div>
+                <div className="text-[14px]" style={{ color: "var(--muted)" }}>
+                  Page <strong style={{ color: "var(--text)" }}>{page}</strong>{" "}
+                  of{" "}
+                  <strong style={{ color: "var(--text)" }}>
+                    {totalPages}
+                  </strong>
+                </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-35"
-                  style={{
-                    background: "var(--panel)",
-                    border: "1px solid var(--line)",
-                    color: "var(--text)",
-                  }}
-                >
-                  <ChevronLeft size={14} />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                    aria-label="Previous page"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-35"
+                    style={{
+                      background: "var(--panel)",
+                      border: "1px solid var(--line)",
+                      color: "var(--text)",
+                    }}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
 
-                {Array.from({ length: totalPages }, (_, index) => index + 1)
-                  .filter((pageNumber) => {
-                    if (totalPages <= 5) return true;
+                  {Array.from({ length: totalPages }, (_, index) => index + 1)
+                    .filter((pageNumber) => {
+                      if (totalPages <= 5) return true;
+                      return (
+                        pageNumber === 1 ||
+                        pageNumber === totalPages ||
+                        Math.abs(pageNumber - page) <= 1
+                      );
+                    })
+                    .map((pageNumber, index, pages) => {
+                      const previousPage = pages[index - 1];
+                      const showEllipsis =
+                        previousPage && pageNumber - previousPage > 1;
 
-                    return (
-                      pageNumber === 1 ||
-                      pageNumber === totalPages ||
-                      Math.abs(pageNumber - page) <= 1
-                    );
-                  })
-                  .map((pageNumber, index, pages) => {
-                    const previousPage = pages[index - 1];
+                      return (
+                        <React.Fragment key={pageNumber}>
+                          {showEllipsis && (
+                            <span
+                              className="flex h-9 w-9 items-center justify-center text-[13px]"
+                              style={{ color: "var(--muted-2)" }}
+                            >
+                              …
+                            </span>
+                          )}
 
-                    const showEllipsis =
-                      previousPage && pageNumber - previousPage > 1;
-
-                    return (
-                      <React.Fragment key={pageNumber}>
-                        {showEllipsis && (
-                          <span
-                            className="flex h-8 w-8 items-center justify-center text-[11px]"
+                          <button
+                            type="button"
+                            onClick={() => setPage(pageNumber)}
+                            className="flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-[13px] font-semibold"
                             style={{
-                              color: "var(--muted-2)",
+                              background:
+                                page === pageNumber
+                                  ? "var(--text)"
+                                  : "var(--panel)",
+                              color:
+                                page === pageNumber
+                                  ? isDark
+                                    ? "#0F172A"
+                                    : "#FFFFFF"
+                                  : "var(--muted)",
+                              border:
+                                page === pageNumber
+                                  ? "1px solid var(--text)"
+                                  : "1px solid var(--line)",
                             }}
                           >
-                            …
-                          </span>
-                        )}
+                            {pageNumber}
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
 
-                        <button
-                          type="button"
-                          onClick={() => setPage(pageNumber)}
-                          className="flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[11px] font-semibold"
-                          style={{
-                            background:
-                              page === pageNumber
-                                ? "var(--text)"
-                                : "var(--panel)",
-                            color:
-                              page === pageNumber
-                                ? isDark
-                                  ? "#0F172A"
-                                  : "#FFFFFF"
-                                : "var(--muted)",
-                            border:
-                              page === pageNumber
-                                ? "1px solid var(--text)"
-                                : "1px solid var(--line)",
-                          }}
-                        >
-                          {pageNumber}
-                        </button>
-                      </React.Fragment>
-                    );
-                  })}
-
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() =>
-                    setPage((prev) => Math.min(totalPages, prev + 1))
-                  }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-35"
-                  style={{
-                    background: "var(--panel)",
-                    border: "1px solid var(--line)",
-                    color: "var(--text)",
-                  }}
-                >
-                  <ChevronRight size={14} />
-                </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() =>
+                      setPage((prev) => Math.min(totalPages, prev + 1))
+                    }
+                    aria-label="Next page"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-35"
+                    style={{
+                      background: "var(--panel)",
+                      border: "1px solid var(--line)",
+                      color: "var(--text)",
+                    }}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
               </div>
-            </div>
-          </>
-        )}
-      </main>
+            </>
+          )}
+        </main>
+      </div>
 
       <ConfirmDialog
         open={Boolean(confirmDelete)}
