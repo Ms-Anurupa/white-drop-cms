@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { getOfferStatus, getRedemptions } from "../../utils/offerUtils";
+import { getOfferStatus } from "../../utils/offerUtils";
 import useOfferStore from "../../zustand/Store/offerStore";
 
 import OfferHeader from "../../components/OfferHeader";
-import OfferStats from "../../components/OfferStats";
 import OfferFilters from "../../components/OfferFilter";
 import OfferTable from "../../components/OfferTable";
 import OfferPagination from "../../components/OfferPagination";
@@ -93,32 +92,6 @@ const OfferList = () => {
     );
   }, [processedOffers, activeTab]);
 
-  const stats = useMemo(() => {
-    let active = 0;
-    let scheduled = 0;
-    let redemptions = 0;
-
-    processedOffers.forEach((offer) => {
-      const status = offer.calculatedStatus;
-
-      if (status === "ACTIVE") {
-        active += 1;
-      }
-
-      if (status === "SCHEDULED") {
-        scheduled += 1;
-      }
-
-      redemptions += Number(getRedemptions(offer)) || 0;
-    });
-
-    return {
-      active,
-      scheduled,
-      redemptions,
-    };
-  }, [processedOffers]);
-
   const handleCreateOffer = async (payload) => {
     try {
       await createOffer(payload);
@@ -175,68 +148,56 @@ const OfferList = () => {
   };
 
   return (
-    <div className="cms-page-locked bg-[#F7F8FC] dark:bg-slate-950">
-      <div className="flex min-h-0 w-full flex-initial flex-col gap-3">
-        <div className="shrink-0">
-          <OfferHeader onCreateOffer={() => setShowCreateOffer(true)} />
-        </div>
+    <div className="cms-page-locked gap-2.5 sm:gap-3 bg-[#F7F8FC] dark:bg-slate-950">
+      <div className="shrink-0">
+        <OfferHeader onCreateOffer={() => setShowCreateOffer(true)} />
+      </div>
 
-        <div className="shrink-0">
-          <OfferStats
-            active={stats.active}
-            scheduled={stats.scheduled}
-            redemptions={stats.redemptions}
-          />
+      {error && (
+        <div className="flex shrink-0 items-center justify-between rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/60 px-3 py-2">
+          <p className="text-[11px] text-red-600 dark:text-red-300">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={clearOfferError}
+            className="text-[11px] font-medium text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+          >
+            Dismiss
+          </button>
         </div>
+      )}
 
-        <div className="shrink-0">
-          <OfferFilters
-            search={search}
-            setSearch={handleSearch}
-            activeTab={activeTab}
-            setActiveTab={handleStatusChange}
-            offerType={offerType}
-            setOfferType={handleOfferTypeChange}
-            fromDate={fromDate}
-            setFromDate={handleFromDateChange}
-            toDate={toDate}
-            setToDate={handleToDateChange}
-            onReset={handleResetFilters}
-            isSearching={search !== debouncedSearch}
-          />
-        </div>
+      <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-[#E5E7F0] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <OfferFilters
+          search={search}
+          setSearch={handleSearch}
+          activeTab={activeTab}
+          setActiveTab={handleStatusChange}
+          offerType={offerType}
+          setOfferType={handleOfferTypeChange}
+          fromDate={fromDate}
+          setFromDate={handleFromDateChange}
+          toDate={toDate}
+          setToDate={handleToDateChange}
+          onReset={handleResetFilters}
+          isSearching={search !== debouncedSearch}
+        />
 
-        {error && (
-          <div className="flex shrink-0 items-center justify-between rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/60 px-3 py-2.5">
-            <p className="text-[11px] text-red-600 dark:text-red-300">
-              {error}
-            </p>
-            <button
-              type="button"
-              onClick={clearOfferError}
-              className="text-[11px] font-medium text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-[#E5E7F0] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <OfferTable
-            offers={filteredOffers}
-            loading={loading}
-            onEditOffer={handleEditOffer}
-            footer={
-              <OfferPagination
-                pagination={pagination}
-                page={page}
-                limit={limit}
-                setPage={setPage}
-                setLimit={setLimit}
-              />
-            }
-          />
-        </div>
+        <OfferTable
+          offers={filteredOffers}
+          loading={loading}
+          onEditOffer={handleEditOffer}
+          footer={
+            <OfferPagination
+              pagination={pagination}
+              page={page}
+              limit={limit}
+              setPage={setPage}
+              setLimit={setLimit}
+            />
+          }
+        />
       </div>
 
       {showCreateOffer && (

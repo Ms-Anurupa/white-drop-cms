@@ -127,6 +127,7 @@ const OfferTable = ({
       <DataTable
         fillHeight
         stickyHeader
+        density="compact"
         bordered={false}
         minWidth="min-w-[850px]"
         className="rounded-none border-0 shadow-none"
