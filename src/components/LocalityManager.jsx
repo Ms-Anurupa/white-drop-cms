@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, Plus, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Search, Plus, X } from "lucide-react";
 import {
   DataTable,
   TableHeader,
@@ -8,6 +8,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE = 10;
 
@@ -96,9 +97,9 @@ const LocalityManager = () => {
   };
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* ── HEADER ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="cms-page-title">
             Locality Manager
@@ -153,6 +154,8 @@ const LocalityManager = () => {
 
       {/* ── TABLE ── */}
       <DataTable
+        fillHeight
+        stickyHeader
         mobileBreakpoint="sm"
         mobileView={
           <div className="p-3 space-y-3">
@@ -196,36 +199,13 @@ const LocalityManager = () => {
           </div>
         }
         footer={
-          <div className="flex justify-between items-center px-4 py-3">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {filtered.length === 0
-                ? "No data"
-                : `${start + 1}–${Math.min(
-                    start + PAGE_SIZE,
-                    filtered.length,
-                  )} of ${filtered.length}`}
-            </p>
-
-            <div className="flex gap-2 items-center">
-              <button
-                onClick={() => setPage((p) => Math.max(p - 1, 1))}
-                className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              <span className="text-xs dark:text-slate-300">
-                {page} / {totalPages || 1}
-              </span>
-
-              <button
-                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-                className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
+          <TablePagination
+            page={page}
+            totalPages={totalPages || 1}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={(nextPage) => setPage(nextPage)}
+          />
         }
       >
         <TableHeader>

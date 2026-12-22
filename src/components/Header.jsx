@@ -62,6 +62,7 @@ const Header = ({ onLogOut }) => {
       <header
         className="
           h-14
+          shrink-0
           w-full
           bg-white
           dark:bg-slate-900

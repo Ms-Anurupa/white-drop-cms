@@ -5,8 +5,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Download,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   Eye,
   PackageSearch,
@@ -34,6 +32,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -512,7 +511,7 @@ const CorporateOrder = () => {
   })
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-slate-50 px-4 py-5 sm:px-6 sm:py-6 gap-4 dark:bg-slate-950">
+    <div className="cms-page-locked">
       <ScrollbarStyle />
 
       {/* ── HEADER ── */}
@@ -700,55 +699,20 @@ const CorporateOrder = () => {
         loadingOverlay={loading}
         loadingText="Loading corporate orders..."
         footer={
-          <div className="shrink-0 px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <span>
-                {orders.length === 0
-                  ? "No results"
-                  : `Showing ${start + 1}–${start + orders.length}`}
-              </span>
-
-              <label className="flex items-center gap-1.5">
-                <span className="hidden md:inline">Rows per page</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="cursor-pointer text-xs border border-slate-200 rounded-md px-1.5 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                Page {page}
-              </span>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                label="Previous page"
-              >
-                <ChevronLeft size={14} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage((p) => p + 1)}
-                disabled={isLastPage}
-                label="Next page"
-              >
-                <ChevronRight size={14} />
-              </PageButton>
-            </div>
-          </div>
+          <TablePagination
+            page={page}
+            itemCount={orders.length}
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            hasPrevPage={page > 1}
+            hasNextPage={!isLastPage}
+            loading={loading}
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         }
       >
         <TableHeader>
@@ -1003,18 +967,6 @@ const CorporateOrder = () => {
     </div>
   );
 };
-
-const PageButton = ({ children, onClick, disabled, label }) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    title={label}
-    aria-label={label}
-    className="w-8 h-8 cursor-pointer rounded-md border border-gray-200 bg-white flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-  >
-    {children}
-  </button>
-);
 
 const StatusPill = ({ status, styles, dots }) => (
   <span

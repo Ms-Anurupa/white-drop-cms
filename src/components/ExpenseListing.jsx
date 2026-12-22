@@ -4,12 +4,8 @@ import {
   Plus,
   Search,
   RotateCcw,
-  ChevronLeft,
-  ChevronRight,
   AlertCircle,
   Inbox,
-  FileText,
-  FileSpreadsheet,
   RefreshCw,
 } from "lucide-react";
 import expenseStore, { PAGE_LIMIT } from "../zustand/Store/expenseStore";
@@ -26,6 +22,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const DATE_PILLS = [
   { label: "All Time", value: "" },
@@ -157,144 +154,22 @@ const ExpenseListing = () => {
 
   const paginationFooter =
     pagination.totalPages > 1 ? (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          Page{" "}
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
-            {pagination.page}
-          </span>{" "}
-          of{" "}
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
-            {pagination.totalPages}
-          </span>
-        </p>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={pagination.page === 1 || showSkeleton}
-            onClick={() => setPage(1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            title="First Page"
-          >
-            «
-          </button>
-
-          <button
-            type="button"
-            disabled={!pagination.hasPrevPage || showSkeleton}
-            onClick={() => setPage(pagination.page - 1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            title="Previous Page"
-          >
-            ‹
-          </button>
-
-          {(() => {
-            const pages = [];
-            const total = pagination.totalPages;
-            const current = pagination.page;
-
-            let start = Math.max(1, current - 1);
-            let end = Math.min(total, current + 1);
-
-            if (current === 1) end = Math.min(total, 3);
-            if (current === total) start = Math.max(1, total - 2);
-
-            if (start > 1) {
-              pages.push(
-                <button
-                  key={1}
-                  type="button"
-                  onClick={() => setPage(1)}
-                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  1
-                </button>,
-              );
-              if (start > 2) {
-                pages.push(
-                  <span
-                    key="dots-start"
-                    className="px-1 text-xs text-slate-400 select-none dark:text-slate-500"
-                  >
-                    ...
-                  </span>,
-                );
-              }
-            }
-
-            for (let i = start; i <= end; i++) {
-              const isActive = i === current;
-              pages.push(
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setPage(i)}
-                  className={`h-8 w-8 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-                    isActive
-                      ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
-                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  {i}
-                </button>,
-              );
-            }
-
-            if (end < total) {
-              if (end < total - 1) {
-                pages.push(
-                  <span
-                    key="dots-end"
-                    className="px-1 text-xs text-slate-400 select-none dark:text-slate-500"
-                  >
-                    ...
-                  </span>,
-                );
-              }
-              pages.push(
-                <button
-                  key={total}
-                  type="button"
-                  onClick={() => setPage(total)}
-                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  {total}
-                </button>,
-              );
-            }
-
-            return pages;
-          })()}
-
-          <button
-            type="button"
-            disabled={!pagination.hasNextPage || showSkeleton}
-            onClick={() => setPage(pagination.page + 1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            title="Next Page"
-          >
-            ›
-          </button>
-
-          <button
-            type="button"
-            disabled={pagination.page === pagination.totalPages || showSkeleton}
-            onClick={() => setPage(pagination.totalPages)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            title="Last Page"
-          >
-            »
-          </button>
-        </div>
-      </div>
+      <TablePagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.total}
+        pageSize={filters.limit || PAGE_LIMIT}
+        hasPrevPage={pagination.hasPrevPage}
+        hasNextPage={pagination.hasNextPage}
+        loading={showSkeleton}
+        onPageChange={(nextPage) => setPage(nextPage)}
+      />
     ) : null;
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="cms-page-title">
@@ -310,7 +185,7 @@ const ExpenseListing = () => {
         </div>
 
         {/* Button Group Container */}
-        <div className="flex items-center  gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={handleRefresh}
@@ -336,7 +211,7 @@ const ExpenseListing = () => {
       </div>
 
       {/* Metric Overview */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-5">
         <MetricCard label="Today" amount={meta.today} />
         <MetricCard label="Yesterday" amount={meta.yesterday} />
         <MetricCard label="This Week" amount={meta.this_week} />
@@ -349,7 +224,7 @@ const ExpenseListing = () => {
       </div>
 
       {/* Control Panel */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="shrink-0 rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex flex-col ">
             <div className="text-[10px]">Filter By Expense Date</div>
@@ -454,7 +329,7 @@ const ExpenseListing = () => {
       </div>
 
       {/* Comprehensive Table */}
-      <DataTable nowrap footer={paginationFooter}>
+      <DataTable fillHeight stickyHeader nowrap footer={paginationFooter}>
             <TableHeader>
               {/* Categorized Column Headers */}
               <TableRow noHover className="bg-slate-100/80 dark:bg-slate-800">

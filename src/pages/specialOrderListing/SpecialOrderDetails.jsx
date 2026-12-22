@@ -761,6 +761,8 @@ const SpecialOrderDetails = () => {
 
           {/* Desktop Table View */}
           <DataTable
+            stickyHeader
+            maxHeight="max-h-[55dvh]"
             bordered={false}
             minWidth="min-w-[720px]"
             className="hidden md:block rounded-none border-0"

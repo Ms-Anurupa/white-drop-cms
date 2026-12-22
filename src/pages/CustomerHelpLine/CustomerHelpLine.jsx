@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Mail,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Inbox,
   X,
@@ -15,7 +13,10 @@ import {
   TableRow,
   TableHead,
   TableCell,
+  TableSkeletonRows,
+  TableEmptyRow,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const DATE_FILTERS = [
   { label: "All", value: "" },
@@ -78,9 +79,9 @@ const CustomerHelpLine = () => {
   const { page, totalPages, total } = pagination;
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* HEADER */}
-      <div className="flex flex-col gap-3">
+      <div className="flex shrink-0 flex-col gap-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <h1 className="cms-page-title">
             Customer Help Line
@@ -170,55 +171,67 @@ const CustomerHelpLine = () => {
         </div>
       </div>
 
-      {/* LOADING */}
-      {loading && (
-        <div className="flex items-center justify-center py-16 text-gray-400 dark:text-slate-500 gap-2">
-          <Loader2 className="animate-spin" size={18} />
-          <span className="text-sm">Loading requests...</span>
-        </div>
-      )}
-
       {/* ERROR */}
       {!loading && error && (
-        <div className="flex flex-col items-center justify-center py-16 text-red-500 dark:text-red-400 gap-2">
+        <div className="flex shrink-0 flex-col items-center justify-center py-10 text-red-500 dark:text-red-400 gap-2">
           <span className="text-sm">{error}</span>
         </div>
       )}
 
-      {/* EMPTY */}
-      {!loading && !error && contacts.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-slate-500 gap-2">
-          <Inbox size={28} />
-          <span className="text-sm">No contact requests found.</span>
-        </div>
-      )}
-
-      {!loading && !error && contacts.length > 0 && (
+      {!error && (
         <DataTable
+          fillHeight
+          stickyHeader
           mobileBreakpoint="md"
-          mobileView={contacts.map((c) => (
-            <div key={c.id} className="p-4 space-y-2">
-              <div className="flex justify-between items-start gap-2">
-                <p className="font-medium text-slate-900 dark:text-slate-100">
-                  {c.name}
-                </p>
-                <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                  {formatDate(c.createdAt)}
-                </span>
+          mobileView={
+            loading ? (
+              <div className="flex items-center justify-center py-16 text-gray-400 dark:text-slate-500 gap-2">
+                <Loader2 className="animate-spin" size={18} />
+                <span className="text-sm">Loading requests...</span>
               </div>
+            ) : contacts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-slate-500 gap-2">
+                <Inbox size={28} />
+                <span className="text-sm">No contact requests found.</span>
+              </div>
+            ) : (
+              contacts.map((c) => (
+                <div key={c.id} className="p-4 space-y-2">
+                  <div className="flex justify-between items-start gap-2">
+                    <p className="font-medium text-slate-900 dark:text-slate-100">
+                      {c.name}
+                    </p>
+                    <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                      {formatDate(c.createdAt)}
+                    </span>
+                  </div>
 
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                {c.subject}
-              </p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {c.message}
-              </p>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                    {c.subject}
+                  </p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    {c.message}
+                  </p>
 
-              <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1 pt-1">
-                <Mail size={12} /> {c.email}
-              </p>
-            </div>
-          ))}
+                  <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1 pt-1">
+                    <Mail size={12} /> {c.email}
+                  </p>
+                </div>
+              ))
+            )
+          }
+          footer={
+            total > 0 ? (
+              <TablePagination
+                page={page}
+                totalPages={totalPages || 1}
+                totalItems={total}
+                pageSize={pagination.limit || 10}
+                loading={loading}
+                onPageChange={(nextPage) => setPage(nextPage)}
+              />
+            ) : null
+          }
         >
           <TableHeader>
             <TableRow noHover>
@@ -231,58 +244,43 @@ const CustomerHelpLine = () => {
           </TableHeader>
 
           <TableBody>
-            {contacts.map((c) => (
-              <TableRow key={c.id} className="align-top">
-                <TableCell className="font-medium text-slate-900 dark:text-slate-100">
-                  {c.name}
-                </TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-1">
-                    <Mail size={14} className="text-slate-400 shrink-0" />{" "}
-                    {c.email}
-                  </span>
-                </TableCell>
-                <TableCell className="text-slate-700 dark:text-slate-200">
-                  {c.subject}
-                </TableCell>
-                <TableCell className="text-slate-600 dark:text-slate-400 max-w-xs">
-                  <p className="line-clamp-2" title={c.message}>
-                    {c.message}
-                  </p>
-                </TableCell>
-                <TableCell muted className="whitespace-nowrap">
-                  {formatDate(c.createdAt)}
-                </TableCell>
-              </TableRow>
-            ))}
+            {loading ? (
+              <TableSkeletonRows rows={6} cols={5} />
+            ) : contacts.length === 0 ? (
+              <TableEmptyRow
+                colSpan={5}
+                icon={Inbox}
+                title="No contact requests found."
+              />
+            ) : (
+              contacts.map((c) => (
+                <TableRow key={c.id} className="align-top">
+                  <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                    {c.name}
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1">
+                      <Mail size={14} className="text-slate-400 shrink-0" />{" "}
+                      {c.email}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-slate-700 dark:text-slate-200">
+                    {c.subject}
+                  </TableCell>
+                  <TableCell className="text-slate-600 dark:text-slate-400 max-w-xs">
+                    <p className="line-clamp-2" title={c.message}>
+                      {c.message}
+                    </p>
+                  </TableCell>
+                  <TableCell muted className="whitespace-nowrap">
+                    {formatDate(c.createdAt)}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </DataTable>
       )}
-
-      {/* PAGINATION */}
-      <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-900 dark:border dark:border-slate-800 rounded-lg">
-        <p className="text-xs sm:text-sm text-gray-600 dark:text-slate-400">
-          Page {page} of {totalPages || 1} · {total} total
-        </p>
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => setPage(Math.max(page - 1, 1))}
-            disabled={page === 1 || loading}
-            className="cursor-pointer p-2 rounded-lg bg-white dark:bg-slate-800 dark:text-slate-200 dark:border dark:border-slate-700 dark:hover:bg-slate-700 shadow disabled:opacity-40"
-          >
-            <ChevronLeft size={16} />
-          </button>
-
-          <button
-            onClick={() => setPage(Math.min(page + 1, totalPages))}
-            disabled={page === totalPages || loading}
-            className="cursor-pointer p-2 rounded-lg bg-white dark:bg-slate-800 dark:text-slate-200 dark:border dark:border-slate-700 dark:hover:bg-slate-700 shadow disabled:opacity-40"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
     </div>
   );
 };

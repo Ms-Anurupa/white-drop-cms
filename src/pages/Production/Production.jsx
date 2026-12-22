@@ -7,8 +7,6 @@ import {
   XCircle,
   Plus,
   Download,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import {
   DataTable,
@@ -18,6 +16,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE = 10;
 
@@ -117,9 +116,9 @@ export default function Production() {
   };
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* ── HEADER (LEFT) + TOOLBAR (RIGHT) ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* LEFT */}
         <div>
           <h1 className="cms-page-title">
@@ -217,9 +216,18 @@ export default function Production() {
       </div>
 
       <DataTable
+        fillHeight
         stickyHeader
-        maxHeight="max-h-[430px]"
         mobileBreakpoint="xl"
+        footer={
+          <TablePagination
+            page={page}
+            totalPages={Math.max(totalPages, 1)}
+            totalItems={filteredData.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={(nextPage) => setPage(nextPage)}
+          />
+        }
         mobileView={currentData.map((item) => (
           <div key={item.id} className="p-5">
             <div className="flex justify-between">
@@ -307,33 +315,6 @@ export default function Production() {
           ))}
         </TableBody>
       </DataTable>
-
-      {/* PAGINATION */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <p className="text-xs sm:text-sm text-gray-400 dark:text-slate-500">
-          Showing {start + 1} -{" "}
-          {Math.min(start + PAGE_SIZE, filteredData.length)} of{" "}
-          {filteredData.length}
-        </p>
-
-        <div className="flex gap-2">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-            className="w-10 h-10 cursor-pointer rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-40"
-          >
-            <ChevronLeft size={18} />
-          </button>
-
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage(page + 1)}
-            className="w-10 h-10 cursor-pointer rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-40"
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

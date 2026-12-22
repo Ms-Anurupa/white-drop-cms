@@ -8,10 +8,9 @@ import {
   TableRow,
   TableSkeletonRows,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 import {
   Plus,
-  ChevronLeft,
-  ChevronRight,
   CalendarDays,
   X,
   Clock,
@@ -298,8 +297,6 @@ export default function Inventory() {
   const total = Number(meta.total) || 0;
   const totalPages = Math.max(Number(meta.totalPages) || 1, 1);
   const currentPage = Math.min(Number(meta.page) || page, totalPages);
-  const showingFrom = total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const showingTo = Math.min(currentPage * PAGE_SIZE, total);
   const hasFilters =
     Boolean(activeDateFilter) || Boolean(startDate) || Boolean(endDate);
 
@@ -328,9 +325,6 @@ export default function Inventory() {
     setEndDate("");
     setPage(1);
   };
-
-  const handlePrevious = () => currentPage > 1 && setPage((p) => p - 1);
-  const handleNext = () => currentPage < totalPages && setPage((p) => p + 1);
 
   const handleAddEntryClick = () => {
     navigate("/dashboard/inventory/add-inventory", {
@@ -388,8 +382,8 @@ export default function Inventory() {
   };
 
   return (
-    <div className="cms-page">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="cms-page-locked">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="cms-page-title">
             Inventory
@@ -412,7 +406,7 @@ export default function Inventory() {
       </div>
 
       <div
-        className="bg-white dark:bg-slate-900 rounded-lg p-4 border border-[#E3E8EA] dark:border-slate-800"
+        className="shrink-0 bg-white dark:bg-slate-900 rounded-lg p-3 sm:p-4 border border-[#E3E8EA] dark:border-slate-800"
       >
         <div className="flex flex-wrap items-center gap-2">
           {DATE_FILTERS.map((filter) => {
@@ -514,7 +508,22 @@ export default function Inventory() {
         )}
       </div>
 
-      <DataTable>
+      <DataTable
+        fillHeight
+        stickyHeader
+        footer={
+          total > 0 ? (
+            <TablePagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={total}
+              pageSize={PAGE_SIZE}
+              loading={loading}
+              onPageChange={(nextPage) => setPage(nextPage)}
+            />
+          ) : null
+        }
+      >
         <TableHeader>
           <TableRow noHover>
             <TableHead>Entry Date</TableHead>
@@ -652,36 +661,6 @@ export default function Inventory() {
           )}
         </TableBody>
       </DataTable>
-
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-        <p className="text-xs text-slate-400 dark:text-slate-500">
-          Showing {showingFrom}–{showingTo} of {total}
-        </p>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={currentPage === 1}
-            onClick={handlePrevious}
-            className="w-9 h-9 flex items-center justify-center border border-[#E3E8EA] rounded-md disabled:opacity-40 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <ChevronLeft size={16} />
-          </button>
-
-          <span className="text-sm text-slate-500 dark:text-slate-400 tabular-nums">
-            {currentPage} / {totalPages}
-          </span>
-
-          <button
-            type="button"
-            disabled={currentPage === totalPages}
-            onClick={handleNext}
-            className="w-9 h-9 flex items-center justify-center border border-[#E3E8EA] rounded-md disabled:opacity-40 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
 
       {selectedItem && (
         <InventoryDetailsPanel

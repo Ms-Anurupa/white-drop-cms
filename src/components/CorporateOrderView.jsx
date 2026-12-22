@@ -420,7 +420,7 @@ const CorporateOrderView = () => {
 
                 {Array.isArray(orderDetails?.items) &&
                   orderDetails.items.length > 0 && (
-                    <DataTable nowrap>
+                    <DataTable stickyHeader maxHeight="max-h-[45dvh]" nowrap>
                       <TableHeader>
                         <TableRow noHover>
                           <TableHead>#</TableHead>
@@ -557,6 +557,8 @@ const CorporateOrderView = () => {
 
                 {offlinePaymentLogs.length > 0 ? (
                   <DataTable
+                    stickyHeader
+                    maxHeight="max-h-[45dvh]"
                     bordered={false}
                     nowrap
                     className="rounded-none border-0 shadow-none"

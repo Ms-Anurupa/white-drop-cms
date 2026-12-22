@@ -71,11 +71,12 @@ function DataTable({
 
   const scrollAreaClasses = cn(
     "cms-table-scroll w-full",
-    fillHeight ? "min-h-0 flex-1 overflow-auto" : "overflow-x-auto",
+    fillHeight
+      ? "min-h-0 shrink overflow-auto max-h-[62dvh] lg:max-h-none"
+      : "overflow-x-auto",
     maxHeight && "overflow-y-auto",
     maxHeight,
     !mobileView ? "" : bp.desktop,
-    fillHeight && mobileView && "min-h-0 flex-1",
     scrollClassName,
   );
 
@@ -147,7 +148,7 @@ function DataTable({
             ? "border border-slate-200 shadow-sm dark:border-slate-800"
             : "border border-slate-200 dark:border-slate-800",
           overflowVisible ? "overflow-visible" : "overflow-hidden",
-          fillHeight && "flex min-h-0 flex-1 flex-col",
+          fillHeight && "flex min-h-0 flex-initial flex-col",
           dimmed && "pointer-events-none opacity-60 transition-opacity duration-150",
           className,
         )}
@@ -170,6 +171,8 @@ function DataTable({
             className={cn(
               bp.mobile,
               "divide-y divide-slate-100 dark:divide-slate-800",
+              fillHeight &&
+                "cms-table-scroll min-h-0 shrink overflow-y-auto max-h-[62dvh] lg:max-h-none",
             )}
           >
             {mobileView}
@@ -211,7 +214,7 @@ function DataTable({
         </div>
 
         {footer && (
-          <div className="border-t border-slate-200 bg-slate-50/40 dark:border-slate-800 dark:bg-slate-900/60">
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50/40 dark:border-slate-800 dark:bg-slate-900/60">
             {footer}
           </div>
         )}

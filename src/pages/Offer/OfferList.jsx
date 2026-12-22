@@ -175,33 +175,39 @@ const OfferList = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FC] dark:bg-slate-950">
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-5 lg:px-6">
-        <OfferHeader onCreateOffer={() => setShowCreateOffer(true)} />
+    <div className="cms-page-locked bg-[#F7F8FC] dark:bg-slate-950">
+      <div className="flex min-h-0 w-full flex-initial flex-col gap-3">
+        <div className="shrink-0">
+          <OfferHeader onCreateOffer={() => setShowCreateOffer(true)} />
+        </div>
 
-        <OfferStats
-          active={stats.active}
-          scheduled={stats.scheduled}
-          redemptions={stats.redemptions}
-        />
+        <div className="shrink-0">
+          <OfferStats
+            active={stats.active}
+            scheduled={stats.scheduled}
+            redemptions={stats.redemptions}
+          />
+        </div>
 
-        <OfferFilters
-          search={search}
-          setSearch={handleSearch}
-          activeTab={activeTab}
-          setActiveTab={handleStatusChange}
-          offerType={offerType}
-          setOfferType={handleOfferTypeChange}
-          fromDate={fromDate}
-          setFromDate={handleFromDateChange}
-          toDate={toDate}
-          setToDate={handleToDateChange}
-          onReset={handleResetFilters}
-          isSearching={search !== debouncedSearch}
-        />
+        <div className="shrink-0">
+          <OfferFilters
+            search={search}
+            setSearch={handleSearch}
+            activeTab={activeTab}
+            setActiveTab={handleStatusChange}
+            offerType={offerType}
+            setOfferType={handleOfferTypeChange}
+            fromDate={fromDate}
+            setFromDate={handleFromDateChange}
+            toDate={toDate}
+            setToDate={handleToDateChange}
+            onReset={handleResetFilters}
+            isSearching={search !== debouncedSearch}
+          />
+        </div>
 
         {error && (
-          <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/60 px-3 py-2.5">
+          <div className="flex shrink-0 items-center justify-between rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/60 px-3 py-2.5">
             <p className="text-[11px] text-red-600 dark:text-red-300">
               {error}
             </p>
@@ -215,21 +221,22 @@ const OfferList = () => {
           </div>
         )}
 
-        <div className="overflow-hidden rounded-xl border border-[#E5E7F0] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-[#E5E7F0] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
           <OfferTable
             offers={filteredOffers}
             loading={loading}
             onEditOffer={handleEditOffer}
+            footer={
+              <OfferPagination
+                pagination={pagination}
+                page={page}
+                limit={limit}
+                setPage={setPage}
+                setLimit={setLimit}
+              />
+            }
           />
         </div>
-
-        <OfferPagination
-          pagination={pagination}
-          page={page}
-          limit={limit}
-          setPage={setPage}
-          setLimit={setLimit}
-        />
       </div>
 
       {showCreateOffer && (

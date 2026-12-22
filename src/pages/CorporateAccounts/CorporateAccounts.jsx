@@ -5,8 +5,6 @@ import {
   Building2,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Loader2,
   MapPin,
@@ -28,6 +26,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 /* ─────────────────────────── constants ─────────────────────────── */
 
@@ -208,9 +207,9 @@ const CorporateAccounts = () => {
   const isRefreshing = loading && hasLoadedOnce;
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* ── header ── */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="cms-page-title">
             Corporate accounts
@@ -233,9 +232,9 @@ const CorporateAccounts = () => {
       </header>
 
       {/* ── card ── */}
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {/* toolbar */}
-        <div className="space-y-3 border-b border-gray-100 p-3 sm:p-4 dark:border-slate-800">
+        <div className="shrink-0 space-y-3 border-b border-gray-100 p-3 sm:p-4 dark:border-slate-800">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-sm">
               <Search
@@ -331,14 +330,13 @@ const CorporateAccounts = () => {
 @media (prefers-reduced-motion: reduce){.animate-\\[slide_1s_ease-in-out_infinite\\]{animation:none}}`}</style>
 
         <DataTable
+          fillHeight
           bordered={false}
           stickyHeader
           fixed
           dimmed={isRefreshing}
           aria-busy={loading}
           minWidth="min-w-[1000px]"
-          maxHeight="max-h-[calc(100vh-22rem)]"
-          scrollClassName="min-h-[320px]"
           className="rounded-none border-0 shadow-none"
           mobileBreakpoint="lg"
           mobileView={
@@ -413,50 +411,17 @@ const CorporateAccounts = () => {
             )
           }
           footer={
-            <div className="flex flex-col items-center justify-between gap-3 px-4 py-3 sm:flex-row">
-              <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-                <span aria-live="polite">
-                  {hasAccounts
-                    ? `Showing ${start + 1}–${start + accounts.length}`
-                    : "No results"}
-                </span>
-
-                <label className="flex items-center gap-2">
-                  <span>Rows per page</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => changePageSize(Number(e.target.value))}
-                    className="cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <nav className="flex items-center gap-2" aria-label="Pagination">
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Page {page}
-                </span>
-                <PageButton
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1 || loading}
-                  label="Previous page"
-                >
-                  <ChevronLeft size={14} />
-                </PageButton>
-                <PageButton
-                  onClick={() => setPage((p) => p + 1)}
-                  disabled={isLastPage || loading}
-                  label="Next page"
-                >
-                  <ChevronRight size={14} />
-                </PageButton>
-              </nav>
-            </div>
+            <TablePagination
+              page={page}
+              itemCount={accounts.length}
+              pageSize={pageSize}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              hasPrevPage={page > 1}
+              hasNextPage={!isLastPage}
+              loading={loading}
+              onPageChange={(nextPage) => setPage(nextPage)}
+              onPageSizeChange={(nextSize) => changePageSize(nextSize)}
+            />
           }
         >
           <caption className="sr-only">Corporate accounts</caption>
@@ -895,19 +860,6 @@ const NoteBlock = ({ notes }) => (
       {notes || "No reason provided"}
     </p>
   </div>
-);
-
-const PageButton = ({ children, onClick, disabled, label }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    title={label}
-    aria-label={label}
-    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-  >
-    {children}
-  </button>
 );
 
 const EmptyState = ({ isFiltered, onClear, onCreate }) => {

@@ -10,7 +10,9 @@ import {
   TableHead,
   TableCell,
   TableSkeletonRows,
+  TableEmptyRow,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -46,20 +48,6 @@ const initials = (name = "") =>
 
 const toPeriodValue = (month, year) =>
   month ? `${year}-${String(month).padStart(2, "0")}` : "";
-
-function pageWindow(current, total) {
-    const wanted = new Set([1, total, current - 1, current, current + 1]);
-    const nums = [...wanted]
-        .filter((n) => n >= 1 && n <= total)
-        .sort((a, b) => a - b);
-
-    const result = [];
-    nums.forEach((n, i) => {
-        if (i && n - nums[i - 1] > 1) result.push(`gap-${n}`);
-        result.push(n);
-    });
-    return result;
-}
 
 /* ---------- shared class strings ---------- */
 const fieldLabel = "flex min-w-0 flex-col gap-1";
@@ -216,11 +204,11 @@ export default function SalaryPaymentLogs() {
 
     return (
       <section
-        className="cms-page text-slate-800 dark:text-slate-100"
+        className="cms-page-locked text-slate-800 dark:text-slate-100"
         aria-labelledby="spl-title"
       >
         {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <div>
               <h1
@@ -257,7 +245,7 @@ export default function SalaryPaymentLogs() {
             </div> */}
           </div>
 
-          <div className="flex items-center gap-2 sm:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <button
               type="button"
               onClick={handleRefresh}
@@ -286,7 +274,7 @@ export default function SalaryPaymentLogs() {
 
         {/* Filters */}
         <div
-          className="grid grid-cols-1 gap-2.5 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2 lg:grid-cols-[minmax(240px,2fr)_minmax(160px,1fr)]"
+          className="grid shrink-0 grid-cols-1 gap-2.5 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2 lg:grid-cols-[minmax(240px,2fr)_minmax(160px,1fr)]"
           role="search"
         >
           <label className={fieldLabel}>
@@ -365,37 +353,30 @@ export default function SalaryPaymentLogs() {
 
         {/* Table */}
         <DataTable
+          fillHeight
           stickyHeader
           dimmed={loading && !firstLoad}
           aria-busy={loading}
-          maxHeight="max-h-[70vh]"
           minWidth="min-[721px]:min-w-[860px]"
-          className="mt-3"
           scrollClassName="min-[721px]:overscroll-contain"
           footer={
-            !loading &&
-            !error &&
-            logs.length === 0 && (
-              <div className="px-4 py-10 text-center">
-                <h2 className="mb-1 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  No payments found for {periodLabel}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {chips.length > 0
-                    ? "Try removing a filter or choosing a wider period."
-                    : "Payments you record will appear here."}
-                </p>
-                {chips.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="mt-3 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                  >
-                    Reset filters
-                  </button>
-                )}
-              </div>
-            )
+            pagination && total > 0 ? (
+              <TablePagination
+                page={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                totalItems={total}
+                pageSize={limit}
+                pageSizeOptions={PAGE_SIZES}
+                hasPrevPage={pagination.hasPrevPage}
+                hasNextPage={pagination.hasNextPage}
+                loading={loading}
+                onPageChange={(nextPage) => setPage(nextPage)}
+                onPageSizeChange={(nextLimit) => {
+                  setPage(1);
+                  setLimit(nextLimit);
+                }}
+              />
+            ) : null
           }
         >
           <TableHeader className="max-[720px]:sr-only min-[721px]:sticky min-[721px]:top-0 min-[721px]:z-10">
@@ -435,6 +416,29 @@ export default function SalaryPaymentLogs() {
 
           <TableBody>
             {firstLoad && <TableSkeletonRows cols={12} rows={8} />}
+
+            {!firstLoad && !error && logs.length === 0 && (
+              <TableEmptyRow
+                colSpan={12}
+                title={`No payments found for ${periodLabel}`}
+                description={
+                  chips.length > 0
+                    ? "Try removing a filter or choosing a wider period."
+                    : "Payments you record will appear here."
+                }
+                action={
+                  chips.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      Reset filters
+                    </button>
+                  ) : null
+                }
+              />
+            )}
 
             {!firstLoad &&
               logs?.map((row) => {
@@ -582,86 +586,6 @@ export default function SalaryPaymentLogs() {
               })}
           </TableBody>
         </DataTable>
-
-        {/* Pagination */}
-        {pagination && total > 0 && (
-          <nav
-            className="mt-3 flex flex-wrap items-center justify-between gap-2 max-[720px]:flex-col max-[720px]:items-stretch"
-            aria-label="Pagination"
-          >
-            <p className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
-              Showing {from}–{to} of {total}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-1 max-[720px]:justify-center">
-              <button
-                type="button"
-                disabled={!pagination.hasPrevPage || loading}
-                onClick={() => setPage((c) => c - 1)}
-                className="cursor-pointer inline-flex min-h-8 items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                Previous
-              </button>
-
-              {pageWindow(pagination.currentPage, pagination.totalPages).map(
-                (number) =>
-                  typeof number === "string" ? (
-                    <span
-                      key={number}
-                      className="px-1 text-slate-500 dark:text-slate-400"
-                      aria-hidden="true"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={number}
-                      type="button"
-                      aria-current={
-                        number === pagination.currentPage ? "page" : undefined
-                      }
-                      disabled={loading}
-                      onClick={() => setPage(number)}
-                      className={`cursor-pointer inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border px-2 py-1 text-xs tabular-nums transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                        number === pagination.currentPage
-                          ? "border-slate-800 bg-slate-800 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
-                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {number}
-                    </button>
-                  ),
-              )}
-
-              <button
-                type="button"
-                disabled={!pagination.hasNextPage || loading}
-                onClick={() => setPage((c) => c + 1)}
-                className="cursor-pointer inline-flex min-h-8 items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                Next
-              </button>
-            </div>
-
-            <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 max-[720px]:justify-between">
-              Rows per page
-              <select
-                value={limit}
-                onChange={(e) => {
-                  setPage(1);
-                  setLimit(Number(e.target.value));
-                }}
-                className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:ring-teal-900/50"
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </nav>
-        )}
 
         {/* Toast */}
         {toast && (

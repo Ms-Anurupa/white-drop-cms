@@ -406,6 +406,8 @@ const OfflineSelectionBlock = ({ mode = "order", onChange }) => {
         {/* Local Cart Table */}
         {cart.length > 0 && (
           <DataTable
+            stickyHeader
+            maxHeight="max-h-[45dvh]"
             className="mt-6"
             footer={
               <div className="px-4 py-3 flex justify-end gap-6 text-sm">

@@ -1437,15 +1437,23 @@ const CSS = `
   --shadow:0 16px 48px rgba(16,34,42,.20);
 
   position:relative;
-  max-width:1280px;
-  margin:0 auto;
-  padding:28px;
+  width:100%;
+  min-height:100%;
+  display:flex;
+  flex-direction:column;
+  padding:18px 24px;
   color:var(--ink);
   background:var(--bg);
-  border-radius:16px;
   font-size:14px;
   line-height:1.45;
   font-variant-numeric:tabular-nums;
+}
+
+@media (min-width:1024px) {
+  .dt {
+    height:100%;
+    overflow-y:auto;
+  }
 }
 
 @media (prefers-color-scheme:dark) {
@@ -1671,8 +1679,10 @@ const CSS = `
 /* ---------- Tabs ---------- */
 .dt-tabs {
   display:inline-flex;
+  align-self:flex-start;
+  flex-shrink:0;
   gap:2px;
-  margin:22px 0 16px;
+  margin:14px 0 12px;
   padding:3px;
   background:var(--line2);
   border-radius:11px;
@@ -1702,9 +1712,10 @@ const CSS = `
 /* ---------- Summary ---------- */
 .dt-summary-grid {
   display:grid;
+  flex-shrink:0;
   grid-template-columns:1.5fr 1fr 1fr 1fr;
   gap:12px;
-  margin-bottom:18px;
+  margin-bottom:14px;
 }
 
 .dt-card {
@@ -1714,8 +1725,8 @@ const CSS = `
 }
 
 .dt-summary-card {
-  min-height:118px;
-  padding:16px 18px;
+  min-height:92px;
+  padding:12px 16px;
   display:flex;
   flex-direction:column;
   justify-content:center;
@@ -1781,6 +1792,7 @@ const CSS = `
 /* ---------- Toolbar / Search ---------- */
 .dt-toolbar {
   display:flex;
+  flex-shrink:0;
   align-items:center;
   gap:10px;
   flex-wrap:wrap;
@@ -1936,12 +1948,25 @@ const CSS = `
 
 /* ---------- Table ---------- */
 .dt-tablecard {
+  display:flex;
+  flex:0 1 auto;
+  min-height:0;
+  flex-direction:column;
   overflow:hidden;
 }
 
 .dt-tablewrap {
   width:100%;
+  flex:0 1 auto;
+  min-height:0;
+  max-height:62dvh;
   overflow:auto;
+}
+
+@media (min-width:1024px) {
+  .dt-tablewrap {
+    max-height:none;
+  }
 }
 
 .dt-table {
@@ -2214,6 +2239,7 @@ const CSS = `
 
 .dt-pager {
   display:flex;
+  flex-shrink:0;
   justify-content:space-between;
   align-items:center;
   gap:12px;

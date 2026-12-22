@@ -3,10 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Download,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Eye,
   Users,
   UserPlus,
@@ -26,6 +22,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
@@ -194,38 +191,14 @@ const Customer = () => {
     }
   };
 
-  const getPageNumbers = () => {
-    const pages = [];
-    const windowSize = 1;
-    const addRange = (from, to) => {
-      for (let i = from; i <= to; i++) pages.push(i);
-    };
-
-    if (totalPages <= 7) {
-      addRange(1, totalPages);
-      return pages;
-    }
-
-    pages.push(1);
-    const left = Math.max(2, currentPage - windowSize);
-    const right = Math.min(totalPages - 1, currentPage + windowSize);
-
-    if (left > 2) pages.push("ellipsis-left");
-    addRange(left, right);
-    if (right < totalPages - 1) pages.push("ellipsis-right");
-    pages.push(totalPages);
-
-    return pages;
-  };
-
   if (!initialLoadDone) {
     return <Loader text="Loading Customer Details..." />;
   }
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* ── HEADER ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="cms-page-title">
             Customer Management
@@ -271,22 +244,26 @@ const Customer = () => {
         </div>
       </div>
 
-      <DateFilter
-        filters={JOIN_FILTERS.map((f) => ({ ...f, count: joinCounts[f.key] }))}
-        activeFilter={joinFilter}
-        onFilterChange={(key) => {
-          setJoinFilter(key);
-          setPage(1);
-        }}
-        fromDate={fromDate}
-        toDate={toDate}
-        onFromDateChange={setFromDate}
-        onToDateChange={setToDate}
-        onClear={clearDates}
-      />
+      <div className="shrink-0">
+        <DateFilter
+          filters={JOIN_FILTERS.map((f) => ({ ...f, count: joinCounts[f.key] }))}
+          activeFilter={joinFilter}
+          onFilterChange={(key) => {
+            setJoinFilter(key);
+            setPage(1);
+          }}
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromDateChange={setFromDate}
+          onToDateChange={setToDate}
+          onClear={clearDates}
+        />
+      </div>
 
-      {/* ── TABLE CARD — no inner scroll, the page itself scrolls ── */}
+      {/* ── TABLE CARD ── */}
       <DataTable
+        fillHeight
+        stickyHeader
         loadingOverlay={loading}
         loadingText="Loading customers..."
         mobileBreakpoint="sm"
@@ -355,96 +332,19 @@ const Customer = () => {
           )
         }
         footer={
-          <div className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <span>
-                {filteredCustomers.length === 0
-                  ? "No results"
-                  : `Showing ${start + 1}–${Math.min(
-                      start + pageSize,
-                      filteredCustomers.length,
-                    )} of ${filteredCustomers.length}`}
-              </span>
-
-              <label className="flex items-center gap-1.5">
-                <span className="hidden md:inline">Rows per page</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="cursor-pointer text-xs border border-slate-200 rounded-md px-1.5 py-1 bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                >
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <PageButton
-                onClick={() => setPage(1)}
-                disabled={currentPage === 1}
-                label="First page"
-              >
-                <ChevronsLeft size={14} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                label="Previous page"
-              >
-                <ChevronLeft size={14} />
-              </PageButton>
-
-              <div className="flex items-center gap-1 mx-1">
-                {getPageNumbers().map((p, i) =>
-                  typeof p === "number" ? (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      aria-current={p === currentPage ? "page" : undefined}
-                      className={`min-w-8 h-8 px-1 cursor-pointer rounded-md text-xs font-medium transition ${
-                        p === currentPage
-                          ? "bg-blue-600 text-white"
-                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    <span
-                      key={`${p}-${i}`}
-                      className="w-8 h-8 flex items-center justify-center text-slate-300 dark:text-slate-600 text-xs"
-                    >
-                      …
-                    </span>
-                  ),
-                )}
-              </div>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
-                label="Next page"
-              >
-                <ChevronRight size={14} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage(totalPages)}
-                disabled={currentPage >= totalPages}
-                label="Last page"
-              >
-                <ChevronsRight size={14} />
-              </PageButton>
-            </div>
-          </div>
+          <TablePagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredCustomers.length}
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            loading={loading}
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         }
       >
         <TableHeader>
@@ -546,18 +446,6 @@ const Customer = () => {
     </div>
   );
 };
-
-const PageButton = ({ children, onClick, disabled, label }) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    title={label}
-    aria-label={label}
-    className="w-8 h-8 cursor-pointer rounded-md border border-gray-200 bg-white flex items-center justify-center text-gray-600 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-  >
-    {children}
-  </button>
-);
 
 const EmptyState = () => (
   <div className="flex flex-col items-center justify-center gap-2 py-16 text-gray-400 dark:text-slate-500">

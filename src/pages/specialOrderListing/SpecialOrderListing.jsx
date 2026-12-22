@@ -2,10 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import specialOrderStore from "@/zustand/Store/specialOrderStore";
 import {
   Search,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   UserRound,
   Phone,
   CreditCard,
@@ -25,6 +21,7 @@ import {
   TableSkeletonRows,
   TableEmptyRow,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const SpecialOrderListing = () => {
   const navigate = useNavigate();
@@ -194,9 +191,9 @@ const SpecialOrderListing = () => {
   }
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="cms-page-title">
             Special Orders
@@ -219,7 +216,7 @@ const SpecialOrderListing = () => {
       </div>
 
       {/* Filters */}
-      <div className="mb-4 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+      <div className="shrink-0 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Search */}
           <div className="relative w-full lg:w-80">
@@ -403,79 +400,24 @@ const SpecialOrderListing = () => {
 
       {/* Table */}
       <DataTable
+        fillHeight
+        stickyHeader
         minWidth="min-w-[1200px]"
         footer={
-          <div className="flex flex-col items-center justify-between gap-3 px-4 py-3 sm:flex-row">
-            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <span>Rows:</span>
-
-              <select
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="h-8 cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 text-sm outline-none"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-
-              <span>
-                {total > 0
-                  ? `${fromRecord}-${toRecord} of ${total}`
-                  : "0 records"}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              {/* First */}
-              <button
-                type="button"
-                disabled={page === 1 || loading}
-                onClick={() => setPage(1)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronsLeft size={16} />
-              </button>
-
-              {/* Previous */}
-              <button
-                type="button"
-                disabled={page === 1 || loading}
-                onClick={() => setPage((prev) => prev - 1)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              <span className="px-3 text-sm text-slate-600 dark:text-slate-300">
-                {page} / {totalPages}
-              </span>
-
-              {/* Next */}
-              <button
-                type="button"
-                disabled={page >= totalPages || loading}
-                onClick={() => setPage((prev) => prev + 1)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronRight size={16} />
-              </button>
-
-              {/* Last */}
-              <button
-                type="button"
-                disabled={page >= totalPages || loading}
-                onClick={() => setPage(totalPages)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronsRight size={16} />
-              </button>
-            </div>
-          </div>
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={limit}
+            pageSizeOptions={[5, 10, 20, 50]}
+            loading={loading}
+            itemLabel="records"
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+          />
         }
       >
         <TableHeader>

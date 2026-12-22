@@ -2489,6 +2489,8 @@ const setPackageEditField = (key) => (e) => {
                   </p>
                 ) : (
                   <DataTable
+                    stickyHeader
+                    maxHeight="max-h-[48dvh]"
                     bordered={false}
                     minWidth="min-w-[560px]"
                     className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
@@ -3873,7 +3875,7 @@ const setPackageEditField = (key) => (e) => {
                     No transactions recorded for this loan yet.
                   </p>
                 ) : (
-                  <DataTable bordered={false} minWidth="min-w-[540px]">
+                  <DataTable stickyHeader maxHeight="max-h-[50dvh]" bordered={false} minWidth="min-w-[540px]">
                     <TableHeader>
                       <TableRow noHover>
                         <TableHead>Date</TableHead>

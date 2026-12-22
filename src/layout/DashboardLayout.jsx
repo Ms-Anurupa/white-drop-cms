@@ -31,17 +31,17 @@ const DashboardLayout = () => {
   };
 
   return (
-    <div className="flex h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex h-dvh overflow-hidden bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Sidebar */}
       <Sidebar onLogOut={handleLogout} onNavClick={close} />
 
       {/* Main Area */}
-      <div className="flex flex-col flex-1 min-w-0">
+      <div className="flex flex-col flex-1 min-w-0 min-h-0">
         {/* Header */}
         <Header onLogOut={handleLogout} />
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto min-w-0 bg-slate-50 dark:bg-slate-950">
+        <main className="flex-1 min-h-0 overflow-auto min-w-0 bg-slate-50 dark:bg-slate-950">
           <Outlet />
         </main>
       </div>

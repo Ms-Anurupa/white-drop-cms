@@ -3,10 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Search,
   Download,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Eye,
   PackageSearch,
   Loader2,
@@ -31,6 +27,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
@@ -711,54 +708,16 @@ const Order = () => {
     }
   };
 
-  const getPageNumbers = () => {
-    const pages = [];
-
-    const windowSize = 1;
-
-    const addRange = (from, to) => {
-      for (let i = from; i <= to; i++) {
-        pages.push(i);
-      }
-    };
-
-    if (totalPages <= 7) {
-      addRange(1, totalPages);
-
-      return pages;
-    }
-
-    pages.push(1);
-
-    const left = Math.max(2, currentPage - windowSize);
-
-    const right = Math.min(totalPages - 1, currentPage + windowSize);
-
-    if (left > 2) {
-      pages.push("ellipsis-left");
-    }
-
-    addRange(left, right);
-
-    if (right < totalPages - 1) {
-      pages.push("ellipsis-right");
-    }
-
-    pages.push(totalPages);
-
-    return pages;
-  };
-
   if (!initialLoadDone) {
     return <Loader text="Loading order history lists..." />;
   }
 
   return (
-    <div className="cms-page relative">
+    <div className="cms-page-locked relative">
       <PageStyles />
 
       {/* HEADER */}
-      <div className="relative z-[10000] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="relative z-[10000] shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <h1 className="cms-page-title">
             Order Management
@@ -791,7 +750,7 @@ const Order = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleRefresh}
               disabled={refreshing}
@@ -821,9 +780,9 @@ const Order = () => {
       </div>
 
       {/* DATE FILTER + STATUS */}
-      <div className="relative z-40 bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-3">
+      <div className="relative z-40 shrink-0 bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-3">
         {/* items-end → status dropdown sits on the same line as From / To inputs */}
-        <div className="flex items-end gap-3 futuristic-scroll">
+        <div className="flex flex-wrap items-end gap-3 futuristic-scroll">
           {/* display:contents keeps layout identical; the wrapper only listens
               for clicks so the whole From / To field opens the calendar */}
           <div className="contents date-click-area" onClick={openDatePicker}>
@@ -874,7 +833,7 @@ const Order = () => {
                       }}
                     >
                       <div className="flex w-full h-full items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
 
                           <span>All Statuses</span>
@@ -895,7 +854,7 @@ const Order = () => {
                         }}
                       >
                         <div className="flex w-full h-full items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
                                 STATUS_DOT[item] || "bg-gray-400"
@@ -919,7 +878,7 @@ const Order = () => {
                   </>
                 }
               >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       status
@@ -945,6 +904,7 @@ const Order = () => {
 
       {/* TABLE CARD */}
       <DataTable
+        fillHeight
         stickyHeader
         headerZIndex={1000}
         fixed
@@ -952,12 +912,11 @@ const Order = () => {
         overflowVisible
         loadingOverlay={loading}
         loadingText="Loading orders..."
-        maxHeight="max-h-[calc(100vh-250px)]"
         scrollClassName="futuristic-scroll"
         className="order-table-card"
         mobileBreakpoint="sm"
         mobileView={
-          <div className="max-h-[70vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 futuristic-scroll">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {paginated.length === 0 ? (
               <EmptyState />
             ) : (
@@ -968,7 +927,7 @@ const Order = () => {
                 >
                   <div className="flex justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs text-slate-400 dark:text-slate-500 shrink-0">
                           #{start + idx + 1}
                         </span>
@@ -1032,98 +991,19 @@ const Order = () => {
           </div>
         }
         footer={
-          <div className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <span>
-                {totalItems === 0
-                  ? "No results"
-                  : `Showing ${start + 1}–${Math.min(
-                      start + paginated.length,
-                      totalItems,
-                    )} of ${totalItems}`}
-              </span>
-
-              <label className="flex items-center gap-1.5">
-                <span className="hidden md:inline">Rows per page</span>
-
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-
-                    setPage(1);
-                  }}
-                  className="cursor-pointer text-xs border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                >
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <PageButton
-                onClick={() => setPage(1)}
-                disabled={currentPage === 1}
-                label="First page"
-              >
-                <ChevronsLeft size={14} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                label="Previous page"
-              >
-                <ChevronLeft size={14} />
-              </PageButton>
-
-              <div className="flex items-center gap-1 mx-1">
-                {getPageNumbers().map((p, i) =>
-                  typeof p === "number" ? (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      aria-current={p === currentPage ? "page" : undefined}
-                      className={`min-w-8 h-8 px-1 cursor-pointer rounded-md text-xs font-medium transition ${
-                        p === currentPage
-                          ? "bg-blue-600 text-white"
-                          : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    <span
-                      key={`${p}-${i}`}
-                      className="w-8 h-8 flex items-center justify-center text-slate-300 dark:text-slate-600 text-xs"
-                    >
-                      …
-                    </span>
-                  ),
-                )}
-              </div>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
-                label="Next page"
-              >
-                <ChevronRight size={14} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage(totalPages)}
-                disabled={currentPage >= totalPages}
-                label="Last page"
-              >
-                <ChevronsRight size={14} />
-              </PageButton>
-            </div>
-          </div>
+          <TablePagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            loading={loading}
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         }
       >
         <TableHeader>
@@ -1350,7 +1230,7 @@ const Order = () => {
                 Delivery Slot
               </p>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center shrink-0">
                   {hoveredOrder.order.deliverySlot?.icon ? (
                     <img
@@ -1426,24 +1306,6 @@ const Order = () => {
 
 /*
  * ---------------------------------------------------------
- * PAGE BUTTON
- * ---------------------------------------------------------
- */
-
-const PageButton = ({ children, onClick, disabled, label }) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    title={label}
-    aria-label={label}
-    className="w-8 h-8 cursor-pointer rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-  >
-    {children}
-  </button>
-);
-
-/*
- * ---------------------------------------------------------
  * STATUS SELECT
  * ---------------------------------------------------------
  */
@@ -1468,7 +1330,7 @@ const StatusSelect = ({
               onClick={() => onChange(order, status)}
             >
               <div className="flex w-full h-full items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       STATUS_DOT[status] || "bg-gray-400"

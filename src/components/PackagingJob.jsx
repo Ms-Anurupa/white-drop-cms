@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Package,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -16,7 +14,6 @@ import {
   RefreshCw,
   Plus,
   Check,
-  Sparkles,
   RotateCcw,
 } from "lucide-react";
 import usePackagingJobStore from "@/zustand/Store/packagingJobStore";
@@ -30,6 +27,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const SORT_FIELDS = [
   { value: "deliveryDate", label: "Delivery date" },
@@ -363,7 +361,7 @@ function ExtraCell({ job }) {
   );
 }
 
-function JobsTable({ jobs, loading, filters, onChange, onSelect }) {
+function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
   if (loading) {
     return (
       <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
@@ -394,7 +392,7 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect }) {
   }
 
   return (
-    <DataTable>
+    <DataTable fillHeight stickyHeader footer={footer}>
       <TableHeader>
         <TableRow noHover>
           <TableHead>
@@ -500,56 +498,6 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect }) {
   );
 }
 
-function Pagination({ pagination, onPageChange }) {
-  if (!pagination) return null;
-  const {
-    currentPage,
-    totalPages,
-    totalRecords,
-    limit,
-    hasNextPage,
-    hasPrevPage,
-  } = pagination;
-  const start = totalRecords === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const end = Math.min(currentPage * limit, totalRecords);
-
-  return (
-    <div className="flex items-center justify-between px-1 py-2">
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        Showing{" "}
-        <span className="font-medium text-slate-700 dark:text-slate-200">
-          {start}–{end}
-        </span>{" "}
-        of{" "}
-        <span className="font-medium text-slate-700 dark:text-slate-200">
-          {fmtNum(totalRecords)}
-        </span>
-      </p>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          disabled={!hasPrevPage}
-          onClick={() => onPageChange(currentPage - 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <span className="px-2 text-xs text-slate-500 dark:text-slate-400">
-          Page {currentPage} of {Math.max(totalPages, 1)}
-        </span>
-        <button
-          type="button"
-          disabled={!hasNextPage}
-          onClick={() => onPageChange(currentPage + 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // -----------------------------------------------------------------------
 // Slide-over detail panel — per-variant breakdown for one packaging job
 // -----------------------------------------------------------------------
@@ -639,7 +587,7 @@ function JobDetailPanel({ onClose }) {
                   No variant breakdown recorded for this job.
                 </p>
               ) : (
-                <DataTable>
+                <DataTable stickyHeader maxHeight="max-h-[45dvh]">
                   <TableHeader>
                     <TableRow noHover>
                       <TableHead>Variant</TableHead>
@@ -736,9 +684,9 @@ export default function PackagingJob() {
   }
 
   return (
-    <div className="cms-page">
-      <div className="mx-auto max-w-6xl space-y-5">
-        <div className="flex items-center justify-between">
+    <div className="cms-page-locked">
+      <div className="flex min-h-0 w-full flex-initial flex-col gap-4">
+        <div className="flex shrink-0 items-center justify-between">
           <div>
             <h1 className="cms-page-title">
               Packaging jobs
@@ -747,11 +695,11 @@ export default function PackagingJob() {
           </div>
         </div>
 
-        <div className="mb-4">
+        <div className="shrink-0">
           <SummaryStrip summary={summary} loading={loading && !summary} />
         </div>
 
-        <div className="mb-4">
+        <div className="shrink-0">
           <FilterBar
             filters={filters}
             onChange={setFilters}
@@ -768,11 +716,20 @@ export default function PackagingJob() {
           filters={filters}
           onChange={setFilters}
           onSelect={getPackagingDetailsById}
-        />
-
-        <Pagination
-          pagination={pagination}
-          onPageChange={(page) => setPage(page)}
+          footer={
+            pagination ? (
+              <TablePagination
+                page={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalRecords}
+                pageSize={pagination.limit}
+                hasPrevPage={pagination.hasPrevPage}
+                hasNextPage={pagination.hasNextPage}
+                loading={loading}
+                onPageChange={(nextPage) => setPage(nextPage)}
+              />
+            ) : null
+          }
         />
       </div>
 

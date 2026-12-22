@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 import {
   DataTable,
   TableHeader,
@@ -9,6 +9,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE = 10;
 
@@ -67,9 +68,9 @@ const OfferManager = () => {
   };
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* HEADER */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="cms-page-title">Offer Manager</h1>
           <p className="cms-page-subtitle">
@@ -110,7 +111,18 @@ const OfferManager = () => {
 
       {/* TABLE WRAPPER */}
       <DataTable
+        fillHeight
+        stickyHeader
         mobileBreakpoint="md"
+        footer={
+          <TablePagination
+            page={page}
+            totalPages={totalPages || 1}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={(nextPage) => setPage(nextPage)}
+          />
+        }
         mobileView={
           <div className="space-y-3 p-3">
             {paginated.map((o) => (
@@ -228,27 +240,6 @@ const OfferManager = () => {
           ))}
         </TableBody>
       </DataTable>
-
-      {/* PAGINATION */}
-      <div className="flex justify-end items-center gap-2">
-        <button
-          onClick={() => setPage((p) => Math.max(p - 1, 1))}
-          className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <ChevronLeft size={16} />
-        </button>
-
-        <span className="text-sm dark:text-slate-300">
-          {page} / {totalPages || 1}
-        </span>
-
-        <button
-          onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-          className="p-1 cursor-pointer border rounded dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <ChevronRight size={16} />
-        </button>
-      </div>
     </div>
   );
 };

@@ -3,10 +3,6 @@ import {
   Search,
   Filter,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Eye,
   TrendingUp,
   ShoppingBag,
@@ -21,7 +17,6 @@ import {
   ArrowUpDown,
   Clock3,
   Phone,
-  Hash,
 } from "lucide-react";
 import salesJobStore from "@/zustand/Store/salesJobStore";
 import ExportModal from "@/components/ExportExcelButton";
@@ -35,6 +30,7 @@ import {
   TableCell,
   TableEmptyRow,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const TYPE_META = {
   CORPORATE: {
@@ -379,9 +375,9 @@ const Sales = () => {
   ];
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* HEADER */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
             <TrendingUp size={19} />
@@ -417,9 +413,9 @@ const Sales = () => {
       </div>
 
       {/* MAIN SUMMARY */}
-      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr]">
         {/* TOTAL REVENUE */}
-        <div className="relative overflow-hidden rounded-2xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 p-5 shadow-sm">
+        <div className="relative overflow-hidden rounded-2xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 p-3.5 sm:p-4 shadow-sm">
           <div className="relative z-10">
             <div className="flex items-center justify-between">
               <div>
@@ -427,24 +423,24 @@ const Sales = () => {
                   Total Sales
                 </p>
 
-                <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+                <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                   {salesJobLoading
                     ? "Loading..."
                     : formatCurrency(totalRevenue)}
                 </p>
 
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Total revenue for the current filter
                 </p>
               </div>
 
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                <IndianRupee size={20} />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <IndianRupee size={19} />
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-900/60 px-2 py-1 font-semibold text-blue-600 dark:text-blue-300 tabular-nums">
+            <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-900/60 px-2 py-0.5 font-semibold text-blue-600 dark:text-blue-300 tabular-nums">
                 <TrendingUp size={12} />
                 {totalTransactions}
               </span>
@@ -458,14 +454,14 @@ const Sales = () => {
         </div>
 
         {/* TRANSACTIONS */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Transactions
               </p>
 
-              <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+              <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                 {salesJobLoading ? "..." : totalTransactions}
               </p>
 
@@ -482,11 +478,11 @@ const Sales = () => {
       </div>
 
       {/* PERIOD SUMMARY */}
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {periodCards.map((card) => (
           <div
             key={card.key}
-            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm"
+            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -494,7 +490,7 @@ const Sales = () => {
                   {card.label}
                 </p>
 
-                <p className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {salesJobLoading
                     ? "..."
                     : formatCurrency(card.data?.totalRevenue)}
@@ -506,7 +502,7 @@ const Sales = () => {
               </div>
             </div>
 
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
               {salesJobLoading
                 ? "Loading..."
                 : `${card.data?.totalCount ?? 0} transactions`}
@@ -516,9 +512,9 @@ const Sales = () => {
       </div>
 
       {/* FILTERS + TABLE */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
         {/* FILTER BAR */}
-        <div className="border-b border-slate-100 dark:border-slate-800 p-4">
+        <div className="shrink-0 border-b border-slate-100 dark:border-slate-800 p-3 sm:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             {/* SEARCH + CUSTOM DATE RANGE */}
             <div className="flex w-full flex-col gap-2 sm:flex-row xl:max-w-3xl">
@@ -711,92 +707,26 @@ const Sales = () => {
 
         {/* TABLE */}
         <DataTable
+          fillHeight
           stickyHeader
           bordered={false}
-          maxHeight="max-h-[640px]"
           minWidth="min-w-[850px]"
           className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
           footer={
-            <div className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Showing{" "}
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                    {rangeStart}
-                  </span>{" "}
-                  to{" "}
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                    {rangeEnd}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                    {totalTransactions}
-                  </span>{" "}
-                  sales
-                </p>
-
-                <div className="hidden items-center gap-1.5 sm:flex">
-                  <label
-                    htmlFor="page-size"
-                    className="text-xs text-slate-400 dark:text-slate-500"
-                  >
-                    Rows
-                  </label>
-
-                  <select
-                    id="page-size"
-                    value={limit}
-                    onChange={(e) => {
-                      setLimit(Number(e.target.value));
-                      setPage(1);
-                    }}
-                    className="h-7 cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <PaginationButton
-                  onClick={() => setPage(1)}
-                  disabled={page === 1 || salesJobLoading}
-                >
-                  <ChevronsLeft size={15} />
-                </PaginationButton>
-
-                <PaginationButton
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  disabled={page === 1 || salesJobLoading}
-                >
-                  <ChevronLeft size={15} />
-                </PaginationButton>
-
-                <div className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white tabular-nums">
-                  {page}
-                </div>
-
-                <PaginationButton
-                  onClick={() =>
-                    setPage((current) => Math.min(totalPages, current + 1))
-                  }
-                  disabled={page >= totalPages || salesJobLoading}
-                >
-                  <ChevronRight size={15} />
-                </PaginationButton>
-
-                <PaginationButton
-                  onClick={() => setPage(totalPages)}
-                  disabled={page >= totalPages || salesJobLoading}
-                >
-                  <ChevronsRight size={15} />
-                </PaginationButton>
-              </div>
-            </div>
+            <TablePagination
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalTransactions}
+              pageSize={limit}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              loading={salesJobLoading}
+              itemLabel="sales"
+              onPageChange={(nextPage) => setPage(nextPage)}
+              onPageSizeChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
+            />
           }
         >
           <TableHeader>
@@ -1022,17 +952,6 @@ const Skeleton = ({ width = "w-16", className = "" }) => (
   <div
     className={`h-3.5 animate-pulse rounded bg-slate-100 dark:bg-slate-800 ${width} ${className}`}
   />
-);
-
-const PaginationButton = ({ onClick, disabled, children }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-  >
-    {children}
-  </button>
 );
 
 const SaleDetailModal = ({ sale, onClose }) => {

@@ -170,17 +170,17 @@ const EmployeeSalary = () => {
   };
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       <Link
         to={BACK_ROUTE}
-        className="inline-flex items-center gap-1 rounded-md text-sm text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-400 dark:hover:text-slate-100"
+        className="inline-flex shrink-0 items-center gap-1 self-start rounded-md text-sm text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-400 dark:hover:text-slate-100"
       >
         <Icon d={ICONS.back} />
         Employees
       </Link>
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
             {initials(employee?.empName)}
@@ -228,7 +228,7 @@ const EmployeeSalary = () => {
       </div>
 
       {/* Filters */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:px-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:px-4">
         <div className="flex items-center gap-1.5 text-sm font-medium text-stone-500 dark:text-slate-400">
           <Icon d={ICONS.filter} className="h-3.5 w-3.5" />
           Filter
@@ -343,9 +343,9 @@ const EmployeeSalary = () => {
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           {/* Summary */}
-          <dl className="grid grid-cols-1 gap-px bg-stone-200 dark:bg-slate-800 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid shrink-0 grid-cols-1 gap-px bg-stone-200 dark:bg-slate-800 sm:grid-cols-2 lg:grid-cols-3">
             <div className="bg-white px-5 py-4 dark:bg-slate-900 sm:px-6">
               <dt className="text-sm text-stone-500 dark:text-slate-400">
                 {fy ? `Total paid out (FY ${fy})` : "Total paid out"}
@@ -384,9 +384,34 @@ const EmployeeSalary = () => {
 
           {/* Payment table */}
           <DataTable
+            fillHeight
+            stickyHeader
             bordered={false}
             minWidth="min-w-[1000px]"
             className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
+            footer={
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm text-stone-600 dark:text-slate-400 sm:px-6">
+                <span>
+                  Showing {records.length} of {totalRecords}
+                  {hasMore ? "" : " · end of history"}
+                </span>
+
+                {error && <span className="text-rose-700 dark:text-rose-400">{error}</span>}
+
+                {hasMore && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      load({ page: (salaryPagination?.currentPage || 1) + 1 }, true)
+                    }
+                    disabled={loading}
+                    className="cursor-pointer rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                  >
+                    {loading ? "Loading…" : "Load older payments"}
+                  </button>
+                )}
+              </div>
+            }
           >
             <TableHeader>
               <TableRow noHover>
@@ -472,29 +497,6 @@ const EmployeeSalary = () => {
               ))}
             </TableBody>
           </DataTable>
-
-          {/* Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3 text-sm text-stone-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400 sm:px-6">
-            <span>
-              Showing {records.length} of {totalRecords}
-              {hasMore ? "" : " · end of history"}
-            </span>
-
-            {error && <span className="text-rose-700 dark:text-rose-400">{error}</span>}
-
-            {hasMore && (
-              <button
-                type="button"
-                onClick={() =>
-                  load({ page: (salaryPagination?.currentPage || 1) + 1 }, true)
-                }
-                disabled={loading}
-                className="cursor-pointer rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-              >
-                {loading ? "Loading…" : "Load older payments"}
-              </button>
-            )}
-          </div>
         </div>
       )}
     </div>

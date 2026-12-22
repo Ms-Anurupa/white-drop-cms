@@ -3,10 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Eye,
   RefreshCw,
   X,
@@ -31,6 +27,7 @@ import {
   TableSkeletonRows,
   TableEmptyRow,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const AdhocOrders = () => {
   const getAdHocSaleListing = adhocOrderStore(
@@ -211,7 +208,7 @@ const AdhocOrders = () => {
   }
 
   return (
-    <div className="flex h-screen flex-col gap-4 overflow-hidden bg-slate-50 px-4 py-5 sm:px-6 sm:py-6 dark:bg-slate-950">
+    <div className="cms-page-locked">
       {/* HEADER */}
       <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-3">
@@ -448,83 +445,18 @@ const AdhocOrders = () => {
         density="compact"
         minWidth="min-w-[1050px]"
         footer={
-          <div className="flex shrink-0 items-center justify-between px-3 py-2">
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Showing{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {startItem}
-                </span>{" "}
-                to{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {endItem}
-                </span>{" "}
-                of{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {totalCount}
-                </span>
-              </span>
-
-              <div className="hidden items-center gap-1.5 sm:flex">
-                <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                  Rows
-                </span>
-
-                <select
-                  value={limit}
-                  onChange={(e) => handleLimitChange(e.target.value)}
-                  className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={!hasPrevious || isLoading}
-                onClick={() => setPage(1)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                <ChevronsLeft size={14} />
-              </button>
-
-              <button
-                type="button"
-                disabled={!hasPrevious || isLoading}
-                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                <ChevronLeft size={14} />
-              </button>
-
-              <span className="flex h-8 min-w-8 items-center justify-center rounded-md bg-blue-600 px-2 text-[11px] font-medium text-white">
-                {page}
-              </span>
-
-              <button
-                type="button"
-                disabled={!hasNext || isLoading}
-                onClick={() => setPage((prev) => prev + 1)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                <ChevronRight size={14} />
-              </button>
-
-              <button
-                type="button"
-                disabled={!hasNext || isLoading}
-                onClick={() => setPage(totalPages)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                <ChevronsRight size={14} />
-              </button>
-            </div>
-          </div>
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalCount}
+            pageSize={limit}
+            pageSizeOptions={[5, 10, 20, 50]}
+            hasPrevPage={hasPrevious}
+            hasNextPage={hasNext}
+            loading={isLoading}
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextLimit) => handleLimitChange(nextLimit)}
+          />
         }
       >
         <TableHeader>
@@ -757,7 +689,7 @@ const AdhocOrders = () => {
                   </span>
                 </div>
 
-                <DataTable density="compact" minWidth="min-w-[450px]" bordered={false}>
+                <DataTable stickyHeader maxHeight="max-h-[45dvh]" density="compact" minWidth="min-w-[450px]" bordered={false}>
                   <TableHeader>
                     <TableRow noHover>
                       <TableHead>Sl No.</TableHead>

@@ -4,9 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import {
   Search,
-  ChevronLeft,
   ChevronDown,
-  ChevronRight,
   RefreshCw,
   CalendarDays,
   Clock3,
@@ -34,6 +32,7 @@ import {
   TableSkeletonRows,
   TableEmptyRow,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -258,19 +257,6 @@ const StatusPill = ({ status, styles = {}, dots = {} }) => {
     </span>
   );
 };
-
-const PageButton = ({ children, onClick, disabled, label }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    title={label}
-    aria-label={label}
-    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-  >
-    {children}
-  </button>
-);
 
 const SubscriptionOrder = () => {
   const navigate = useNavigate();
@@ -559,7 +545,7 @@ const SubscriptionOrder = () => {
   };
 
   return (
-    <div className="flex h-screen flex-col gap-4 overflow-hidden bg-slate-50 px-4 py-5 sm:px-6 sm:py-6 dark:bg-slate-950">
+    <div className="cms-page-locked">
       <ScrollbarStyle />
 
       {/* HEADER */}
@@ -868,70 +854,22 @@ const SubscriptionOrder = () => {
         minWidth="min-w-[1370px]"
         scrollClassName="subscription-scroll"
         footer={
-          <div className="flex shrink-0 items-center justify-between px-3 py-2">
-            {/* LEFT */}
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Page{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {currentPage}
-                </span>{" "}
-                of{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {totalPages}
-                </span>
-              </span>
-
-              <span className="hidden text-[11px] text-slate-400 sm:block dark:text-slate-400">
-                {totalItems} subscriptions
-              </span>
-
-              {/* PAGE SIZE */}
-              <div className="hidden items-center gap-1.5 sm:flex">
-                <span className="text-[11px] text-slate-400 dark:text-slate-400">
-                  Rows
-                </span>
-
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-blue-500"
-                >
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* RIGHT */}
-            <div className="flex items-center gap-2">
-              <PageButton
-                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                disabled={!hasPreviousPage || subscriptionLoading}
-                label="Previous page"
-              >
-                <ChevronLeft size={14} />
-              </PageButton>
-
-              <span className="min-w-[25px] text-center text-[11px] font-medium text-slate-500 dark:text-slate-300">
-                {currentPage}
-              </span>
-
-              <PageButton
-                onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-                disabled={!hasNextPage || subscriptionLoading}
-                label="Next page"
-              >
-                <ChevronRight size={14} />
-              </PageButton>
-            </div>
-          </div>
+          <TablePagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            hasPrevPage={hasPreviousPage}
+            hasNextPage={hasNextPage}
+            loading={subscriptionLoading}
+            itemLabel="subscriptions"
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         }
       >
         <TableHeader>

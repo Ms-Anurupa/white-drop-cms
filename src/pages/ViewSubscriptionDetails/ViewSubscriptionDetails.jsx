@@ -485,6 +485,8 @@ const ViewSubscriptionDetails = () => {
                   </div>
 
                   <DataTable
+                    stickyHeader
+                    maxHeight="max-h-[48dvh]"
                     bordered={false}
                     nowrap
                     className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"

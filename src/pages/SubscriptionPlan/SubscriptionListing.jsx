@@ -9,6 +9,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 500;
@@ -85,20 +86,6 @@ const pluralize = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const formatInterval = (weeks) =>
   weeks === 1 ? "Every week" : `Every ${weeks} weeks`;
-
-const getPageNumbers = (current, total) => {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages = new Set([1, total, current, current - 1, current + 1]);
-  const sorted = [...pages]
-    .filter((p) => p >= 1 && p <= total)
-    .sort((a, b) => a - b);
-  const result = [];
-  sorted.forEach((p, i) => {
-    if (i > 0 && p - sorted[i - 1] > 1) result.push("…");
-    result.push(p);
-  });
-  return result;
-};
 
 /* ------------------------------ Sub-components --------------------------- */
 
@@ -239,9 +226,9 @@ const SubscriptionPlanListing = () => {
   };
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* HEADER */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex shrink-0 flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="cms-page-title">
             Subscription plans
@@ -296,9 +283,9 @@ const SubscriptionPlanListing = () => {
       )}
 
       {/* LIST CONTAINER: search lives inside so toolbar + table read as one surface */}
-      <div className="cms-table-card">
+      <div className="cms-table-card flex min-h-0 flex-initial flex-col">
         {/* TOOLBAR */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 dark:border-slate-800">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 dark:border-slate-800">
           <div className="relative w-full sm:max-w-sm">
             <label htmlFor="plan-search" className="sr-only">
               Search subscription plans
@@ -353,11 +340,26 @@ const SubscriptionPlanListing = () => {
 
         {/* DESKTOP TABLE & MOBILE CARDS */}
         <DataTable
+          fillHeight
+          stickyHeader
           bordered={false}
           aria-busy={loading}
           dimmed={isRefetching}
           className="rounded-none border-0 shadow-none"
           mobileBreakpoint="md"
+          footer={
+            totalRecords > 0 ? (
+              <TablePagination
+                page={page}
+                totalPages={Math.max(totalPages, 1)}
+                totalItems={totalRecords}
+                pageSize={PAGE_SIZE}
+                loading={loading}
+                itemLabel="plans"
+                onPageChange={(nextPage) => setPage(nextPage)}
+              />
+            ) : null
+          }
           mobileView={
             <div className="space-y-3 bg-stone-50 p-3 dark:bg-slate-950">
               {isInitialLoading ? (
@@ -479,74 +481,6 @@ const SubscriptionPlanListing = () => {
             )}
           </TableBody>
         </DataTable>
-
-        {/* PAGINATION */}
-        {totalRecords > 0 && (
-          <nav
-            aria-label="Pagination"
-            className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 px-4 py-2.5 dark:border-slate-800"
-          >
-            <p className="text-xs text-stone-500 dark:text-slate-400">
-              Showing{" "}
-              <span className="font-medium text-stone-700 dark:text-slate-200">{rangeStart}</span>–
-              <span className="font-medium text-stone-700 dark:text-slate-200">{rangeEnd}</span> of{" "}
-              <span className="font-medium text-stone-700 dark:text-slate-200">{totalRecords}</span>{" "}
-              plans
-            </p>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={page <= 1 || loading}
-                onClick={() => setPage((p) => p - 1)}
-                className="cursor-pointer rounded-lg border border-stone-200 px-3 py-2 text-xs font-medium text-stone-600 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                Previous
-              </button>
-
-              <div className="hidden items-center gap-1 sm:flex">
-                {getPageNumbers(page, totalPages).map((p, i) =>
-                  p === "…" ? (
-                    <span
-                      key={`gap-${i}`}
-                      className="px-2 text-xs text-stone-400 dark:text-slate-500"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPage(p)}
-                      disabled={loading}
-                      aria-label={`Page ${p}`}
-                      aria-current={p === page ? "page" : undefined}
-                      className={`h-8 min-w-8 cursor-pointer rounded-lg px-2 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${p === page
-                          ? "bg-teal-600 text-white shadow-sm"
-                          : "text-stone-600 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                        }`}
-                    >
-                      {p}
-                    </button>
-                  ),
-                )}
-              </div>
-
-              <span className="px-2 text-xs font-medium text-stone-600 sm:hidden dark:text-slate-300">
-                {page} / {Math.max(totalPages, 1)}
-              </span>
-
-              <button
-                type="button"
-                disabled={page >= totalPages || loading}
-                onClick={() => setPage((p) => p + 1)}
-                className="cursor-pointer rounded-lg border border-stone-200 px-3 py-2 text-xs font-medium text-stone-600 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                Next
-              </button>
-            </div>
-          </nav>
-        )}
       </div>
     </div>
   );

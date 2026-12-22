@@ -290,9 +290,9 @@ const DeliveryPartnerList = () => {
   }
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="flex shrink-0 flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h1 className="cms-page-title">
             Delivery Partners
@@ -331,7 +331,7 @@ const DeliveryPartnerList = () => {
       </div>
 
       {/* STATS STRIP */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid shrink-0 grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           {
             label: "Total partners",
@@ -384,21 +384,23 @@ const DeliveryPartnerList = () => {
       </div>
 
       {/* DATE FILTER */}
-      <DateFilter
-        filters={JOIN_FILTERS.map((f) => ({ ...f, count: joinCounts[f.key] }))}
-        activeFilter={joinFilter}
-        onFilterChange={(key) => {
-          setJoinFilter(key);
-          setPage(1);
-        }}
-        rangeLabel="Joined date"
-        fromDate={fromDate}
-        toDate={toDate}
-        onFromDateChange={setFromDate}
-        onToDateChange={setToDate}
-        onClear={clearDateFilter}
-        trailingText={`${total} partner${total === 1 ? "" : "s"} found`}
-      />
+      <div className="shrink-0">
+        <DateFilter
+          filters={JOIN_FILTERS.map((f) => ({ ...f, count: joinCounts[f.key] }))}
+          activeFilter={joinFilter}
+          onFilterChange={(key) => {
+            setJoinFilter(key);
+            setPage(1);
+          }}
+          rangeLabel="Joined date"
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromDateChange={setFromDate}
+          onToDateChange={setToDate}
+          onClear={clearDateFilter}
+          trailingText={`${total} partner${total === 1 ? "" : "s"} found`}
+        />
+      </div>
 
       {filteredPartners.length === 0 && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-10 text-center text-gray-500 dark:text-slate-400 text-sm">
@@ -408,6 +410,8 @@ const DeliveryPartnerList = () => {
 
       {filteredPartners.length > 0 && (
         <DataTable
+          fillHeight
+          stickyHeader
           mobileBreakpoint="md"
           mobileView={filteredPartners.map((p, idx) => {
             const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;

@@ -17,6 +17,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 
 const PAGE_SIZES = [10, 25, 50];
@@ -231,9 +232,9 @@ const EmployeeList = () => {
   const filtered = Boolean(debouncedSearch.trim() || status);
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="cms-page-title">
             Employees
@@ -274,7 +275,7 @@ const EmployeeList = () => {
         </div>
       </div>
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <span className="sr-only">Search employees</span>
 
@@ -295,6 +296,8 @@ const EmployeeList = () => {
 
       {/* Table */}
       <DataTable
+        fillHeight
+        stickyHeader
         minWidth="min-w-[720px]"
         footer={
           <>
@@ -350,59 +353,16 @@ const EmployeeList = () => {
             )}
 
             {!error && meta.totalItems > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-slate-600 dark:text-slate-400 sm:px-6">
-                <div className="flex items-center gap-3">
-                  <span className="tabular-nums">
-                    {from}–{to} of {meta.totalItems}
-                  </span>
-
-                  <label className="flex items-center gap-2">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Rows
-                    </span>
-
-                    <select
-                      value={limit}
-                      onChange={(e) => setLimit(Number(e.target.value))}
-                      className="rounded-md border border-slate-300 bg-white py-1 pl-2 pr-6 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    >
-                      {PAGE_SIZES.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page <= 1 || loading}
-                    aria-label="Previous page"
-                    className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                  >
-                    <Icon d={ICONS.left} />
-                  </button>
-
-                  <span className="px-2 tabular-nums">
-                    Page {meta.currentPage} of {meta.totalPages}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPage((p) => Math.min(meta.totalPages, p + 1))
-                    }
-                    disabled={page >= meta.totalPages || loading}
-                    aria-label="Next page"
-                    className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                  >
-                    <Icon d={ICONS.right} />
-                  </button>
-                </div>
-              </div>
+              <TablePagination
+                page={meta.currentPage}
+                totalPages={meta.totalPages}
+                totalItems={meta.totalItems}
+                pageSize={limit}
+                pageSizeOptions={PAGE_SIZES}
+                loading={loading}
+                onPageChange={(nextPage) => setPage(nextPage)}
+                onPageSizeChange={(nextLimit) => setLimit(nextLimit)}
+              />
             )}
           </>
         }

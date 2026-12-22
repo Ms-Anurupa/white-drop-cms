@@ -5,10 +5,6 @@ import {
   Search,
   Plus,
   Download,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Pencil,
   Trash2,
   PackageSearch,
@@ -30,6 +26,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
 
 const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE", "COMING_SOON"];
 
@@ -147,39 +144,14 @@ const Product = () => {
     }
   };
 
-  // Build a compact page list like: 1 2 3 ... 8
-  const getPageNumbers = () => {
-    const pages = [];
-    const windowSize = 1;
-    const addRange = (from, to) => {
-      for (let i = from; i <= to; i++) pages.push(i);
-    };
-
-    if (totalPages <= 7) {
-      addRange(1, totalPages);
-      return pages;
-    }
-
-    pages.push(1);
-    const left = Math.max(2, currentPage - windowSize);
-    const right = Math.min(totalPages - 1, currentPage + windowSize);
-
-    if (left > 2) pages.push("ellipsis-left");
-    addRange(left, right);
-    if (right < totalPages - 1) pages.push("ellipsis-right");
-    pages.push(totalPages);
-
-    return pages;
-  };
-
   if (loading) {
     return <Loader text="Loading Product Details..." />;
   }
 
   return (
-    <div className="cms-page">
+    <div className="cms-page-locked">
       {/* ── HEADER ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <h1 className="cms-page-title">
             Product Management
@@ -227,7 +199,7 @@ const Product = () => {
       </div>
 
       {/* ── STAT CARDS ── */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid shrink-0 grid-cols-1 sm:grid-cols-3 gap-3">
         <StatCard label="Total products" value={products.length} />
         <StatCard
           label="In stock"
@@ -243,8 +215,10 @@ const Product = () => {
         />
       </div>
 
-      {/* TABLE CARD — no inner scroll, the page itself scrolls */}
+      {/* TABLE CARD */}
       <DataTable
+        fillHeight
+        stickyHeader
         fixed
         density="compact"
         mobileBreakpoint="sm"
@@ -312,96 +286,19 @@ const Product = () => {
           )
         }
         footer={
-          <div className="px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-              <span>
-                {filtered.length === 0
-                  ? "No results"
-                  : `Showing ${start + 1}–${Math.min(
-                      start + pageSize,
-                      filtered.length,
-                    )} of ${filtered.length}`}
-              </span>
-
-              <label className="flex items-center gap-1.5">
-                <span className="hidden md:inline">Rows per page</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="cursor-pointer text-[11px] border border-slate-200 rounded-md px-1.5 py-0.5 bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                >
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <PageButton
-                onClick={() => setPage(1)}
-                disabled={currentPage === 1}
-                label="First page"
-              >
-                <ChevronsLeft size={13} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                label="Previous page"
-              >
-                <ChevronLeft size={13} />
-              </PageButton>
-
-              <div className="flex items-center gap-0.5 mx-1">
-                {getPageNumbers().map((p, i) =>
-                  typeof p === "number" ? (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      aria-current={p === currentPage ? "page" : undefined}
-                      className={`min-w-7 h-7 px-1 cursor-pointer rounded-md text-[11px] font-medium transition ${
-                        p === currentPage
-                          ? "bg-blue-600 text-white"
-                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    <span
-                      key={`${p}-${i}`}
-                      className="w-7 h-7 flex items-center justify-center text-slate-300 dark:text-slate-600 text-[11px]"
-                    >
-                      …
-                    </span>
-                  ),
-                )}
-              </div>
-
-              <PageButton
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
-                label="Next page"
-              >
-                <ChevronRight size={13} />
-              </PageButton>
-
-              <PageButton
-                onClick={() => setPage(totalPages)}
-                disabled={currentPage >= totalPages}
-                label="Last page"
-              >
-                <ChevronsRight size={13} />
-              </PageButton>
-            </div>
-          </div>
+          <TablePagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            loading={loading}
+            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         }
       >
         <colgroup>
@@ -535,18 +432,6 @@ const Product = () => {
     </div>
   );
 };
-
-const PageButton = ({ children, onClick, disabled, label }) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    title={label}
-    aria-label={label}
-    className="w-7 h-7 cursor-pointer rounded-md border border-gray-200 bg-white flex items-center justify-center text-gray-600 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-  >
-    {children}
-  </button>
-);
 
 const StatusPill = ({ available }) => (
   <span

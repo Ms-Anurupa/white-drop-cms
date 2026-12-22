@@ -66,6 +66,7 @@ const OfferTable = ({
   loading = false,
   onEditOffer,
   onDeleteSuccess,
+  footer,
 }) => {
   const { deleteOffer, getAllOffers } = useOfferStore();
   const navigate = useNavigate();
@@ -123,7 +124,14 @@ const OfferTable = ({
 
   return (
     <>
-      <DataTable minWidth="min-w-[850px]">
+      <DataTable
+        fillHeight
+        stickyHeader
+        bordered={false}
+        minWidth="min-w-[850px]"
+        className="rounded-none border-0 shadow-none"
+        footer={footer}
+      >
         <TableHeader>
           <TableRow noHover>
             {[
