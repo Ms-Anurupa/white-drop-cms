@@ -419,17 +419,13 @@ const CreateOffer = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950">
-
       {/* =====================================================
           HEADER
       ===================================================== */}
 
       <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-
         <div className="mx-auto flex h-[58px] max-w-[1400px] items-center justify-between px-5">
-
           <div className="flex items-center gap-3">
-
             <button
               type="button"
               onClick={handleBack}
@@ -439,9 +435,7 @@ const CreateOffer = () => {
             </button>
 
             <div>
-
               <div className="flex items-center gap-2">
-
                 <div className="flex h-7 w-7 items-center justify-center rounded-md bg-cyan-50 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-400">
                   ✦
                 </div>
@@ -449,19 +443,14 @@ const CreateOffer = () => {
                 <h1 className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
                   New offer
                 </h1>
-
               </div>
 
               <p className="ml-9 text-[9px] text-slate-500 dark:text-slate-400">
                 Create a new promotion
               </p>
-
             </div>
-
           </div>
-
         </div>
-
       </div>
 
       {/* =====================================================
@@ -469,20 +458,16 @@ const CreateOffer = () => {
       ===================================================== */}
 
       <div className="mx-auto max-w-[1400px] px-5 py-5">
-
         <form
           onSubmit={handleSubmit}
           className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1fr]"
         >
-
           {/* =================================================
               LEFT — OFFER BASICS
           ================================================= */}
 
           <div className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
             <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-
               <h2 className="text-[12px] font-semibold text-slate-700 dark:text-slate-100">
                 Offer Basics
               </h2>
@@ -490,25 +475,16 @@ const CreateOffer = () => {
               <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-400">
                 Configure the basic information for your offer.
               </p>
-
             </div>
 
             <div className="p-5">
-
               {/* =================================================
                   TITLE
               ================================================= */}
 
               <div className="mb-4">
-
                 <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
-
-                  Title{" "}
-
-                  <span className="text-red-500">
-                    *
-                  </span>
-
+                  Title <span className="text-red-500">*</span>
                 </label>
 
                 <input
@@ -529,7 +505,6 @@ const CreateOffer = () => {
                     {errors.offerLabel}
                   </p>
                 )}
-
               </div>
 
               {/* =================================================
@@ -537,7 +512,6 @@ const CreateOffer = () => {
               ================================================= */}
 
               <div className="mb-4">
-
                 <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
                   Offer code
                 </label>
@@ -550,7 +524,6 @@ const CreateOffer = () => {
                   placeholder="e.g. DIWALI40"
                   className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-[11px] uppercase text-slate-700 outline-none placeholder:normal-case placeholder:text-slate-400 focus:border-[#6655df] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
-
               </div>
 
               {/* =================================================
@@ -558,7 +531,6 @@ const CreateOffer = () => {
               ================================================= */}
 
               <div className="mb-4">
-
                 <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
                   Description
                 </label>
@@ -571,7 +543,6 @@ const CreateOffer = () => {
                   placeholder="Describe this offer..."
                   className="w-full resize-none rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[11px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#6655df] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
-
               </div>
 
               {/* =================================================
@@ -579,15 +550,8 @@ const CreateOffer = () => {
               ================================================= */}
 
               <div className="mb-4">
-
                 <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
-
-                  Offer type{" "}
-
-                  <span className="text-red-500">
-                    *
-                  </span>
-
+                  Offer type <span className="text-red-500">*</span>
                 </label>
 
                 <select
@@ -600,22 +564,15 @@ const CreateOffer = () => {
                       : "border-slate-200 dark:border-slate-700"
                   }`}
                 >
-
-                  <option value="">
-                    Select offer type
-                  </option>
+                  <option value="">Select offer type</option>
 
                   {offerTypes
                     .filter((type) => type.isActive)
                     .map((type) => (
-                      <option
-                        key={type.offerTypeId}
-                        value={type.offerTypeId}
-                      >
+                      <option key={type.offerTypeId} value={type.offerTypeId}>
                         {type.name?.trim()}
                       </option>
                     ))}
-
                 </select>
 
                 {errors.offerTypeId && (
@@ -623,7 +580,6 @@ const CreateOffer = () => {
                     {errors.offerTypeId}
                   </p>
                 )}
-
               </div>
 
               {/* =================================================
@@ -631,9 +587,7 @@ const CreateOffer = () => {
               ================================================= */}
 
               <div className="mb-4 grid grid-cols-2 gap-3">
-
                 <div>
-
                   <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
                     Valid from
                   </label>
@@ -643,7 +597,8 @@ const CreateOffer = () => {
                     name="fromDate"
                     value={formData.fromDate}
                     onChange={handleChange}
-                    className={`h-9 w-full rounded-md border bg-white px-2 text-[10px] text-slate-700 outline-none focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 ${
+                    onClick={(e) => e.currentTarget.showPicker()}
+                    className={`cursor-pointer h-9 w-full rounded-md border bg-white px-2 text-[10px] text-slate-700 outline-none focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 ${
                       errors.fromDate
                         ? "border-red-400 dark:border-red-500"
                         : "border-slate-200 dark:border-slate-700"
@@ -655,11 +610,9 @@ const CreateOffer = () => {
                       {errors.fromDate}
                     </p>
                   )}
-
                 </div>
 
                 <div>
-
                   <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
                     Valid to
                   </label>
@@ -669,7 +622,8 @@ const CreateOffer = () => {
                     name="toDate"
                     value={formData.toDate}
                     onChange={handleChange}
-                    className={`h-9 w-full rounded-md border bg-white px-2 text-[10px] text-slate-700 outline-none focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 ${
+                    onClick={(e) => e.currentTarget.showPicker()}
+                    className={`cursor-pointer h-9 w-full rounded-md border bg-white px-2 text-[10px] text-slate-700 outline-none focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 ${
                       errors.toDate
                         ? "border-red-400 dark:border-red-500"
                         : "border-slate-200 dark:border-slate-700"
@@ -681,9 +635,7 @@ const CreateOffer = () => {
                       {errors.toDate}
                     </p>
                   )}
-
                 </div>
-
               </div>
 
               {/* =================================================
@@ -712,7 +664,6 @@ const CreateOffer = () => {
               ================================================= */}
 
               <div>
-
                 <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
                   Status
                 </label>
@@ -722,13 +673,8 @@ const CreateOffer = () => {
                   onClick={handleStatusToggle}
                   className="flex h-9 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-700 dark:bg-slate-800"
                 >
-
                   <span className="text-[11px] text-slate-700 dark:text-slate-200">
-
-                    {formData.isActive
-                      ? "Enabled"
-                      : "Disabled"}
-
+                    {formData.isActive ? "Enabled" : "Disabled"}
                   </span>
 
                   <span
@@ -738,23 +684,15 @@ const CreateOffer = () => {
                         : "bg-slate-300 dark:bg-slate-600"
                     }`}
                   >
-
                     <span
                       className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition ${
-                        formData.isActive
-                          ? "left-3.5"
-                          : "left-0.5"
+                        formData.isActive ? "left-3.5" : "left-0.5"
                       }`}
                     />
-
                   </span>
-
                 </button>
-
               </div>
-
             </div>
-
           </div>
 
           {/* =================================================
@@ -762,9 +700,7 @@ const CreateOffer = () => {
           ================================================= */}
 
           <div className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
             <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-
               <h2 className="text-[12px] font-semibold text-slate-700 dark:text-slate-100">
                 Rule Composer
               </h2>
@@ -772,21 +708,16 @@ const CreateOffer = () => {
               <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-400">
                 Configure the conditions and rewards for this offer.
               </p>
-
             </div>
 
             <div className="p-5">
-
               {/* =================================================
                   NO OFFER TYPE
               ================================================= */}
 
               {!selectedOfferType ? (
-
                 <div className="flex min-h-[250px] items-center justify-center">
-
                   <div className="text-center">
-
                     <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       Select an offer type
                     </p>
@@ -794,21 +725,15 @@ const CreateOffer = () => {
                     <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-500">
                       The rule fields will appear here automatically.
                     </p>
-
                   </div>
-
                 </div>
-
               ) : (
-
                 <>
-
                   {/* =================================================
                       OFFER TYPE INFORMATION
                   ================================================= */}
 
                   <div className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/70">
-
                     <p className="text-[10px] font-semibold text-slate-700 dark:text-slate-200">
                       {selectedOfferType.name?.trim()}
                     </p>
@@ -818,7 +743,6 @@ const CreateOffer = () => {
                         {selectedOfferType.description}
                       </p>
                     )}
-
                   </div>
 
                   {/* =================================================
@@ -826,201 +750,38 @@ const CreateOffer = () => {
                   ================================================= */}
 
                   <div className="space-y-5">
+                    {Object.entries(ruleProperties).map(([key, property]) => {
+                      const isRequired = requiredFields.includes(key);
 
-                    {Object.entries(ruleProperties).map(
-                      ([key, property]) => {
+                      const fieldError = errors[key];
 
-                        const isRequired =
-                          requiredFields.includes(key);
+                      // =================================================
+                      // ARRAY
+                      // =================================================
 
-                        const fieldError =
-                          errors[key];
-
-                        // =================================================
-                        // ARRAY
-                        // =================================================
-
-                        if (property.type === "array") {
-
-                          return (
-                            <div key={key}>
-
-                              <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
-
-                                {formatLabel(key)}
-
-                                {isRequired && (
-                                  <span className="ml-1 text-red-500">
-                                    *
-                                  </span>
-                                )}
-
-                              </label>
-
-                              <textarea
-                                value={
-                                  Array.isArray(
-                                    ruleData[key]
-                                  )
-                                    ? ruleData[key].join(", ")
-                                    : ""
-                                }
-                                onChange={(e) =>
-                                  handleArrayChange(
-                                    key,
-                                    e.target.value
-                                  )
-                                }
-                                placeholder="Enter IDs separated by commas"
-                                rows={3}
-                                className={`w-full resize-none rounded-md border bg-white px-2.5 py-2 text-[11px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 ${
-                                  fieldError
-                                    ? "border-red-400 dark:border-red-500"
-                                    : "border-slate-200 dark:border-slate-700"
-                                }`}
-                              />
-
-                              {property.description && (
-                                <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-400">
-                                  {property.description}
-                                </p>
-                              )}
-
-                              {fieldError && (
-                                <p className="mt-1 text-[9px] text-red-500 dark:text-red-400">
-                                  {fieldError}
-                                </p>
-                              )}
-
-                            </div>
-                          );
-                        }
-
-                        // =================================================
-                        // ENUM
-                        // =================================================
-
-                        if (
-                          property.enum &&
-                          property.enum.length > 0
-                        ) {
-
-                          return (
-                            <div key={key}>
-
-                              <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
-
-                                {formatLabel(key)}
-
-                                {isRequired && (
-                                  <span className="ml-1 text-red-500">
-                                    *
-                                  </span>
-                                )}
-
-                              </label>
-
-                              <select
-                                value={
-                                  ruleData[key] ?? ""
-                                }
-                                onChange={(e) =>
-                                  handleRuleChange(
-                                    key,
-                                    e.target.value,
-                                    property
-                                  )
-                                }
-                                className={`h-9 w-full rounded-md border bg-white px-2.5 text-[11px] text-slate-700 outline-none focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 ${
-                                  fieldError
-                                    ? "border-red-400 dark:border-red-500"
-                                    : "border-slate-200 dark:border-slate-700"
-                                }`}
-                              >
-
-                                <option value="">
-                                  Select{" "}
-                                  {formatLabel(key)}
-                                </option>
-
-                                {property.enum.map(
-                                  (option) => (
-                                    <option
-                                      key={option}
-                                      value={option}
-                                    >
-                                      {option}
-                                    </option>
-                                  )
-                                )}
-
-                              </select>
-
-                              {property.description && (
-                                <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-400">
-                                  {property.description}
-                                </p>
-                              )}
-
-                              {fieldError && (
-                                <p className="mt-1 text-[9px] text-red-500 dark:text-red-400">
-                                  {fieldError}
-                                </p>
-                              )}
-
-                            </div>
-                          );
-                        }
-
-                        // =================================================
-                        // NORMAL INPUT
-                        // =================================================
-
+                      if (property.type === "array") {
                         return (
                           <div key={key}>
-
                             <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
-
                               {formatLabel(key)}
 
                               {isRequired && (
-                                <span className="ml-1 text-red-500">
-                                  *
-                                </span>
+                                <span className="ml-1 text-red-500">*</span>
                               )}
-
                             </label>
 
-                            <input
-                              type={getInputType(
-                                property
-                              )}
-                              min={
-                                property.minimum !==
-                                undefined
-                                  ? property.minimum
-                                  : undefined
-                              }
-                              max={
-                                property.maximum !==
-                                undefined
-                                  ? property.maximum
-                                  : undefined
-                              }
+                            <textarea
                               value={
-                                ruleData[key] ?? ""
+                                Array.isArray(ruleData[key])
+                                  ? ruleData[key].join(", ")
+                                  : ""
                               }
                               onChange={(e) =>
-                                handleRuleChange(
-                                  key,
-                                  e.target.value,
-                                  property
-                                )
+                                handleArrayChange(key, e.target.value)
                               }
-                              placeholder={`Enter ${formatLabel(
-                                key
-                              )}`}
-                              className={`h-9 w-full rounded-md border bg-white px-2.5 text-[11px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 ${
+                              placeholder="Enter IDs separated by commas"
+                              rows={3}
+                              className={`w-full resize-none rounded-md border bg-white px-2.5 py-2 text-[11px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 ${
                                 fieldError
                                   ? "border-red-400 dark:border-red-500"
                                   : "border-slate-200 dark:border-slate-700"
@@ -1038,12 +799,114 @@ const CreateOffer = () => {
                                 {fieldError}
                               </p>
                             )}
-
                           </div>
                         );
                       }
-                    )}
 
+                      // =================================================
+                      // ENUM
+                      // =================================================
+
+                      if (property.enum && property.enum.length > 0) {
+                        return (
+                          <div key={key}>
+                            <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                              {formatLabel(key)}
+
+                              {isRequired && (
+                                <span className="ml-1 text-red-500">*</span>
+                              )}
+                            </label>
+
+                            <select
+                              value={ruleData[key] ?? ""}
+                              onChange={(e) =>
+                                handleRuleChange(key, e.target.value, property)
+                              }
+                              className={`h-9 w-full rounded-md border bg-white px-2.5 text-[11px] text-slate-700 outline-none focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 ${
+                                fieldError
+                                  ? "border-red-400 dark:border-red-500"
+                                  : "border-slate-200 dark:border-slate-700"
+                              }`}
+                            >
+                              <option value="">
+                                Select {formatLabel(key)}
+                              </option>
+
+                              {property.enum.map((option) => (
+                                <option key={option} value={option}>
+                                  {option}
+                                </option>
+                              ))}
+                            </select>
+
+                            {property.description && (
+                              <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-400">
+                                {property.description}
+                              </p>
+                            )}
+
+                            {fieldError && (
+                              <p className="mt-1 text-[9px] text-red-500 dark:text-red-400">
+                                {fieldError}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      // =================================================
+                      // NORMAL INPUT
+                      // =================================================
+
+                      return (
+                        <div key={key}>
+                          <label className="mb-1.5 block text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                            {formatLabel(key)}
+
+                            {isRequired && (
+                              <span className="ml-1 text-red-500">*</span>
+                            )}
+                          </label>
+
+                          <input
+                            type={getInputType(property)}
+                            min={
+                              property.minimum !== undefined
+                                ? property.minimum
+                                : undefined
+                            }
+                            max={
+                              property.maximum !== undefined
+                                ? property.maximum
+                                : undefined
+                            }
+                            value={ruleData[key] ?? ""}
+                            onChange={(e) =>
+                              handleRuleChange(key, e.target.value, property)
+                            }
+                            placeholder={`Enter ${formatLabel(key)}`}
+                            className={`h-9 w-full rounded-md border bg-white px-2.5 text-[11px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#6655df] dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 ${
+                              fieldError
+                                ? "border-red-400 dark:border-red-500"
+                                : "border-slate-200 dark:border-slate-700"
+                            }`}
+                          />
+
+                          {property.description && (
+                            <p className="mt-1 text-[9px] text-slate-400 dark:text-slate-400">
+                              {property.description}
+                            </p>
+                          )}
+
+                          {fieldError && (
+                            <p className="mt-1 text-[9px] text-red-500 dark:text-red-400">
+                              {fieldError}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {/* =================================================
@@ -1051,50 +914,34 @@ const CreateOffer = () => {
                   ================================================= */}
 
                   <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/70">
-
                     <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
                       Rule Preview
                     </p>
 
                     <div className="mt-3 space-y-1.5">
+                      {Object.entries(ruleData).map(([key, value]) => (
+                        <div
+                          key={key}
+                          className="flex items-start justify-between gap-4 text-[10px]"
+                        >
+                          <span className="text-slate-500 dark:text-slate-400">
+                            {formatLabel(key)}
+                          </span>
 
-                      {Object.entries(ruleData).map(
-                        ([key, value]) => (
-
-                          <div
-                            key={key}
-                            className="flex items-start justify-between gap-4 text-[10px]"
-                          >
-
-                            <span className="text-slate-500 dark:text-slate-400">
-                              {formatLabel(key)}
-                            </span>
-
-                            <span className="text-right font-semibold text-slate-700 dark:text-slate-200">
-
-                              {Array.isArray(value)
-                                ? value.join(", ") || "-"
-                                : value !== ""
-                                  ? String(value)
-                                  : "-"}
-
-                            </span>
-
-                          </div>
-
-                        )
-                      )}
-
+                          <span className="text-right font-semibold text-slate-700 dark:text-slate-200">
+                            {Array.isArray(value)
+                              ? value.join(", ") || "-"
+                              : value !== ""
+                                ? String(value)
+                                : "-"}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-
                   </div>
-
                 </>
-
               )}
-
             </div>
-
           </div>
 
           {/* =================================================
@@ -1102,7 +949,6 @@ const CreateOffer = () => {
           ================================================= */}
 
           <div className="flex justify-end gap-2 lg:col-span-2">
-
             <button
               type="button"
               onClick={handleBack}
@@ -1117,31 +963,18 @@ const CreateOffer = () => {
               disabled={loading}
               className="cursor-pointer flex h-9 items-center gap-1.5 rounded-md bg-[#6655df] px-5 text-[10px] font-semibold text-white transition hover:bg-[#5746d2] disabled:cursor-not-allowed disabled:opacity-60"
             >
-
               {loading ? (
-
                 <>
-
                   <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-
                   Creating...
-
                 </>
-
               ) : (
-
                 <>✓ Create offer</>
-
               )}
-
             </button>
-
           </div>
-
         </form>
-
       </div>
-
     </div>
   );
 };
