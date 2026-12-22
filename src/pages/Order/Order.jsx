@@ -1314,7 +1314,7 @@ const StatusSelect = ({
   order,
   onChange,
   disabled,
-  className = "w-36 z-[999]",
+  className = "w-36",
 }) => {
   return (
     <SplitButton

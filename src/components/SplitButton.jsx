@@ -223,7 +223,7 @@ export function SplitButton({
   // ============================================================
 
   const baseStyles =
-    "inline-flex items-center justify-center px-2 py-2 text-sm font-medium transition-all duration-150 focus:z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed active:scale-[0.98]";
+    "inline-flex items-center justify-center px-2 py-2 text-sm font-medium transition-all duration-150 focus:z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed active:scale-[0.98]";
 
   const triggerStyles = "flex-1 min-w-0 justify-start truncate";
 
@@ -245,7 +245,7 @@ export function SplitButton({
   return (
     <div
       ref={dropdownRef}
-      className={`relative z-100 inline-flex min-w-0 max-w-full rounded-lg ${className}`}
+      className={`relative inline-flex min-w-0 max-w-full rounded-lg ${className}`}
     >
       <button
         type="button"

@@ -262,7 +262,7 @@ function TableHeader({ className, sticky, style, ...props }) {
       className={cn(
         "bg-slate-50 dark:bg-slate-800 [&_tr]:border-b [&_tr]:border-slate-200 dark:[&_tr]:border-slate-700/80 [&_tr:hover]:bg-transparent dark:[&_tr:hover]:bg-transparent",
         isSticky &&
-          "sticky top-0 z-10 shadow-[inset_0_-1px_0_0_rgb(226,232,240)] dark:shadow-[inset_0_-1px_0_0_rgb(51,65,85)]",
+          "sticky top-0 z-20 shadow-[inset_0_-1px_0_0_rgb(226,232,240)] dark:shadow-[inset_0_-1px_0_0_rgb(51,65,85)]",
         className,
       )}
       {...props}
