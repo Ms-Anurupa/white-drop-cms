@@ -1151,174 +1151,247 @@ export default function DueTrackerPro({
         )}
       </div>
 
-      {/* DETAIL DRAWER: replaces the whole commented-out block */}
+      {/* DETAIL DRAWER */}
       {activeRow && (
         <>
           <div
             onClick={closeDrawer}
-            aria-hidden="true"
-            className="fixed inset-0 z-[1000000] bg-slate-950/50"
+            className="fixed inset-0 z-[1000000] bg-slate-950/60 backdrop-blur-sm"
           />
 
           <aside
-            className="fixed inset-y-0 right-0 z-[1000001] flex w-full max-w-md flex-col bg-white text-slate-900 shadow-2xl dark:border-l dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+            className="fixed left-1/2 top-1/2 z-[1000001] flex h-[min(760px,calc(100vh-32px))] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             role="dialog"
             aria-modal="true"
             aria-labelledby="dt-drawer-title"
             ref={drawerRef}
             onKeyDown={trapDrawerTab}
           >
-            {/* Who */}
-            <header className="flex items-start gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-              <span
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${activeRow.accountType === "USER" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"}`}
-              >
-                {getInitials(activeRow.displayName)}
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <h3
-                  id="dt-drawer-title"
-                  title={activeRow.displayName}
-                  className="m-0 truncate text-lg font-semibold leading-tight"
+            <div className="flex min-h-[72px] flex-none items-center justify-between gap-3 border-b border-slate-200 px-[18px] py-3 dark:border-slate-700">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                  className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${activeRow.accountType === "USER" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"}`}
                 >
-                  {activeRow.displayName}
-                </h3>
+                  {getInitials(activeRow.displayName)}
+                </span>
 
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <TypeBadge type={activeRow.accountType} />
-                  {activeRow.user?.phone_num || activeRow.corpAcc?.contactNo ? (
-                    <a
-                      href={`tel:${activeRow.user?.phone_num || activeRow.corpAcc?.contactNo}`}
-                      className="font-medium text-teal-700 hover:underline dark:text-teal-300"
-                    >
-                      {activeRow.displayId}
-                    </a>
-                  ) : (
-                    <span className="break-all">{activeRow.displayId}</span>
-                  )}
+                <div className="flex min-w-0 flex-1 flex-col leading-[1.15]">
+                  <span className="mb-0.5 inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+                    {activeRow.accountType === "CORPORATE"
+                      ? "Corporate account"
+                      : "Customer account"}
+                  </span>
+
+                  <h3
+                    id="dt-drawer-title"
+                    title={activeRow.displayName}
+                    className="m-0 max-w-full truncate text-lg font-semibold"
+                  >
+                    {activeRow.displayName}
+                  </h3>
+
+                  <small
+                    title={activeRow.displayId}
+                    className="max-w-full truncate text-xs text-slate-500 dark:text-slate-400"
+                  >
+                    {activeRow.displayId}
+                  </small>
                 </div>
               </div>
 
               <button
                 ref={closeRef}
                 type="button"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 w-[38px] px-0 h-8 rounded-lg px-2.5"
                 onClick={closeDrawer}
                 aria-label="Close details"
-                title="Close (Esc)"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <Icon name="close" />
               </button>
-            </header>
-
-            {/* How much */}
-            <div className="min-h-0 flex-1 overflow-auto px-5 py-5">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Total outstanding · {monthLabel(activeRow.month)}
-              </p>
-              <p
-                className={`mt-1 text-4xl font-bold leading-none tracking-tight ${activeRow.cumulativeDue > 0 ? "" : "text-emerald-600"}`}
-              >
-                {inr(activeRow.cumulativeDue)}
-              </p>
-
-              {activeRow.cumulativeDue > 0 && (
-                <div
-                  aria-hidden="true"
-                  className="mt-4 flex h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                >
-                  <span
-                    className="bg-amber-500"
-                    style={{
-                      width: `${Math.min(100, Math.max(0, (activeRow.previousDue / activeRow.cumulativeDue) * 100))}%`,
-                    }}
-                  />
-                  <span
-                    className="bg-teal-600"
-                    style={{
-                      width: `${Math.min(100, Math.max(0, (activeRow.currentDue / activeRow.cumulativeDue) * 100))}%`,
-                    }}
-                  />
-                </div>
-              )}
-
-              <dl className="mt-3 divide-y divide-slate-100 text-sm dark:divide-slate-800">
-                {[
-                  [
-                    "Previous dues",
-                    `Before ${monthLabel(activeRow.month)}`,
-                    activeRow.previousDue,
-                    "bg-amber-500",
-                  ],
-                  [
-                    "Current month",
-                    monthLabel(activeRow.month),
-                    activeRow.currentDue,
-                    "bg-teal-600",
-                  ],
-                ].map(([label, hint, amount, dot]) => (
-                  <div key={label} className="flex items-center gap-3 py-3">
-                    <span
-                      aria-hidden="true"
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`}
-                    />
-                    <dt className="flex-1">
-                      <span className="block font-medium">{label}</span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">
-                        {hint}
-                      </span>
-                    </dt>
-                    <dd className="m-0 font-semibold">{inr(amount)}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                Created {formatDate(activeRow.createdAt)}
-                <br />
-                Updated {formatDate(activeRow.updatedAt)}
-              </p>
             </div>
 
-            {/* What to do */}
-            {(onRecordPayment || onSendReminder || onOpenAccount) && (
-              <footer className="flex flex-col gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-800">
-                {onRecordPayment && (
-                  <button
-                    type="button"
-                    disabled={activeRow.currentDue <= 0}
-                    onClick={() => handleRecordPayment(activeRow)}
-                    className="h-10 cursor-pointer rounded-lg bg-teal-700 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    Record payment
-                  </button>
-                )}
+            <div className="min-h-0 flex-1 overflow-auto px-[18px] py-3.5">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Register month
+                </span>
 
-                <div className="flex gap-2">
-                  {onSendReminder && (
-                    <button
-                      type="button"
-                      disabled={activeRow.currentDue <= 0}
-                      onClick={() => handleReminder([activeRow])}
-                      className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:hover:bg-slate-800"
-                    >
-                      <Icon name="send" size={14} />
-                      Send reminder
-                    </button>
+                <strong>{monthLabel(activeRow.month)}</strong>
+              </div>
+
+              <div className="flex flex-col gap-1.5 py-3">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Current month due
+                </span>
+
+                <strong
+                  className={activeRow.currentDue > 0 ? "" : "text-emerald-600"}
+                >
+                  {inr(activeRow.currentDue)}
+                </strong>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800">
+                  <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
+                    Previous due
+                  </span>
+
+                  <strong>{inr(activeRow.previousDue)}</strong>
+                </div>
+
+                <div className="rounded-xl border border-teal-300 bg-teal-50 px-3 py-2.5 dark:border-teal-800 dark:bg-teal-950/40">
+                  <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
+                    Cumulative due
+                  </span>
+
+                  <strong>{inr(activeRow.cumulativeDue)}</strong>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <h4 className="mb-1.5 text-[12.5px] font-semibold">
+                  Account information
+                </h4>
+
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                  <div>
+                    <span>Account type</span>
+
+                    <TypeBadge type={activeRow.accountType} />
+                  </div>
+
+                  {activeRow.userId && (
+                    <>
+                      <div>
+                        <span>Customer</span>
+
+                        <b>{activeRow.user?.customer_name}</b>
+                      </div>
+
+                      <div>
+                        <span>Phone</span>
+
+                        <b>{activeRow.user?.phone_num}</b>
+                      </div>
+                    </>
                   )}
-                  {onOpenAccount && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenAccount(activeRow)}
-                      className="h-9 flex-1 cursor-pointer rounded-lg border border-slate-200 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                    >
-                      Open account
-                    </button>
+
+                  {activeRow.corpoAccId && (
+                    <>
+                      <div>
+                        <span>Company</span>
+
+                        <b>{activeRow.corpAcc?.businessName}</b>
+                      </div>
+
+                      <div>
+                        <span>Contact</span>
+
+                        <b>{activeRow.corpAcc?.contactNo}</b>
+                      </div>
+                    </>
                   )}
                 </div>
-              </footer>
-            )}
+              </div>
+
+              <div className="mt-3">
+                <h4 className="mb-1.5 text-[12.5px] font-semibold">
+                  Breakdown
+                </h4>
+
+                <div className="flex flex-col">
+                  <div>
+                    <span className="mt-1 h-[9px] w-[9px] rounded-full bg-teal-600" />
+
+                    <div>
+                      <strong>Current month</strong>
+
+                      <small>{monthLabel(activeRow.month)}</small>
+                    </div>
+
+                    <b>{inr(activeRow.currentDue)}</b>
+                  </div>
+
+                  <div>
+                    <span className="mt-1 h-[9px] w-[9px] rounded-full bg-amber-500" />
+
+                    <div>
+                      <strong>Previous dues</strong>
+
+                      <small>Before {monthLabel(activeRow.month)}</small>
+                    </div>
+
+                    <b>{inr(activeRow.previousDue)}</b>
+                  </div>
+
+                  <div>
+                    <span className="mt-1 h-[9px] w-[9px] rounded-full bg-emerald-500" />
+
+                    <div>
+                      <strong>Cumulative</strong>
+
+                      <small>Total outstanding</small>
+                    </div>
+
+                    <b>{inr(activeRow.cumulativeDue)}</b>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <h4 className="mb-1.5 text-[12.5px] font-semibold">
+                  Record information
+                </h4>
+
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                  <div>
+                    <span>Created</span>
+                    <b>{formatDate(activeRow.createdAt)}</b>
+                  </div>
+
+                  <div>
+                    <span>Updated</span>
+                    <b>{formatDate(activeRow.updatedAt)}</b>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-none flex-wrap gap-2 border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800">
+              {onRecordPayment && (
+                <button
+                  type="button"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 border-teal-700 bg-teal-700 font-semibold text-white hover:brightness-110 dark:border-teal-400 dark:bg-teal-400 dark:text-teal-950"
+                  disabled={activeRow.currentDue <= 0}
+                  onClick={() => handleRecordPayment(activeRow)}
+                >
+                  Record payment
+                </button>
+              )}
+
+              {onSendReminder && (
+                <button
+                  type="button"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  disabled={activeRow.currentDue <= 0}
+                  onClick={() => handleReminder([activeRow])}
+                >
+                  <Icon name="send" size={14} />
+                  Send reminder
+                </button>
+              )}
+
+              {onOpenAccount && (
+                <button
+                  type="button"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 border-transparent bg-transparent text-slate-500 hover:border-transparent hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                  onClick={() => handleOpenAccount(activeRow)}
+                >
+                  Open account
+                </button>
+              )}
+            </div>
           </aside>
         </>
       )}
