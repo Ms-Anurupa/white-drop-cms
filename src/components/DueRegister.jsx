@@ -1,9 +1,6 @@
 import useDueRegisterStore from "@/zustand/Store/dueRegisterStore";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  RefreshCw,
-  RotateCcw
-} from "lucide-react";
+import { RefreshCw, RotateCcw, ClipboardList } from "lucide-react";
 import ExportExcelButton from "./ExportExcelButton";
 import { SplitButton, SplitButtonItem } from "./SplitButton";
 const inr = (value) =>
@@ -174,7 +171,7 @@ const SortButton = ({ field, label, sortBy, sortOrder, onSort }) => {
   return (
     <button
       type="button"
-      className={`dt-sortbtn ${active ? "active" : ""}`}
+      className={`inline-flex h-full items-center gap-1.5 bg-transparent p-0 font-semibold text-inherit hover:text-slate-900 dark:hover:text-white ${active ? "text-teal-700 dark:text-teal-300" : ""}`}
       onClick={() => onSort(field)}
     >
       <span>{label}</span>
@@ -189,14 +186,26 @@ const SortButton = ({ field, label, sortBy, sortOrder, onSort }) => {
 
 const TypeBadge = ({ type }) => {
   if (type === "USER") {
-    return <span className="dt-type user">Customer</span>;
+    return (
+      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+        Customer
+      </span>
+    );
   }
 
   if (type === "CORPORATE") {
-    return <span className="dt-type corporate">Corporate</span>;
+    return (
+      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+        Corporate
+      </span>
+    );
   }
 
-  return <span className="dt-type">—</span>;
+  return (
+    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+      —
+    </span>
+  );
 };
 
 const AmountCell = ({ value, max }) => {
@@ -208,11 +217,16 @@ const AmountCell = ({ value, max }) => {
     amount <= 0 ? "zero" : ratio > 0.66 ? "high" : ratio > 0.33 ? "mid" : "low";
 
   return (
-    <div className="dt-amount">
-      <strong className={amount <= 0 ? "zero" : ""}>{inr(amount)}</strong>
+    <div className="flex min-w-[130px] flex-col items-end gap-1">
+      <strong className={amount <= 0 ? "text-emerald-600" : ""}>
+        {inr(amount)}
+      </strong>
 
-      <span className="dt-amount-bar">
-        <i className={level} style={{ width: `${ratio * 100}%` }} />
+      <span className="h-1 w-full max-w-[130px] overflow-hidden rounded bg-slate-100 dark:bg-slate-800">
+        <i
+          className={`${level === "high" ? "bg-red-500" : level === "mid" ? "bg-amber-500" : "bg-teal-600"} block h-full rounded transition-all`}
+          style={{ width: `${ratio * 100}%` }}
+        />
       </span>
     </div>
   );
@@ -299,7 +313,6 @@ export default function DueTrackerPro({
   const allOnPage =
     normalizedRows.length > 0 &&
     normalizedRows.every((row) => selected.has(row.id));
-
 
   // True while the user's typing hasn't been sent to the server yet (debounce) or is loading
   const searching = query.trim() !== (search || "") || (loading && !!search);
@@ -653,117 +666,91 @@ export default function DueTrackerPro({
         );
 
   return (
-    <section className="dt" data-theme={theme}>
-      <style>{CSS}</style>
-
-      {/* HEADER */}
-      <header className="dt-head">
-        <div>
-          <div className="dt-title-row">
-            <h2>Due Register</h2>
-            <span className="dt-record-count">
-              {pagination.totalRecords} records
-            </span>
+    <section
+      className={`cms-page-locked flex min-h-0 w-full flex-col gap-2.5 bg-slate-50 text-sm text-slate-900 dark:bg-slate-950 dark:text-slate-100 ${theme === "dark" ? "dark" : ""}`}
+    >
+      {/* HEADER — aligned with Sales layout */}
+      <header className="flex shrink-0 flex-wrap items-center gap-2">
+        <div
+          className="flex items-center gap-2"
+          title="Track and monitor customer and corporate outstanding dues."
+        >
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white">
+            <ClipboardList size={16} />
           </div>
-
-          <p className="dt-lead">
-            Track current, previous and cumulative outstanding dues for{" "}
-            <strong>{monthLabel(month)}</strong>.
-          </p>
+          <h1 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+            Due Register
+          </h1>
         </div>
 
-        <div className="dt-actions flex flex-wrap items-center gap-3">
-          <label className="dt-field">
-            <span className="dt-sr">Month</span>
+        <div className="order-last grid w-full grid-cols-2 gap-1.5 sm:grid-cols-4 xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
+          <div
+            title="Cumulative due on the currently loaded page"
+            className="py-2 min-w-0 rounded-lg border border-teal-200 bg-teal-50/70 px-2 py-1 dark:border-teal-800/70 dark:bg-teal-950/40"
+          >
+            <p className="py-2 truncate text-[10px] font-medium leading-3 text-teal-700 dark:text-teal-300">
+              Cumulative due
+            </p>
+            <p className="truncate text-[13px] font-bold leading-4 tabular-nums text-teal-800 dark:text-teal-200">
+              {loading ? "..." : inr(pageCumulativeTotal)}
+            </p>
+          </div>
+          <div className="py-2 min-w-0 rounded-lg border border-slate-200/80 bg-white px-2 py-1 dark:border-slate-800 dark:bg-slate-900">
+            <p className="py-2 truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
+              Current month due
+            </p>
+            <p className="truncate text-[13px] font-bold leading-4 tabular-nums text-slate-900 dark:text-slate-100">
+              {loading ? "..." : inr(pageCurrentTotal)}
+            </p>
+          </div>
+          <div className="py-2 min-w-0 rounded-lg border border-slate-200/80 bg-white px-2 py-1 dark:border-slate-800 dark:bg-slate-900">
+            <p className="py-2 truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
+              Previous due
+            </p>
+            <p className="truncate text-[13px] font-bold leading-4 tabular-nums text-slate-900 dark:text-slate-100">
+              {loading ? "..." : inr(pagePreviousTotal)}
+            </p>
+          </div>
+          <div className="py-2 min-w-0 rounded-lg border border-slate-200/80 bg-white px-2 py-1 dark:border-slate-800 dark:bg-slate-900">
+            <p className="py-2 truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
+              Total records
+            </p>
+            <p className="truncate text-[13px] font-bold leading-4 tabular-nums text-slate-900 dark:text-slate-100">
+              {loading ? "..." : pagination.totalRecords}
+            </p>
+          </div>
+        </div>
+
+        <div className="ml-auto flex items-center gap-1.5">
+          <label className="relative">
+            <span className="sr-only">Register month</span>
             <input
               type="month"
               value={month}
               onChange={handleMonthChange}
-              onClick={(e) => {
+              onClick={(event) => {
                 try {
-                  e.currentTarget?.showPicker?.();
+                  event.currentTarget.showPicker?.();
                 } catch {
-                  e.currentTarget?.focus?.();
+                  event.currentTarget.focus?.();
                 }
               }}
+              className="h-8 w-[142px] cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-500/20"
             />
           </label>
-
           <ExportExcelButton type="due" />
         </div>
       </header>
 
-      {/* ACCOUNT TYPE */}
-      <div className="dt-tabs" role="tablist" aria-label="Account type">
-        {[
-          ["ALL", "All accounts"],
-          ["USER", "Customers"],
-          ["CORPORATE", "Corporate"],
-        ].map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={type === value}
-            className={type === value ? "on" : ""}
-            onClick={() => handleTypeChange(value)}
+      {/* FILTER ROW — same compact toolbar pattern as Sales */}
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="relative min-w-[180px] flex-1">
+          <label
+            htmlFor="dt-search-input"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
           >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* SUMMARY */}
-      <div className="dt-summary-grid">
-        <div className="dt-card dt-summary-card highlight">
-          <span className="dt-label">Cumulative due</span>
-
-          <strong>{loading ? "—" : inr(pageCumulativeTotal)}</strong>
-
-          <small>Previous + current due on this page</small>
-        </div>
-
-        <div className="dt-card dt-summary-card">
-          <span className="dt-label">
-            <i className="dt-dot current" />
-            Current month
-          </span>
-
-          <strong>{loading ? "—" : inr(pageCurrentTotal)}</strong>
-
-          <small>{pagination.pageSize} records per page</small>
-        </div>
-
-        <div className="dt-card dt-summary-card">
-          <span className="dt-label">
-            <i className="dt-dot previous" />
-            Previous dues
-          </span>
-
-          <strong>{loading ? "—" : inr(pagePreviousTotal)}</strong>
-
-          <small>Before {monthLabel(month)}</small>
-        </div>
-
-        <div className="dt-card dt-summary-card">
-          <span className="dt-label">
-            <i className="dt-dot total" />
-            Total records
-          </span>
-
-          <strong>{loading ? "—" : pagination.totalRecords}</strong>
-
-          <small>Matching current filters</small>
-        </div>
-      </div>
-
-      {/* TOOLBAR */}
-      <div className="dt-toolbar">
-        <div className={`dt-search ${query ? "has-value" : ""}`} role="search">
-          <label htmlFor="dt-search-input" className="dt-search-icon">
-            <Icon name="search" size={17} />
+            <Icon name="search" size={14} />
           </label>
-
           <input
             id="dt-search-input"
             ref={searchRef}
@@ -774,31 +761,63 @@ export default function DueTrackerPro({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleSearchKeyDown}
-            placeholder="Search by customer, company or phone"
+            placeholder="Search customer, company or phone..."
             aria-label="Search due register"
+            className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-8 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-500/20"
           />
-
           {searching && (
-            <span className="dt-search-spinner" aria-hidden="true" />
+            <span
+              className="absolute right-8 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600 dark:border-slate-700"
+              aria-hidden="true"
+            />
           )}
-
           {query && (
             <button
               type="button"
-              className="dt-search-clear"
               onClick={resetSearch}
               aria-label="Clear search"
-              title="Clear (Esc)"
+              title="Clear search"
+              className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
               <Icon name="close" size={13} />
             </button>
           )}
         </div>
 
-        <label className="dt-field">
-          <span className="dt-sr">Rows per page</span>
+        <div
+          className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+          role="tablist"
+          aria-label="Account type"
+        >
+          {[
+            ["ALL", "All"],
+            ["USER", "Customers"],
+            ["CORPORATE", "Corporate"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={type === value}
+              onClick={() => handleTypeChange(value)}
+              className={
+                type === value
+                  ? "h-7 rounded-md bg-white px-2.5 text-xs font-semibold text-slate-800 shadow-sm dark:bg-slate-700 dark:text-white"
+                  : "h-7 rounded-md px-2.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-          <select value={limit} onChange={handleLimitChange}>
+        <label className="relative">
+          <span className="sr-only">Rows per page</span>
+          <select
+            value={limit}
+            onChange={handleLimitChange}
+            className="h-8 cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-500/20"
+          >
             {[10, 25, 50, 100].map((value) => (
               <option key={value} value={value}>
                 {value} / page
@@ -807,7 +826,7 @@ export default function DueTrackerPro({
           </select>
         </label>
 
-        <div className="dt-refresh-wrap">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 max-sm:ml-0">
           <SplitButton
             className="shrink-0"
             variant="outline"
@@ -816,31 +835,38 @@ export default function DueTrackerPro({
             menuContent={
               <SplitButtonItem onClick={handleResync} disabled={loading}>
                 <div className="flex w-full items-center gap-2">
-                  <RotateCcw size={16} className={syncing ? "dt-spin" : ""} />
+                  <RotateCcw
+                    size={14}
+                    className={syncing ? "animate-spin" : ""}
+                  />
                   <span>{syncing ? "Resyncing..." : "Resync"}</span>
                 </div>
               </SplitButtonItem>
             }
           >
-            <div className="flex min-w-[92px] items-center justify-center gap-2 whitespace-nowrap">
-              <RefreshCw size={14} className={loading ? "dt-spin" : ""} />
+            <div className="flex min-w-[82px] items-center justify-center gap-2 whitespace-nowrap text-xs">
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
               <span>{loading ? "Refreshing..." : "Refresh"}</span>
             </div>
           </SplitButton>
         </div>
 
         {search && !loading && (
-          <span className="dt-search-meta">
+          <p className="w-full px-1 text-[11px] text-slate-400">
             {pagination.totalRecords}{" "}
-            {pagination.totalRecords === 1 ? "result" : "results"} for{" "}
-            <b>"{search}"</b>
-          </span>
+            {pagination.totalRecords === 1 ? "result" : "results"} for "{search}
+            "
+          </p>
         )}
       </div>
 
       {/* BULK ACTIONS */}
       {selected.size > 0 && (
-        <div className="dt-bulk" role="region" aria-label="Bulk actions">
+        <div
+          className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-2 text-white dark:bg-slate-800 [&>div]:flex [&>div]:flex-wrap [&>div]:gap-1.5 [&>div>button]:border-white/30 [&>div>button]:bg-transparent [&>div>button]:text-white [&>div>button:hover]:border-white/50 [&>div>button:hover]:bg-white/10 [&>div>button]:dark:bg-transparent"
+          role="region"
+          aria-label="Bulk actions"
+        >
           <span>
             <b>{selected.size}</b> selected · {inr(selectedTotal)} due
           </span>
@@ -849,7 +875,7 @@ export default function DueTrackerPro({
             {onSendReminder && (
               <button
                 type="button"
-                className="dt-btn sm"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 h-8 rounded-lg px-2.5"
                 onClick={() =>
                   handleReminder(
                     selectedRows.filter((row) => row.currentDue > 0),
@@ -861,14 +887,18 @@ export default function DueTrackerPro({
               </button>
             )}
 
-            <button type="button" className="dt-btn sm" onClick={exportCsv}>
+            <button
+              type="button"
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 h-8 rounded-lg px-2.5"
+              onClick={exportCsv}
+            >
               <Icon name="download" size={14} />
               Export selected
             </button>
 
             <button
               type="button"
-              className="dt-btn sm ghost"
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 h-8 rounded-lg px-2.5 border-transparent bg-transparent text-slate-500 hover:border-transparent hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
               onClick={clearSelection}
             >
               Clear
@@ -878,12 +908,12 @@ export default function DueTrackerPro({
       )}
 
       {/* TABLE */}
-      <div className="dt-card dt-tablecard">
-        <div className="dt-tablewrap">
-          <table className={`dt-table ${density}`}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-h-0 w-full flex-1 overflow-auto">
+          <table className="w-full border-separate border-spacing-0 text-left [&_th]:sticky [&_th]:top-0 [&_th]:z-[2] [&_th]:h-10 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_td]:text-[13px] [&_tbody_tr:not(.animate-pulse)]:cursor-pointer [&_tbody_tr:not(.animate-pulse):hover]:bg-slate-50 dark:[&_th]:border-slate-700 dark:[&_th]:bg-slate-800 dark:[&_th]:text-slate-400 dark:[&_td]:border-slate-800 dark:[&_tbody_tr:not(.animate-pulse):hover]:bg-slate-800">
             <thead>
               <tr>
-                {/* <th className="c-check">
+                {/* <th className="w-11 pr-0">
                   <input
                     type="checkbox"
                     checked={allOnPage}
@@ -920,7 +950,7 @@ export default function DueTrackerPro({
                   />
                 </th>
 
-                <th className="num">
+                <th className="text-right">
                   <SortButton
                     field="dueAmount"
                     label="Current due"
@@ -930,18 +960,18 @@ export default function DueTrackerPro({
                   />
                 </th>
 
-                <th className="num hide-sm">Previous due</th>
+                <th className="text-right max-[700px]:hidden">Previous due</th>
 
-                <th className="num">Cumulative due</th>
+                <th className="text-right">Cumulative due</th>
 
-                <th className="hide-md">Updated</th>
+                <th className="max-[1050px]:hidden">Updated</th>
               </tr>
             </thead>
 
             <tbody>
               {loading &&
                 Array.from({ length: 7 }, (_, index) => (
-                  <tr key={`loading-${index}`} className="dt-skeleton-row">
+                  <tr key={`loading-${index}`} className="animate-pulse">
                     <td colSpan={8}>
                       <span />
                     </td>
@@ -956,7 +986,9 @@ export default function DueTrackerPro({
                   return (
                     <tr
                       key={row.id}
-                      className={isSelected ? "selected" : ""}
+                      className={
+                        isSelected ? "bg-teal-50 dark:bg-teal-950/40" : ""
+                      }
                       tabIndex={0}
                       onClick={(event) => openDrawer(row, event.currentTarget)}
                       onKeyDown={(event) => {
@@ -969,7 +1001,7 @@ export default function DueTrackerPro({
                       }}
                     >
                       {/* <td
-                        className="c-check"
+                        className="w-11 pr-0"
                         onClick={(event) => event.stopPropagation()}
                       >
                         <input
@@ -981,17 +1013,21 @@ export default function DueTrackerPro({
                       </td> */}
 
                       <td>
-                        <div className="dt-account-cell">
+                        <div className="flex items-center gap-3">
                           <span
-                            className={`dt-avatar ${row.accountType.toLowerCase()}`}
+                            className={`inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-xs font-bold tracking-wide ${row.accountType === "USER" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"}`}
                           >
                             {getInitials(row.displayName)}
                           </span>
 
-                          <div className="dt-account">
-                            <strong>{row.displayName}</strong>
+                          <div className="flex min-w-[150px] flex-col">
+                            <strong className="font-semibold">
+                              {row.displayName}
+                            </strong>
 
-                            <small>{row.displayId}</small>
+                            <small className="mt-px text-xs text-slate-500 dark:text-slate-400">
+                              {row.displayId}
+                            </small>
                           </div>
                         </div>
                       </td>
@@ -1001,30 +1037,32 @@ export default function DueTrackerPro({
                       </td>
 
                       <td>
-                        <span className="dt-month">
+                        <span className="whitespace-nowrap text-slate-500 dark:text-slate-400">
                           {monthLabel(row.month)}
                         </span>
                       </td>
 
-                      <td className="num">
+                      <td className="text-right">
                         <AmountCell
                           value={row.currentDue}
                           max={maxCurrentDue}
                         />
                       </td>
 
-                      <td className="num hide-sm">
-                        <span className="dt-money">{inr(row.previousDue)}</span>
+                      <td className="text-right max-[700px]:hidden">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {inr(row.previousDue)}
+                        </span>
                       </td>
 
-                      <td className="num">
-                        <strong className="dt-cumulative">
+                      <td className="text-right">
+                        <strong className="text-sm">
                           {inr(row.cumulativeDue)}
                         </strong>
                       </td>
 
-                      <td className="hide-md">
-                        <span className="dt-muted">
+                      <td className="max-[1050px]:hidden">
+                        <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
                           {formatDate(row.updatedAt || row.createdAt)}
                         </span>
                       </td>
@@ -1035,19 +1073,23 @@ export default function DueTrackerPro({
           </table>
 
           {!loading && error && (
-            <div className="dt-state">
+            <div className="grid justify-items-center gap-2 px-4 py-14 text-center">
               <strong>Couldn't load due register</strong>
 
               <p>{error}</p>
 
-              <button type="button" className="dt-btn" onClick={handleRefresh}>
+              <button
+                type="button"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                onClick={handleRefresh}
+              >
                 Try again
               </button>
             </div>
           )}
 
           {!loading && !error && normalizedRows.length === 0 && (
-            <div className="dt-state">
+            <div className="grid justify-items-center gap-2 px-4 py-14 text-center">
               <strong>No due-register records</strong>
 
               <p>
@@ -1056,7 +1098,11 @@ export default function DueTrackerPro({
               </p>
 
               {search && (
-                <button type="button" className="dt-btn" onClick={resetSearch}>
+                <button
+                  type="button"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  onClick={resetSearch}
+                >
                   Clear search
                 </button>
               )}
@@ -1066,7 +1112,7 @@ export default function DueTrackerPro({
 
         {/* PAGINATION */}
         {!loading && !error && pagination.totalRecords > 0 && (
-          <div className="dt-pager">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 max-md:flex-col max-md:items-start">
             <span>
               Showing{" "}
               <b>
@@ -1075,10 +1121,10 @@ export default function DueTrackerPro({
               of <b>{pagination.totalRecords}</b> records
             </span>
 
-            <div className="dt-pager-actions">
+            <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
               <button
                 type="button"
-                className="dt-btn sm icon"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 h-8 rounded-lg px-2.5 w-[38px] px-0"
                 onClick={previousPage}
                 disabled={!pagination.hasPrevPage || loading}
                 aria-label="Previous page"
@@ -1086,14 +1132,14 @@ export default function DueTrackerPro({
                 <Icon name="left" />
               </button>
 
-              <span className="dt-page-number">
+              <span className="min-w-[105px] text-center text-xs">
                 Page <b>{pagination.currentPage}</b> of{" "}
                 <b>{pagination.totalPages}</b>
               </span>
 
               <button
                 type="button"
-                className="dt-btn sm icon"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 h-8 rounded-lg px-2.5 w-[38px] px-0"
                 onClick={nextPage}
                 disabled={!pagination.hasNextPage || loading}
                 aria-label="Next page"
@@ -1110,60 +1156,27 @@ export default function DueTrackerPro({
         <>
           <div
             onClick={closeDrawer}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 1000000,
-              background: "rgba(8,18,22,.58)",
-              backdropFilter: "blur(3px)",
-            }}
+            className="fixed inset-0 z-[1000000] bg-slate-950/60 backdrop-blur-sm"
           />
 
           <aside
-            style={{
-              position: "fixed",
-              top: "50%",
-              left: "50%",
-              zIndex: 1000001,
-              width: "min(620px, calc(100vw - 32px))",
-              height: "min(760px, calc(100vh - 32px))",
-              display: "flex",
-              flexDirection: "column",
-              overflow: "hidden",
-              border: "1px solid var(--line)",
-              borderRadius: 16,
-              background: "var(--surface)",
-              color: "var(--ink)",
-              boxShadow: "0 24px 80px rgba(8,18,22,.35)",
-              transform: "translate(-50%, -50%)",
-            }}
+            className="fixed left-1/2 top-1/2 z-[1000001] flex h-[min(760px,calc(100vh-32px))] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             role="dialog"
             aria-modal="true"
             aria-labelledby="dt-drawer-title"
             ref={drawerRef}
             onKeyDown={trapDrawerTab}
           >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                flex: "0 0 auto",
-                minHeight: 72,
-                padding: "12px 18px",
-                borderBottom: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
+            <div className="flex min-h-[72px] flex-none items-center justify-between gap-3 border-b border-slate-200 px-[18px] py-3 dark:border-slate-700">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
-                  className={`dt-avatar lg ${activeRow.accountType.toLowerCase()}`}
+                  className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${activeRow.accountType === "USER" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"}`}
                 >
                   {getInitials(activeRow.displayName)}
                 </span>
 
-                <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, lineHeight: 1.15 }}>
-                  <span className="dt-label" style={{ marginBottom: 2 }}>
+                <div className="flex min-w-0 flex-1 flex-col leading-[1.15]">
+                  <span className="mb-0.5 inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     {activeRow.accountType === "CORPORATE"
                       ? "Corporate account"
                       : "Customer account"}
@@ -1172,27 +1185,14 @@ export default function DueTrackerPro({
                   <h3
                     id="dt-drawer-title"
                     title={activeRow.displayName}
-                    style={{
-                      margin: 0,
-                      maxWidth: "100%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      fontSize: 18,
-                    }}
+                    className="m-0 max-w-full truncate text-lg font-semibold"
                   >
                     {activeRow.displayName}
                   </h3>
 
                   <small
                     title={activeRow.displayId}
-                    style={{
-                      maxWidth: "100%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      color: "var(--mut)",
-                    }}
+                    className="max-w-full truncate text-xs text-slate-500 dark:text-slate-400"
                   >
                     {activeRow.displayId}
                   </small>
@@ -1202,7 +1202,7 @@ export default function DueTrackerPro({
               <button
                 ref={closeRef}
                 type="button"
-                className="dt-btn icon sm"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 w-[38px] px-0 h-8 rounded-lg px-2.5"
                 onClick={closeDrawer}
                 aria-label="Close details"
               >
@@ -1210,41 +1210,51 @@ export default function DueTrackerPro({
               </button>
             </div>
 
-            <div
-              style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "14px 18px" }}
-            >
-              <div className="dt-detail-month">
-                <span className="dt-label">Register month</span>
+            <div className="min-h-0 flex-1 overflow-auto px-[18px] py-3.5">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Register month
+                </span>
 
                 <strong>{monthLabel(activeRow.month)}</strong>
               </div>
 
-              <div className="dt-detail-hero">
-                <span className="dt-label">Current month due</span>
+              <div className="flex flex-col gap-1.5 py-3">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Current month due
+                </span>
 
-                <strong className={activeRow.currentDue > 0 ? "" : "zero"}>
+                <strong
+                  className={activeRow.currentDue > 0 ? "" : "text-emerald-600"}
+                >
                   {inr(activeRow.currentDue)}
                 </strong>
               </div>
 
-              <div className="dt-detail-grid">
-                <div className="dt-detail-card">
-                  <span>Previous due</span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800">
+                  <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
+                    Previous due
+                  </span>
 
                   <strong>{inr(activeRow.previousDue)}</strong>
                 </div>
 
-                <div className="dt-detail-card highlight">
-                  <span>Cumulative due</span>
+                <div className="rounded-xl border border-teal-300 bg-teal-50 px-3 py-2.5 dark:border-teal-800 dark:bg-teal-950/40">
+                  <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
+                    Cumulative due
+                  </span>
 
                   <strong>{inr(activeRow.cumulativeDue)}</strong>
                 </div>
               </div>
 
-              <div className="dt-detail-section">
-                <h4>Account information</h4>
+              <div className="mt-3">
+                <h4 className="mb-1.5 text-[12.5px] font-semibold">
+                  Account information
+                </h4>
 
-                <div className="dt-info-list">
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
                   <div>
                     <span>Account type</span>
 
@@ -1285,12 +1295,14 @@ export default function DueTrackerPro({
                 </div>
               </div>
 
-              <div className="dt-detail-section">
-                <h4>Breakdown</h4>
+              <div className="mt-3">
+                <h4 className="mb-1.5 text-[12.5px] font-semibold">
+                  Breakdown
+                </h4>
 
-                <div className="dt-timeline">
+                <div className="flex flex-col">
                   <div>
-                    <span className="dot current" />
+                    <span className="mt-1 h-[9px] w-[9px] rounded-full bg-teal-600" />
 
                     <div>
                       <strong>Current month</strong>
@@ -1302,7 +1314,7 @@ export default function DueTrackerPro({
                   </div>
 
                   <div>
-                    <span className="dot previous" />
+                    <span className="mt-1 h-[9px] w-[9px] rounded-full bg-amber-500" />
 
                     <div>
                       <strong>Previous dues</strong>
@@ -1314,7 +1326,7 @@ export default function DueTrackerPro({
                   </div>
 
                   <div>
-                    <span className="dot cumulative" />
+                    <span className="mt-1 h-[9px] w-[9px] rounded-full bg-emerald-500" />
 
                     <div>
                       <strong>Cumulative</strong>
@@ -1327,10 +1339,12 @@ export default function DueTrackerPro({
                 </div>
               </div>
 
-              <div className="dt-detail-section">
-                <h4>Record information</h4>
+              <div className="mt-3">
+                <h4 className="mb-1.5 text-[12.5px] font-semibold">
+                  Record information
+                </h4>
 
-                <div className="dt-info-list">
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
                   <div>
                     <span>Created</span>
                     <b>{formatDate(activeRow.createdAt)}</b>
@@ -1344,21 +1358,11 @@ export default function DueTrackerPro({
               </div>
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                flex: "0 0 auto",
-                flexWrap: "wrap",
-                gap: 8,
-                padding: "10px 14px",
-                borderTop: "1px solid var(--line)",
-                background: "var(--raise)",
-              }}
-            >
+            <div className="flex flex-none flex-wrap gap-2 border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800">
               {onRecordPayment && (
                 <button
                   type="button"
-                  className="dt-btn primary"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 border-teal-700 bg-teal-700 font-semibold text-white hover:brightness-110 dark:border-teal-400 dark:bg-teal-400 dark:text-teal-950"
                   disabled={activeRow.currentDue <= 0}
                   onClick={() => handleRecordPayment(activeRow)}
                 >
@@ -1369,7 +1373,7 @@ export default function DueTrackerPro({
               {onSendReminder && (
                 <button
                   type="button"
-                  className="dt-btn"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
                   disabled={activeRow.currentDue <= 0}
                   onClick={() => handleReminder([activeRow])}
                 >
@@ -1381,7 +1385,7 @@ export default function DueTrackerPro({
               {onOpenAccount && (
                 <button
                   type="button"
-                  className="dt-btn ghost"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 border-transparent bg-transparent text-slate-500 hover:border-transparent hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                   onClick={() => handleOpenAccount(activeRow)}
                 >
                   Open account
@@ -1394,1140 +1398,13 @@ export default function DueTrackerPro({
 
       {/* TOAST */}
       {toast && (
-        <div className={`dt-toast ${toast.tone}`} role="status">
+        <div
+          className={`fixed bottom-6 left-1/2 z-[60] max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-3 text-white shadow-2xl ${toast.tone === "error" ? "bg-red-700" : ""}`}
+          role="status"
+        >
           {toast.message}
         </div>
       )}
     </section>
   );
 }
-
-const DARK_VARS = `
-  --bg:#0a1216;
-  --surface:#111c22;
-  --raise:#16252d;
-  --ink:#e6eef0;
-  --mut:#8ea3aa;
-  --line:#233640;
-  --line2:#1a2a32;
-  --focus:#4fd1c1;
-  --accent:#4fd1c1;
-  --accent-soft:rgba(79,209,193,.14);
-  --warn:#f0a35e;
-  --danger:#f0776b;
-  --success:#5ad39a;
-  --shadow:0 16px 48px rgba(0,0,0,.55);
-`;
-
-const CSS = `
-.dt {
-  --bg:#f3f6f6;
-  --surface:#ffffff;
-  --raise:#f8fafa;
-  --ink:#10222a;
-  --mut:#5b6e75;
-  --line:#dde5e7;
-  --line2:#ebf0f1;
-  --focus:#0f766e;
-  --accent:#0f766e;
-  --accent-soft:rgba(15,118,110,.10);
-  --warn:#b45309;
-  --danger:#c2410c;
-  --success:#067647;
-  --shadow:0 16px 48px rgba(16,34,42,.20);
-
-  position:relative;
-  width:100%;
-  min-height:100%;
-  display:flex;
-  flex-direction:column;
-  padding:18px 24px;
-  color:var(--ink);
-  background:var(--bg);
-  font-size:14px;
-  line-height:1.45;
-  font-variant-numeric:tabular-nums;
-}
-
-@media (min-width:1024px) {
-  .dt {
-    height:100%;
-    overflow-y:auto;
-  }
-}
-
-@media (prefers-color-scheme:dark) {
-  .dt[data-theme="auto"] {
-    ${DARK_VARS}
-  }
-}
-
-.dt[data-theme="dark"] {
-  ${DARK_VARS}
-}
-
-.dt * {
-  box-sizing:border-box;
-}
-
-.dt button,
-.dt input,
-.dt select {
-  font:inherit;
-  color:inherit;
-}
-
-/* ---------- Cursor: everything clickable gets a pointer ---------- */
-.dt button,
-.dt [role="tab"],
-.dt select,
-.dt label,
-.dt input[type="checkbox"],
-.dt input[type="month"],
-.dt input[type="month"]::-webkit-calendar-picker-indicator,
-.dt-scrim,
-.dt-table tbody tr:not(.dt-skeleton-row),
-.dt-sortbtn {
-  cursor:pointer;
-}
-
-.dt input[type="text"],
-.dt input[type="search"] {
-  cursor:text;
-}
-
-.dt button:disabled,
-.dt input:disabled,
-.dt select:disabled {
-  cursor:not-allowed;
-}
-
-.dt-search-icon {
-  cursor:text;
-}
-
-.dt :focus-visible {
-  outline-offset:2px;
-}
-
-.dt-sr {
-  position:absolute;
-  width:1px;
-  height:1px;
-  overflow:hidden;
-  clip:rect(0 0 0 0);
-  white-space:nowrap;
-}
-
-/* ---------- Header ---------- */
-.dt-head {
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-end;
-  gap:20px;
-  flex-wrap:wrap;
-}
-
-.dt-title-row {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.dt-head h2 {
-  margin:0;
-  font-size:26px;
-  line-height:1.2;
-  letter-spacing:-.03em;
-}
-
-.dt-record-count {
-  padding:3px 10px;
-  border-radius:999px;
-  background:var(--accent-soft);
-  color:var(--accent);
-  font-size:12px;
-  font-weight:600;
-}
-
-.dt-lead {
-  margin:6px 0 0;
-  color:var(--mut);
-}
-
-.dt-lead strong {
-  color:var(--ink);
-}
-
-.dt-actions {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-}
-
-.dt-field {
-  position:relative;
-}
-
-.dt-field input,
-.dt-field select {
-  height:38px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  border-radius:10px;
-  padding:0 12px;
-  outline:none;
-  transition:border-color .15s, box-shadow .15s;
-}
-
-.dt-field input:hover,
-.dt-field select:hover {
-  border-color:var(--mut);
-}
-
-.dt-field input:focus,
-.dt-field select:focus {
-  border-color:var(--focus);
-  box-shadow:0 0 0 3px var(--accent-soft);
-}
-
-/* ---------- Buttons ---------- */
-.dt-btn {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  height:38px;
-  padding:0 14px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  border-radius:10px;
-  white-space:nowrap;
-  transition:border-color .15s, background .15s, transform .05s;
-}
-
-.dt-btn:hover:not(:disabled) {
-  border-color:var(--mut);
-  background:var(--raise);
-}
-
-.dt-btn:active:not(:disabled) {
-  transform:translateY(1px);
-}
-
-.dt-btn:disabled {
-  opacity:.45;
-}
-
-.dt-btn.icon {
-  width:38px;
-  padding:0;
-}
-
-.dt-btn.sm {
-  height:32px;
-  padding:0 10px;
-  border-radius:8px;
-}
-
-.dt-btn.icon.sm {
-  width:32px;
-  padding:0;
-}
-
-.dt-btn.primary {
-  color:#fff;
-  background:var(--accent);
-  border-color:var(--accent);
-  font-weight:600;
-}
-
-.dt-btn.primary:hover:not(:disabled) {
-  background:var(--accent);
-  border-color:var(--accent);
-  filter:brightness(1.1);
-}
-
-.dt[data-theme="dark"] .dt-btn.primary,
-.dt[data-theme="auto"] .dt-btn.primary {
-  color:#06211e;
-}
-
-.dt-btn.ghost {
-  background:transparent;
-  border-color:transparent;
-  color:var(--mut);
-}
-
-.dt-btn.ghost:hover:not(:disabled) {
-  background:var(--line2);
-  border-color:transparent;
-  color:var(--ink);
-}
-
-.dt-spin {
-  display:inline-flex;
-  animation:dt-rotate .8s linear infinite;
-}
-
-@keyframes dt-rotate {
-  to { transform:rotate(360deg); }
-}
-
-/* ---------- Tabs ---------- */
-.dt-tabs {
-  display:inline-flex;
-  align-self:flex-start;
-  flex-shrink:0;
-  gap:2px;
-  margin:14px 0 12px;
-  padding:3px;
-  background:var(--line2);
-  border-radius:11px;
-}
-
-.dt-tabs button {
-  height:34px;
-  padding:0 16px;
-  border:0;
-  border-radius:8px;
-  background:none;
-  color:var(--mut);
-  transition:background .15s, color .15s;
-}
-
-.dt-tabs button:hover {
-  color:var(--ink);
-}
-
-.dt-tabs button.on {
-  color:var(--ink);
-  background:var(--surface);
-  box-shadow:0 1px 2px rgba(0,0,0,.08);
-  font-weight:600;
-}
-
-/* ---------- Summary ---------- */
-.dt-summary-grid {
-  display:grid;
-  flex-shrink:0;
-  grid-template-columns:1.5fr 1fr 1fr 1fr;
-  gap:12px;
-  margin-bottom:14px;
-}
-
-.dt-card {
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:14px;
-}
-
-.dt-summary-card {
-  min-height:92px;
-  padding:12px 16px;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:4px;
-}
-
-.dt-summary-card.highlight {
-  background:var(--accent);
-  border-color:var(--accent);
-  color:#fff;
-}
-
-.dt[data-theme="dark"] .dt-summary-card.highlight {
-  color:#06211e;
-}
-
-@media (prefers-color-scheme:dark) {
-  .dt[data-theme="auto"] .dt-summary-card.highlight {
-    color:#06211e;
-  }
-}
-
-.dt-summary-card.highlight .dt-label,
-.dt-summary-card.highlight small {
-  color:inherit;
-  opacity:.75;
-}
-
-.dt-summary-card strong {
-  font-size:26px;
-  line-height:1.15;
-  letter-spacing:-.03em;
-}
-
-.dt-summary-card.highlight strong {
-  font-size:32px;
-}
-
-.dt-summary-card small,
-.dt-label {
-  color:var(--mut);
-  font-size:12.5px;
-}
-
-.dt-label {
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-}
-
-.dt-dot {
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  background:var(--mut);
-  display:inline-block;
-}
-
-.dt-dot.current { background:var(--accent); }
-.dt-dot.previous { background:var(--warn); }
-.dt-dot.total { background:var(--mut); }
-
-/* ---------- Toolbar / Search ---------- */
-.dt-toolbar {
-  display:flex;
-  flex-shrink:0;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:0 0 12px;
-}
-
-.dt-refresh-wrap {
-  margin-left:auto;
-  flex:0 0 auto;
-  min-width:max-content;
-}
-
-.dt-search {
-  position:relative;
-  height:42px;
-  flex:1 1 320px;
-  max-width:460px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:0 10px 0 14px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  border-radius:12px;
-  color:var(--mut);
-  box-shadow:0 1px 2px rgba(16,34,42,.04);
-  transition:border-color .15s, box-shadow .15s, color .15s;
-}
-
-.dt-search:hover {
-  border-color:var(--mut);
-}
-
-.dt-search:focus-within {
-  border-color:var(--focus);
-  color:var(--accent);
-  box-shadow:0 0 0 4px var(--accent-soft);
-}
-
-.dt-search-icon {
-  display:inline-flex;
-  align-items:center;
-  color:inherit;
-}
-
-.dt-search input {
-  flex:1;
-  min-width:0;
-  height:100%;
-  border:0;
-  outline:0;
-  background:none;
-  color:var(--ink);
-  font-size:14px;
-}
-
-.dt-search input::placeholder {
-  color:var(--mut);
-  opacity:.85;
-}
-
-.dt-search kbd {
-  padding:1px 7px;
-  border:1px solid var(--line);
-  border-bottom-width:2px;
-  border-radius:6px;
-  background:var(--raise);
-  color:var(--mut);
-  font:inherit;
-  font-size:11.5px;
-  line-height:1.5;
-}
-
-.dt-search:focus-within kbd {
-  display:none;
-}
-
-.dt-search-clear {
-  width:24px;
-  height:24px;
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  padding:0;
-  border:0;
-  border-radius:50%;
-  background:var(--line2);
-  color:var(--mut);
-  transition:background .15s, color .15s;
-}
-
-.dt-search-clear:hover {
-  background:var(--mut);
-  color:var(--surface);
-}
-
-.dt-search-spinner {
-  width:15px;
-  height:15px;
-  flex:none;
-  border:2px solid var(--line);
-  border-top-color:var(--accent);
-  border-radius:50%;
-  animation:dt-rotate .7s linear infinite;
-}
-
-.dt-search-meta {
-  color:var(--mut);
-  font-size:13px;
-}
-
-.dt-search-meta b {
-  color:var(--ink);
-  font-weight:600;
-}
-
-/* ---------- Bulk bar ---------- */
-.dt-bulk {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  padding:8px 8px 8px 16px;
-  margin-bottom:12px;
-  background:var(--ink);
-  color:var(--surface);
-  border-radius:12px;
-}
-
-.dt-bulk > div {
-  display:flex;
-  gap:6px;
-  flex-wrap:wrap;
-}
-
-.dt-bulk .dt-btn {
-  background:transparent;
-  color:var(--surface);
-  border-color:rgba(255,255,255,.25);
-}
-
-.dt-bulk .dt-btn:hover:not(:disabled) {
-  background:rgba(255,255,255,.12);
-  border-color:rgba(255,255,255,.5);
-}
-
-.dt-bulk .dt-btn.ghost {
-  border-color:transparent;
-  opacity:.8;
-}
-
-/* ---------- Table ---------- */
-.dt-tablecard {
-  display:flex;
-  flex:0 1 auto;
-  min-height:0;
-  flex-direction:column;
-  overflow:hidden;
-}
-
-.dt-tablewrap {
-  width:100%;
-  flex:0 1 auto;
-  min-height:0;
-  max-height:62dvh;
-  overflow:auto;
-}
-
-@media (min-width:1024px) {
-  .dt-tablewrap {
-    max-height:none;
-  }
-}
-
-.dt-table {
-  width:100%;
-  border-collapse:separate;
-  border-spacing:0;
-}
-
-.dt-table th {
-  position:sticky;
-  top:0;
-  z-index:2;
-  height:40px;
-  padding:12px 16px;
-  text-align:left;
-  background:var(--raise);
-  border-bottom:1px solid var(--line);
-  color:var(--mut);
-  font-size:11px;
-  font-weight:600;
-  text-transform:uppercase;
-  letter-spacing:0.05em;
-  white-space:nowrap;
-}
-
-.dt-table td {
-  padding:12px 16px;
-  font-size:13px;
-  border-bottom:1px solid var(--line2);
-  vertical-align:middle;
-}
-
-.dt-table tbody tr:last-child td {
-  border-bottom:0;
-}
-
-.dt-table.compact td {
-  padding:8px 14px;
-}
-
-.dt-table .num {
-  text-align:right;
-}
-
-.dt-table .num .dt-sortbtn {
-  margin-left:auto;
-}
-
-.dt-table .c-check {
-  width:44px;
-  padding-right:0;
-}
-
-.dt-table tbody tr:not(.dt-skeleton-row) {
-  transition:background .12s;
-}
-
-.dt-table tbody tr:not(.dt-skeleton-row):hover {
-  background:var(--raise);
-}
-
-.dt-table tbody tr.selected {
-  background:var(--accent-soft);
-}
-
-.dt-table tbody tr:focus-visible {
-  outline-offset:-2px;
-}
-
-.dt-table input[type="checkbox"] {
-  width:16px;
-  height:16px;
-  accent-color:var(--accent);
-}
-
-.dt-sortbtn {
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  height:100%;
-  padding:0;
-  border:0;
-  background:none;
-  color:inherit;
-  font-weight:inherit;
-}
-
-.dt-sortbtn:hover {
-  color:var(--ink);
-}
-
-.dt-sortbtn.active {
-  color:var(--accent);
-}
-
-.dt-account-cell {
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.dt-avatar {
-  width:34px;
-  height:34px;
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:50%;
-  background:var(--line2);
-  color:var(--mut);
-  font-size:12px;
-  font-weight:700;
-  letter-spacing:.02em;
-}
-
-.dt-avatar.user {
-  background:rgba(37,99,235,.12);
-  color:#2557c4;
-}
-
-.dt-avatar.corporate {
-  background:rgba(180,83,9,.13);
-  color:#a34a08;
-}
-
-.dt-avatar.lg {
-  width:44px;
-  height:44px;
-  font-size:14px;
-}
-
-.dt-account {
-  display:flex;
-  flex-direction:column;
-  min-width:150px;
-}
-
-.dt-account strong {
-  font-weight:600;
-}
-
-.dt-account small {
-  margin-top:1px;
-  color:var(--mut);
-  font-size:12px;
-}
-
-.dt-type {
-  display:inline-flex;
-  align-items:center;
-  padding:3px 10px;
-  border-radius:999px;
-  background:var(--raise);
-  border:1px solid var(--line);
-  color:var(--mut);
-  font-size:12px;
-  white-space:nowrap;
-}
-
-.dt-type.user {
-  color:#2457a6;
-  background:#eaf2ff;
-  border-color:#d6e5ff;
-}
-
-.dt-type.corporate {
-  color:#7a4a00;
-  background:#fff3d6;
-  border-color:#f5dfaa;
-}
-
-.dt-month {
-  color:var(--mut);
-  white-space:nowrap;
-}
-
-.dt-amount {
-  min-width:130px;
-  display:flex;
-  flex-direction:column;
-  align-items:flex-end;
-  gap:5px;
-}
-
-.dt-amount strong {
-  font-size:14px;
-}
-
-.dt-amount strong.zero {
-  color:var(--success);
-}
-
-.dt-amount-bar {
-  width:100%;
-  max-width:130px;
-  height:4px;
-  overflow:hidden;
-  background:var(--line2);
-  border-radius:4px;
-}
-
-.dt-amount-bar i {
-  display:block;
-  height:100%;
-  background:var(--accent);
-  border-radius:4px;
-  transition:width .3s ease;
-}
-
-.dt-amount-bar i.mid { background:var(--warn); }
-.dt-amount-bar i.high { background:var(--danger); }
-
-.dt-money {
-  color:var(--mut);
-}
-
-.dt-cumulative {
-  font-size:14px;
-}
-
-.dt-muted {
-  color:var(--mut);
-  font-size:12px;
-  white-space:nowrap;
-}
-
-.dt-skeleton-row td {
-  padding:10px 14px;
-}
-
-.dt-skeleton-row span {
-  display:block;
-  height:38px;
-  border-radius:8px;
-  background:
-    linear-gradient(
-      90deg,
-      var(--line2) 25%,
-      var(--raise) 50%,
-      var(--line2) 75%
-    );
-  background-size:200% 100%;
-  animation:dt-skeleton 1.3s linear infinite;
-}
-
-@keyframes dt-skeleton {
-  to {
-    background-position:-200% 0;
-  }
-}
-
-.dt-state {
-  display:grid;
-  justify-items:center;
-  gap:8px;
-  padding:56px 16px;
-  text-align:center;
-}
-
-.dt-state strong {
-  font-size:15px;
-}
-
-.dt-state p {
-  max-width:45ch;
-  margin:0 0 6px;
-  color:var(--mut);
-}
-
-.dt-pager {
-  display:flex;
-  flex-shrink:0;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  padding:12px 14px;
-  color:var(--mut);
-  border-top:1px solid var(--line);
-  background:var(--raise);
-}
-
-.dt-pager-actions {
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-
-.dt-page-number {
-  min-width:105px;
-  text-align:center;
-  font-size:12.5px;
-}
-
-.dt-detail-month {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  padding-bottom:10px;
-  border-bottom:1px solid var(--line2);
-}
-
-.dt-detail-month strong {
-  font-size:13px;
-}
-
-.dt-detail-hero {
-  display:flex;
-  flex-direction:column;
-  gap:5px;
-  padding:12px 0;
-}
-
-.dt-detail-hero strong {
-  font-size:32px;
-  line-height:1.05;
-  letter-spacing:-.03em;
-}
-
-.dt-detail-hero strong.zero {
-  color:var(--success);
-}
-
-.dt-detail-grid {
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-
-.dt-detail-card {
-  padding:10px 12px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:var(--raise);
-}
-
-.dt-detail-card.highlight {
-  border-color:var(--accent);
-  background:var(--accent-soft);
-}
-
-.dt-detail-card span {
-  display:block;
-  color:var(--mut);
-  font-size:12px;
-  margin-bottom:5px;
-}
-
-.dt-detail-card strong {
-  font-size:17px;
-}
-
-.dt-detail-section {
-  margin-top:12px;
-}
-
-.dt-detail-section h4 {
-  margin:0 0 6px;
-  font-size:12.5px;
-}
-
-.dt-info-list {
-  overflow:hidden;
-  border:1px solid var(--line);
-  border-radius:12px;
-}
-
-.dt-info-list > div {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:15px;
-  padding:7px 10px;
-}
-
-.dt-info-list > div + div {
-  border-top:1px solid var(--line2);
-}
-
-.dt-info-list span {
-  color:var(--mut);
-  font-size:12.5px;
-}
-
-.dt-info-list b {
-  max-width:60%;
-  text-align:right;
-  overflow-wrap:anywhere;
-  font-size:12.5px;
-}
-
-.dt-timeline {
-  display:flex;
-  flex-direction:column;
-}
-
-.dt-timeline > div {
-  position:relative;
-  display:grid;
-  grid-template-columns:18px 1fr auto;
-  gap:10px;
-  align-items:start;
-  padding:5px 0;
-}
-
-.dt-timeline .dot {
-  width:9px;
-  height:9px;
-  margin-top:5px;
-  border-radius:50%;
-  background:var(--mut);
-}
-
-.dt-timeline .dot.current {
-  background:var(--accent);
-}
-
-.dt-timeline .dot.previous {
-  background:var(--warn);
-}
-
-.dt-timeline .dot.cumulative {
-  background:var(--success);
-}
-
-.dt-timeline strong,
-.dt-timeline small {
-  display:block;
-}
-
-.dt-timeline strong {
-  font-size:13px;
-}
-
-.dt-timeline small {
-  color:var(--mut);
-  font-size:11.5px;
-  margin-top:2px;
-}
-
-.dt-timeline b {
-  font-size:12.5px;
-}
-
-
-.dt-toast {
-  position:fixed;
-  left:50%;
-  bottom:24px;
-  z-index:60;
-  transform:translateX(-50%);
-  max-width:calc(100vw - 32px);
-  padding:11px 18px;
-  border-radius:10px;
-  background:var(--ink);
-  color:var(--surface);
-  box-shadow:var(--shadow);
-}
-
-.dt-toast.error {
-  background:#b42318;
-  color:#fff;
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width:1050px) {
-  .dt-summary-grid {
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .hide-md {
-    display:none;
-  }
-}
-
-@media (max-width:700px) {
-  .dt {
-    padding:14px;
-    border-radius:0;
-  }
-
-  .dt-actions {
-    width:100%;
-  }
-
-  .dt-actions .dt-field {
-    flex:1;
-  }
-
-  .dt-actions .dt-field input {
-    width:100%;
-  }
-
-  .dt-tabs {
-    display:flex;
-    width:100%;
-  }
-
-  .dt-tabs button {
-    flex:1;
-    padding:0 8px;
-  }
-
-  .dt-toolbar {
-    align-items:stretch;
-  }
-
-  .dt-search {
-    max-width:none;
-    flex-basis:100%;
-  }
-
-  .hide-sm {
-    display:none;
-  }
-
-  .dt-pager {
-    align-items:flex-start;
-    flex-direction:column;
-  }
-
-  .dt-pager-actions {
-    width:100%;
-    justify-content:space-between;
-  }
-}
-
-@media (max-width:480px) {
-  .dt-summary-grid {
-    grid-template-columns:1fr;
-  }
-
-  .dt-head h2 {
-    font-size:22px;
-  }
-
-  .dt-detail-grid {
-    grid-template-columns:1fr 1fr;
-  }
-
-
-  .dt-refresh-wrap {
-    width:100%;
-    margin-left:0;
-  }
-
-  .dt-refresh-wrap > div {
-    width:100%;
-  }
-
-  .dt-refresh-wrap > div > button:first-child {
-    flex:1;
-  }
-}
-
-@media (prefers-reduced-motion:reduce) {
-  .dt * {
-    animation:none!important;
-    transition:none!important;
-  }
-}
-`;

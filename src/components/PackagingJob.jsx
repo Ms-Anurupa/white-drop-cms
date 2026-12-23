@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Package,
-  Calendar,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -28,14 +27,6 @@ import {
   TableCell,
 } from "@/components/ui/DataTable";
 import TablePagination from "@/components/ui/TablePagination";
-
-const SORT_FIELDS = [
-  { value: "deliveryDate", label: "Delivery date" },
-  { value: "createdAt", label: "Created" },
-  { value: "totalCount", label: "Total packaged" },
-  { value: "totalOrders", label: "Orders" },
-  { value: "totalSubscriptions", label: "Subscriptions" },
-];
 
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString("en-IN", {
@@ -66,10 +57,11 @@ const isToday = (d) => {
   );
 };
 
-// -----------------------------------------------------------------------
-// Summary strip — today / yesterday / this week / this month, from
-// meta.summary on the list response.
-// -----------------------------------------------------------------------
+const MUTED = "text-slate-500 dark:text-slate-400";
+const CONTROL =
+  "h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
+
+// Summary strip: today / yesterday / this week / this month.
 function SummaryStrip({ summary, loading }) {
   const cards = [
     { key: "today", label: "Today" },
@@ -79,29 +71,28 @@ function SummaryStrip({ summary, loading }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="order-last grid w-full grid-cols-2 gap-1.5 sm:grid-cols-4 xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
       {cards.map(({ key, label }) => {
         const s = summary?.[key];
+        const detail = s
+          ? `${fmtNum(s.jobsDone)} ${s.jobsDone === 1 ? "job" : "jobs"} · ${fmtNum(s.totalOrders)} orders · ${fmtNum(s.totalSubscriptions)} subs`
+          : "";
+
         return (
           <div
             key={key}
-            className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+            title={detail}
+            className="min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 dark:border-slate-800 dark:bg-slate-900"
           >
-            <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-            {loading || !s ? (
-              <div className="mt-2 h-7 w-16 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-            ) : (
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                {fmtNum(s.totalCount)}
-              </p>
-            )}
-            {!loading && s && (
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                {fmtNum(s.jobsDone)} {s.jobsDone === 1 ? "job" : "jobs"} ·{" "}
-                {fmtNum(s.totalOrders)} orders · {fmtNum(s.totalSubscriptions)}{" "}
-                subs
-              </p>
-            )}
+            <div className="flex items-baseline justify-between gap-2">
+              <span className={`truncate text-[11px] ${MUTED}`}>{label}</span>
+              <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                {loading || !s ? "…" : fmtNum(s.totalCount)}
+              </span>
+            </div>
+            <p className="truncate text-[10px] text-slate-400 dark:text-slate-500">
+              {loading ? "…" : detail}
+            </p>
           </div>
         );
       })}
@@ -109,121 +100,69 @@ function SummaryStrip({ summary, loading }) {
   );
 }
 
-// -----------------------------------------------------------------------
-// Filter bar — date range + sort control
-// -----------------------------------------------------------------------
-function FilterBar({ filters, onChange, onReset, onRefresh, refreshing, onGenerate }) {
-  return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-slate-500 dark:text-slate-400">From</label>
-        <div className="relative">
-          <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
-          <input
-            type="date"
-            value={filters.startDate}
-            onChange={(e) => {
-              const startDate = e.target.value;
-              onChange({ startDate });
-            }}
-            onClick={(e) => {
-              const input = e.currentTarget;
-              try {
-                input?.showPicker();
-              } catch {
-                input?.focus();
-              }
-            }}
-            className="cursor-pointer rounded-md border border-slate-300 py-1.5 pl-8 pr-2 text-sm text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
-        </div>
-      </div>
+// Filter row: date range + sort direction.
+function FilterBar({ filters, onChange, onReset }) {
+  const openPicker = (e) => {
+    try {
+      e.currentTarget.showPicker();
+    } catch {
+      e.currentTarget.focus();
+    }
+  };
+  const ascending = filters.sortOrder === "asc";
+  const SortArrow = ascending ? ArrowUp : ArrowDown;
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-slate-500 dark:text-slate-400">To</label>
-        <div className="relative">
-          <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900">
+      {[
+        ["startDate", "From"],
+        ["endDate", "To"],
+      ].map(([field, label]) => (
+        <label
+          key={field}
+          className={`flex items-center gap-1.5 text-xs font-medium ${MUTED}`}
+        >
+          {label}
           <input
             type="date"
-            value={filters.endDate}
-            onChange={(e) => {
-              const endDate = e.target.value;
-              onChange({
-                endDate,
-              });
-            }}
-            onClick={(e) => {
-              const input = e.currentTarget;
-              try {
-                input?.showPicker();
-              } catch {
-                input?.focus();
-              }
-            }}
-            className="cursor-pointer rounded-md border border-slate-300 py-1.5 pl-8 pr-2 text-sm text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            value={filters[field]}
+            onChange={(e) => onChange({ [field]: e.target.value })}
+            onClick={openPicker}
+            className={`${CONTROL} cursor-pointer dark:[color-scheme:dark]`}
           />
-        </div>
-      </div>
+        </label>
+      ))}
 
       <button
         type="button"
-        onClick={() =>
-          onChange({
-            sortOrder: filters.sortOrder === "asc" ? "desc" : "asc",
-          })
-        }
-        className="flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        onClick={() => onChange({ sortOrder: ascending ? "desc" : "asc" })}
+        className={`${CONTROL} flex cursor-pointer items-center gap-1.5`}
       >
-        {filters.sortOrder === "asc" ? (
-          <ArrowUp className="h-3.5 w-3.5" />
-        ) : (
-          <ArrowDown className="h-3.5 w-3.5" />
-        )}
-        {filters.sortOrder === "asc" ? "Ascending" : "Descending"}
+        <SortArrow className="h-3.5 w-3.5" />
+        {ascending ? "Ascending" : "Descending"}
       </button>
 
       {(filters.startDate || filters.endDate) && (
         <button
           type="button"
           onClick={onReset}
-          className="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm text-red-500 decoration-slate-300 underline-offset-2 hover:text-red-700 dark:border-slate-700 dark:text-red-400 dark:hover:bg-slate-800 dark:hover:text-red-300"
+          className={`${CONTROL} cursor-pointer !text-red-500 dark:!text-red-400`}
         >
           Clear dates
         </button>
       )}
-
-      <div className="ml-auto">
-        <SplitButton
-          variant="outline"
-          disabled={refreshing}
-          onClick={onRefresh}
-          className="!bg-slate-100 !text-gray-700 hover:!bg-slate-200 dark:!bg-slate-800 dark:!text-slate-200 dark:hover:!bg-slate-700"
-          menuContent={
-            <SplitButtonItem onClick={onGenerate} disabled={refreshing}>
-              <div className="flex w-full items-center gap-2">
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Regenerate</span>
-              </div>
-            </SplitButtonItem>
-          }
-        >
-          <div className="flex items-center gap-2">
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-            />
-            <span>Refresh</span>
-          </div>
-        </SplitButton>
-      </div>
     </div>
   );
 }
 
-// -----------------------------------------------------------------------
-// Table
-// -----------------------------------------------------------------------
-function SortHeader({ field, label, filters, onChange, align = "left" }) {
+function SortHeader({ field, label, filters, onChange }) {
   const active = filters.sortBy === field;
+  const Arrow = !active
+    ? ArrowUpDown
+    : filters.sortOrder === "desc"
+      ? ArrowDown
+      : ArrowUp;
+
   return (
     <button
       type="button"
@@ -233,32 +172,16 @@ function SortHeader({ field, label, filters, onChange, align = "left" }) {
           sortOrder: active && filters.sortOrder === "desc" ? "asc" : "desc",
         })
       }
-      className={`flex w-full items-center gap-1 text-xs font-medium uppercase tracking-wide text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 ${
-        align === "right" ? "justify-end" : "justify-start"
-      }`}
+      className={`flex w-full cursor-pointer items-center gap-1 text-xs font-medium uppercase tracking-wide hover:text-slate-700 dark:hover:text-slate-200 ${MUTED}`}
     >
       {label}
-      {active ? (
-        filters.sortOrder === "desc" ? (
-          <ArrowDown className="h-3 w-3" />
-        ) : (
-          <ArrowUp className="h-3 w-3" />
-        )
-      ) : (
-        <ArrowUpDown className="h-3 w-3 opacity-40" />
-      )}
+      <Arrow className={`h-3 w-3 ${active ? "" : "opacity-40"}`} />
     </button>
   );
 }
 
-// -----------------------------------------------------------------------
-// Inline editable "Extra" cell.
-// The addExtraPackagingData endpoint *increments* the stored value rather
-// than overwriting it, so this control asks for a delta (+/-) to add, not
-// a replacement number. It pulls straight from the store (same
-// individual-selector convention as the rest of this file) so JobsTable
-// doesn't need to thread any extra props through.
-// -----------------------------------------------------------------------
+// Inline editable "Extra" cell. The endpoint increments the stored value,
+// so this asks for a delta (+/-), not a replacement number.
 function ExtraCell({ job }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
@@ -284,7 +207,6 @@ function ExtraCell({ job }) {
   const submit = async (e) => {
     e.stopPropagation();
     const delta = Number(value);
-
     if (!value || Number.isNaN(delta) || delta === 0) return;
 
     const ok = await addExtraPackaging(job.id, delta);
@@ -294,22 +216,25 @@ function ExtraCell({ job }) {
     }
   };
 
+  const iconButton =
+    "flex h-6 w-6 cursor-pointer items-center justify-center rounded hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800";
+
   if (!editing) {
     return (
       <div
         className="flex items-center gap-1.5"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="font-mono text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
           {fmtNum(job.extra)}
         </span>
         <button
           type="button"
           onClick={startEditing}
-          className="flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           title="Add extra"
+          className={`${iconButton} text-slate-400`}
         >
-          <Plus className="cursor-pointer h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
     );
@@ -329,54 +254,50 @@ function ExtraCell({ job }) {
           }}
           placeholder="±qty"
           disabled={isSaving}
-          className="w-20 rounded-md border border-slate-300 px-2 py-1 text-sm tabular-nums focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+          className={`${CONTROL} !h-7 w-20 tabular-nums disabled:opacity-50`}
         />
         <button
           type="button"
           onClick={submit}
           disabled={isSaving}
-          className="flex h-6 w-6 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
           title="Save"
+          className={`${iconButton} text-emerald-600`}
         >
           {isSaving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Check className="cursor-pointer h-3.5 w-3.5" />
+            <Check className="h-3.5 w-3.5" />
           )}
         </button>
         <button
           type="button"
           onClick={cancelEditing}
           disabled={isSaving}
-          className="flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800"
           title="Cancel"
+          className={`${iconButton} text-slate-400`}
         >
-          <X className="cursor-pointer h-3.5 w-3.5" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
       {extraUpdateError && (
-        <span className="text-[11px] text-red-500 dark:text-red-400">{extraUpdateError}</span>
+        <span className="text-[11px] text-red-500 dark:text-red-400">
+          {extraUpdateError}
+        </span>
       )}
     </div>
   );
 }
 
-function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
-  if (loading) {
-    return (
-      <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 px-4 py-3.5">
-            <div className="h-4 w-24 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-            <div className="ml-auto h-4 w-12 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-            <div className="h-4 w-12 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-            <div className="h-4 w-16 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-          </div>
-        ))}
-      </div>
-    );
-  }
+const COLUMNS = [
+  ["deliveryDate", "Delivery date"],
+  ["totalOrders", "Orders"],
+  ["totalSubscriptions", "Subs"],
+  ["extra", "Extra"],
+  ["totalCount", "Total"],
+  ["createdAt", "Generated"],
+];
 
+function JobsTable({ jobs, filters, onChange, onSelect, footer }) {
   if (!jobs.length) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white py-16 text-center dark:border-slate-700 dark:bg-slate-900">
@@ -384,7 +305,7 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
         <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
           No packaging jobs in this range
         </p>
-        <p className="text-xs text-slate-400 dark:text-slate-500">
+        <p className="text-xs text-slate-400">
           Try widening the date filter or clearing it.
         </p>
       </div>
@@ -392,61 +313,24 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
   }
 
   return (
-    <DataTable fillHeight stickyHeader footer={footer}>
+    <DataTable
+      fillHeight
+      stickyHeader
+      footer={footer}
+      className="lg:min-h-0 lg:flex-1 [&_.cms-table-scroll]:lg:min-h-0 [&_.cms-table-scroll]:lg:flex-1 [&_th]:!h-auto [&_th]:!py-2 [&_td]:!py-1.5"
+    >
       <TableHeader>
         <TableRow noHover>
-          <TableHead>
-            <SortHeader
-              field="deliveryDate"
-              label="Delivery date"
-              filters={filters}
-              onChange={onChange}
-            />
-          </TableHead>
-          <TableHead>
-            <SortHeader
-              field="totalOrders"
-              label="Orders"
-              filters={filters}
-              onChange={onChange}
-              align="left"
-            />
-          </TableHead>
-          <TableHead>
-            <SortHeader
-              field="totalSubscriptions"
-              label="Subs"
-              filters={filters}
-              onChange={onChange}
-              align="left"
-            />
-          </TableHead>
-          <TableHead>
-            <SortHeader
-              field="extra"
-              label="Extra"
-              filters={filters}
-              onChange={onChange}
-              align="left"
-            />
-          </TableHead>
-          <TableHead>
-            <SortHeader
-              field="totalCount"
-              label="Total"
-              filters={filters}
-              onChange={onChange}
-              align="left"
-            />
-          </TableHead>
-          <TableHead>
-            <SortHeader
-              field="createdAt"
-              label="Generated"
-              filters={filters}
-              onChange={onChange}
-            />
-          </TableHead>
+          {COLUMNS.map(([field, label]) => (
+            <TableHead key={field}>
+              <SortHeader
+                field={field}
+                label={label}
+                filters={filters}
+                onChange={onChange}
+              />
+            </TableHead>
+          ))}
           <TableHead />
         </TableRow>
       </TableHeader>
@@ -481,13 +365,13 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
             </TableCell>
             <TableCell
               numeric
-              className="font-mono text-base font-semibold text-slate-900 dark:text-slate-100"
+              className="font-mono font-semibold text-slate-900 dark:text-slate-100"
             >
               {fmtNum(job.totalCount + job.extra)}
             </TableCell>
             <TableCell muted>{fmtDateTime(job.createdAt)}</TableCell>
             <TableCell>
-              <span className="text-xs font-medium text-sky-600 dark:text-sky-400">
+              <span className="whitespace-nowrap text-xs font-medium text-sky-600 dark:text-sky-400">
                 View breakdown &rsaquo;
               </span>
             </TableCell>
@@ -498,14 +382,10 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
   );
 }
 
-// -----------------------------------------------------------------------
-// Slide-over detail panel — per-variant breakdown for one packaging job
-// -----------------------------------------------------------------------
+// Slide-over detail panel: per-variant breakdown for one packaging job.
 function JobDetailPanel({ onClose }) {
-  // Individual primitive/function selectors — never an object-literal
-  // selector, to avoid the Zustand infinite-re-render class of bug.
-  // The fetch itself was already kicked off by the row click that set
-  // selectedJobId (see PackagingJob's onSelect={getPackagingDetailsById}).
+  // Individual selectors only, to avoid the Zustand infinite re-render bug.
+  // The row click already started the fetch.
   const job = usePackagingJobStore((s) => s.selectedJob);
   const loading = usePackagingJobStore((s) => s.selectedJobLoading);
   const error = usePackagingJobStore((s) => s.selectedJobError);
@@ -522,9 +402,7 @@ function JobDetailPanel({ onClose }) {
       <div className="relative flex h-full w-full max-w-md flex-col bg-white shadow-xl dark:border-l dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <div>
-            <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              Packaging job
-            </h2>
+            <h2 className={`text-sm font-medium ${MUTED}`}>Packaging job</h2>
             <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               {job ? fmtDate(job.deliveryDate) : loading ? "Loading…" : "—"}
             </p>
@@ -532,7 +410,8 @@ function JobDetailPanel({ onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            aria-label="Close"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -540,7 +419,7 @@ function JobDetailPanel({ onClose }) {
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {loading && (
-            <div className="flex items-center justify-center py-16 text-slate-400 dark:text-slate-500">
+            <div className="flex items-center justify-center py-16 text-slate-400">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           )}
@@ -555,35 +434,32 @@ function JobDetailPanel({ onClose }) {
           {job && !loading && (
             <>
               <div className="mb-5 grid grid-cols-3 gap-2">
-                <div className="rounded-md bg-slate-50 p-3 text-center dark:bg-slate-800/70">
-                  <ShoppingBag className="mx-auto mb-1 h-4 w-4 text-slate-400" />
-                  <p className="font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    {fmtNum(job.totalOrders)}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Orders</p>
-                </div>
-                <div className="rounded-md bg-slate-50 p-3 text-center dark:bg-slate-800/70">
-                  <Repeat className="mx-auto mb-1 h-4 w-4 text-slate-400" />
-                  <p className="font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    {fmtNum(job.totalSubscriptions)}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Subscriptions</p>
-                </div>
-                <div className="rounded-md bg-sky-50 p-3 text-center dark:bg-sky-950/60">
-                  <Package className="mx-auto mb-1 h-4 w-4 text-sky-500 dark:text-sky-400" />
-                  <p className="font-mono text-lg font-semibold tabular-nums text-sky-700 dark:text-sky-300">
-                    {fmtNum(job.totalCount)}
-                  </p>
-                  <p className="text-[11px] text-sky-600 dark:text-sky-400">Total</p>
-                </div>
+                {[
+                  [ShoppingBag, job.totalOrders, "Orders"],
+                  [Repeat, job.totalSubscriptions, "Subscriptions"],
+                  [Package, job.totalCount, "Total"],
+                ].map(([Icon, value, label]) => (
+                  <div
+                    key={label}
+                    className="rounded-md bg-slate-50 p-3 text-center dark:bg-slate-800/70"
+                  >
+                    <Icon className="mx-auto mb-1 h-4 w-4 text-slate-400" />
+                    <p className="font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                      {fmtNum(value)}
+                    </p>
+                    <p className={`text-[11px] ${MUTED}`}>{label}</p>
+                  </div>
+                ))}
               </div>
 
-              <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <h3
+                className={`mb-2 text-xs font-medium uppercase tracking-wide ${MUTED}`}
+              >
                 Breakdown by variant
               </h3>
 
               {details.length === 0 ? (
-                <p className="rounded-md border border-dashed border-slate-200 p-4 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+                <p className="rounded-md border border-dashed border-slate-200 p-4 text-center text-sm text-slate-400 dark:border-slate-700">
                   No variant breakdown recorded for this job.
                 </p>
               ) : (
@@ -601,7 +477,12 @@ function JobDetailPanel({ onClose }) {
                         <TableCell>
                           {d.quantity} {d.unit}
                         </TableCell>
-                        <TableCell align="right" numeric muted className="font-mono">
+                        <TableCell
+                          align="right"
+                          numeric
+                          muted
+                          className="font-mono"
+                        >
                           {fmtNum(d.bottleCount)}
                         </TableCell>
                         <TableCell
@@ -617,7 +498,7 @@ function JobDetailPanel({ onClose }) {
                 </DataTable>
               )}
 
-              <p className="mt-4 text-xs text-slate-400 dark:text-slate-500">
+              <p className="mt-4 text-xs text-slate-400">
                 Generated {fmtDateTime(job.createdAt)}
                 {job.updatedAt !== job.createdAt &&
                   ` · Updated ${fmtDateTime(job.updatedAt)}`}
@@ -630,21 +511,14 @@ function JobDetailPanel({ onClose }) {
   );
 }
 
-// -----------------------------------------------------------------------
-// Root component
-// -----------------------------------------------------------------------
 export default function PackagingJob() {
-  // Individual primitive/function selectors throughout — same convention
-  // that fixed the Zustand infinite-re-render bug in Inventory.jsx. Never
-  // select `{ ...multiple, fields }` as one object literal here.
+  // Individual selectors throughout. Never select an object literal here.
   const filters = usePackagingJobStore((s) => s.filters);
   const jobs = usePackagingJobStore((s) => s.jobs);
   const pagination = usePackagingJobStore((s) => s.pagination);
   const summary = usePackagingJobStore((s) => s.summary);
   const loading = usePackagingJobStore((s) => s.loading);
   const refreshing = usePackagingJobStore((s) => s.refreshing);
-  const generate = usePackagingJobStore((s) => s.generate);
-  const error = usePackagingJobStore((s) => s.error);
   const selectedJobId = usePackagingJobStore((s) => s.selectedJobId);
 
   const fetchPackagingJobs = usePackagingJobStore((s) => s.fetchPackagingJobs);
@@ -655,27 +529,20 @@ export default function PackagingJob() {
   const setPage = usePackagingJobStore((s) => s.setPage);
   const resetFilters = usePackagingJobStore((s) => s.resetFilters);
   const clearSelectedJob = usePackagingJobStore((s) => s.clearSelectedJob);
-  const generatePackagingJob = usePackagingJobStore((s) => s.generatePackagingJob);
+  const generatePackagingJob = usePackagingJobStore(
+    (s) => s.generatePackagingJob,
+  );
 
   useEffect(() => {
-    if (
-      (filters.startDate && !filters.endDate) ||
-      (!filters.startDate && filters.endDate)
-    ) {
-      return;
-    }
+    if (Boolean(filters.startDate) !== Boolean(filters.endDate)) return;
     fetchPackagingJobs();
   }, [filters]);
 
   const rangeLabel = useMemo(() => {
-    if (!filters.startDate && !filters.endDate) {
-      return "All time";
-    }
-
+    if (!filters.startDate && !filters.endDate) return "All time";
     if (filters.startDate && filters.endDate) {
       return `${fmtDate(filters.startDate)} – ${fmtDate(filters.endDate)}`;
     }
-
     return "Select both dates to apply filter";
   }, [filters.startDate, filters.endDate]);
 
@@ -685,34 +552,52 @@ export default function PackagingJob() {
 
   return (
     <div className="cms-page-locked">
-      <div className="flex min-h-0 w-full flex-initial flex-col gap-4">
-        <div className="flex shrink-0 items-center justify-between">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+        {/* Single header row: title, summary, refresh */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <div>
-            <h1 className="cms-page-title">
-              Packaging jobs
-            </h1>
-            <p className="cms-page-subtitle">{rangeLabel}</p>
+            <h1 className="cms-page-title">Packaging jobs</h1>
+            <p className={`text-[11px] ${MUTED}`}>{rangeLabel}</p>
+          </div>
+
+          <SummaryStrip summary={summary} loading={loading && !summary} />
+
+          <div className="ml-auto [&_button]:h-8">
+            <SplitButton
+              variant="outline"
+              disabled={refreshing}
+              onClick={() => fetchPackagingJobs(true)}
+              className="!bg-slate-100 !text-gray-700 hover:!bg-slate-200 dark:!bg-slate-800 dark:!text-slate-200 dark:hover:!bg-slate-700"
+              menuContent={
+                <SplitButtonItem
+                  onClick={() => generatePackagingJob()}
+                  disabled={refreshing}
+                >
+                  <div className="flex w-full items-center gap-2">
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Regenerate</span>
+                  </div>
+                </SplitButtonItem>
+              }
+            >
+              <div className="flex items-center gap-2">
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+                />
+                <span>Refresh</span>
+              </div>
+            </SplitButton>
           </div>
         </div>
 
-        <div className="shrink-0">
-          <SummaryStrip summary={summary} loading={loading && !summary} />
-        </div>
-
-        <div className="shrink-0">
-          <FilterBar
-            filters={filters}
-            onChange={setFilters}
-            onReset={resetFilters}
-            onRefresh={() => fetchPackagingJobs(true)}
-            refreshing={refreshing}
-            onGenerate={() => generatePackagingJob()}
-          />
-        </div>
+        <FilterBar
+          filters={filters}
+          onChange={setFilters}
+          onReset={resetFilters}
+        />
 
         <JobsTable
           jobs={jobs}
-          loading={loading}
           filters={filters}
           onChange={setFilters}
           onSelect={getPackagingDetailsById}
