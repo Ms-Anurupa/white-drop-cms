@@ -407,7 +407,7 @@ const Customer = () => {
                     <SplitButton
                       variant="outline"
                       menuWidth="w-48"
-                      className="h-9 min-w-[100px] rounded-md border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-900"
+                      className="h-9 min-w-[100px] rounded-md border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
                       onClick={() =>
                         navigate(
                           `/dashboard/customer/customerDetails/${c?.userUid}`,

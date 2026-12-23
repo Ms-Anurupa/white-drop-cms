@@ -223,24 +223,24 @@ export function SplitButton({
   // ============================================================
 
   const baseStyles =
-    "inline-flex items-center justify-center px-2 py-2 text-sm font-medium transition-all duration-150 focus:z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed active:scale-[0.98]";
+    "inline-flex items-center justify-center px-2 py-2 text-sm font-medium transition-all duration-150 focus:z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 dark:focus-visible:ring-slate-500 dark:focus-visible:ring-offset-slate-900 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed active:scale-[0.98]";
 
   const triggerStyles = "flex-1 min-w-0 justify-start truncate";
 
   const variants = {
     primary:
-      "border border-zinc-900 bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200",
+      "border border-slate-900 bg-slate-900 text-white shadow-sm hover:bg-slate-800 dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200",
 
     outline:
-      "border border-zinc-300 bg-white text-zinc-700 shadow-sm hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-100",
+      "border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-slate-100",
   };
 
   const variantStyle = variants[variant] || variants.primary;
 
   const dividerStyle =
     variant === "outline"
-      ? "border-l-zinc-200 dark:border-l-zinc-700"
-      : "border-l-zinc-700 dark:border-l-zinc-300";
+      ? "border-l-slate-200 dark:border-l-slate-700"
+      : "border-l-slate-700 dark:border-l-slate-300";
 
   return (
     <div
@@ -315,7 +315,7 @@ export function SplitButton({
               overflow-hidden
               rounded-lg
               border
-              border-zinc-200
+              border-slate-200
               bg-white
               p-1
               shadow-2xl
@@ -328,8 +328,8 @@ export function SplitButton({
               duration-150
               ease-out
               focus:outline-none
-              dark:border-zinc-700
-              dark:bg-zinc-950
+              dark:border-slate-700
+              dark:bg-slate-900
               dark:ring-white/10
             `}
             style={{
@@ -387,14 +387,14 @@ export function SplitButtonItem({
               dark:focus:bg-red-950/40
             `
             : `
-              text-zinc-700
-              hover:bg-zinc-100
-              focus:bg-zinc-100
-              hover:text-zinc-950
-              dark:text-zinc-300
-              dark:hover:bg-zinc-800
-              dark:focus:bg-zinc-800
-              dark:hover:text-zinc-100
+              text-slate-700
+              hover:bg-slate-100
+              focus:bg-slate-100
+              hover:text-slate-900
+              dark:text-slate-200
+              dark:hover:bg-slate-800
+              dark:focus:bg-slate-800
+              dark:hover:text-slate-100
             `
         }
       `}
@@ -406,12 +406,12 @@ export function SplitButtonItem({
 
 export function SplitButtonLabel({ children }) {
   return (
-    <div className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+    <div className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
       {children}
     </div>
   );
 }
 
 export function SplitButtonSeparator() {
-  return <div className="my-1 h-px bg-zinc-200 dark:bg-zinc-800" />;
+  return <div className="my-1 h-px bg-slate-200 dark:bg-slate-800" />;
 }

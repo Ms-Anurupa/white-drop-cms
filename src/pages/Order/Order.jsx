@@ -780,9 +780,8 @@ const Order = () => {
       </div>
 
       {/* DATE FILTER + STATUS */}
-      <div className="relative z-40 shrink-0 bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm px-3 py-2.5">
-        {/* items-end → status dropdown sits on the same line as From / To inputs */}
-        <div className="flex flex-wrap items-end gap-2 futuristic-scroll">
+      <div className="relative z-40 shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 futuristic-scroll">
           {/* display:contents keeps layout identical; the wrapper only listens
               for clicks so the whole From / To field opens the calendar */}
           <div className="contents date-click-area" onClick={openDatePicker}>
@@ -811,17 +810,14 @@ const Order = () => {
             />
           </div>
 
-          <div className="ml-auto flex shrink-0 items-end gap-2">
-            <div className="w-px h-8 shrink-0 bg-gray-100 dark:bg-slate-800" />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="w-px h-6 shrink-0 bg-gray-100 dark:bg-slate-800" />
 
             {/* STATUS FILTER */}
             <div className="relative z-100 shrink-0">
-              <p className="mb-1 text-[11px] leading-4 text-gray-500 dark:text-slate-400">
-                Order status
-              </p>
-
               <SplitButton
                 variant="outline"
+                label="Filter by order status"
                 className="min-w-[144px] [&_button]:h-8 [&_button]:py-0 [&_button]:text-xs"
                 onClick={() => {}}
                 menuContent={

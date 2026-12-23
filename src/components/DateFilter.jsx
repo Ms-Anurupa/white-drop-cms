@@ -40,23 +40,28 @@ const DateFilter = ({
   };
 
   const dateInputClass =
-    "h-8 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-xs font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:[color-scheme:dark]";
+    "h-full w-[104px] cursor-pointer border-0 bg-transparent p-0 text-xs font-normal text-gray-700 outline-none dark:text-slate-200 dark:[color-scheme:dark]";
+
+  const dateCapsuleClass =
+    "date-click-area flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900";
 
   return (
     <div
       className={`${className} ${
-        !bare ? "rounded-2xl border border-gray-100 bg-white p-2.5 sm:p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900" : ""
-      } flex flex-wrap items-end gap-2`}
+        !bare
+          ? "rounded-xl border border-gray-100 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          : ""
+      } flex flex-wrap items-center gap-2`}
     >
       {/* FILTER PILLS */}
       {hasPills && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {filters.map((filter) => (
             <button
               key={filter.key}
               type="button"
               onClick={() => onFilterChange?.(filter.key)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-normal transition whitespace-nowrap ${
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-normal transition whitespace-nowrap ${
                 activeFilter === filter.key
                   ? "border-blue-600 bg-blue-600 text-white shadow-sm"
                   : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -82,7 +87,7 @@ const DateFilter = ({
 
       {/* RANGE LABEL */}
       {!hasPills && rangeLabel && (
-        <div className="flex items-center gap-1.5 pb-1.5 text-xs text-gray-500 dark:text-slate-400">
+        <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400">
           <CalendarRange size={14} />
           <span className="font-normal">{rangeLabel}</span>
         </div>
@@ -90,77 +95,74 @@ const DateFilter = ({
 
       {/* DATE RANGE */}
       {showRange && (
-        <div className="flex flex-wrap items-end gap-1.5">
+        <div
+          className={`flex flex-wrap items-center gap-1.5 ${
+            !bare ? "xl:ml-auto" : ""
+          }`}
+        >
           {/* DATE TYPE */}
           {dateTypeOptions.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-normal text-gray-500 dark:text-slate-400">
-                Filter date by
-              </label>
+            <div className="relative">
+              <select
+                aria-label="Filter date by"
+                value={dateFilterType || dateTypeOptions[0]?.value || ""}
+                onChange={(e) => onDateTypeChange?.(e.target.value)}
+                className="h-8 min-w-[120px] cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-2.5 pr-7 text-xs font-normal text-gray-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                {dateTypeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
 
-              <div className="relative">
-                <select
-                  value={dateFilterType || dateTypeOptions[0]?.value || ""}
-                  onChange={(e) => onDateTypeChange?.(e.target.value)}
-                  className="h-8 min-w-[120px] cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-2.5 pr-7 text-xs font-normal text-gray-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  {dateTypeOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-
-                <ChevronDown
-                  size={14}
-                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500"
-                />
-              </div>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500"
+              />
             </div>
           )}
 
           {/* FROM DATE */}
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-normal text-gray-500 dark:text-slate-400">
+          <div
+            onClick={() => openDatePicker(fromDateRef)}
+            className={dateCapsuleClass}
+          >
+            <span className="shrink-0 text-[11px] text-gray-400 dark:text-slate-500">
               From
-            </label>
-
-            <div
+            </span>
+            <input
+              ref={fromDateRef}
+              type="date"
+              aria-label="From date"
+              value={fromDate || ""}
+              max={toDate || undefined}
+              onChange={(e) => onFromDateChange?.(e.target.value)}
               onClick={() => openDatePicker(fromDateRef)}
-              className="date-click-area flex h-8 w-[116px] cursor-pointer items-center rounded-lg"
-            >
-              <input
-                ref={fromDateRef}
-                type="date"
-                value={fromDate || ""}
-                max={toDate || undefined}
-                onChange={(e) => onFromDateChange?.(e.target.value)}
-                onClick={() => openDatePicker(fromDateRef)}
-                className={dateInputClass}
-              />
-            </div>
+              className={dateInputClass}
+            />
           </div>
 
-          <span className="pb-1.5 text-xs text-gray-300 dark:text-slate-600">→</span>
+          <span className="text-xs text-gray-300 dark:text-slate-600">→</span>
 
           {/* TO DATE */}
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-normal text-gray-500 dark:text-slate-400">To</label>
-
-            <div
+          <div
+            onClick={() => openDatePicker(toDateRef)}
+            className={dateCapsuleClass}
+          >
+            <span className="shrink-0 text-[11px] text-gray-400 dark:text-slate-500">
+              To
+            </span>
+            <input
+              ref={toDateRef}
+              type="date"
+              aria-label="To date"
+              value={toDate || ""}
+              min={fromDate || undefined}
+              onChange={(e) => onToDateChange?.(e.target.value)}
               onClick={() => openDatePicker(toDateRef)}
-              className="date-click-area flex h-8 w-[116px] cursor-pointer items-center rounded-lg"
-            >
-              <input
-                ref={toDateRef}
-                type="date"
-                value={toDate || ""}
-                min={fromDate || undefined}
-                onChange={(e) => onToDateChange?.(e.target.value)}
-                onClick={() => openDatePicker(toDateRef)}
-                className={dateInputClass}
-              />
-            </div>
+              className={dateInputClass}
+            />
           </div>
 
           {/* CLEAR */}
