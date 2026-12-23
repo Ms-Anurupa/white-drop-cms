@@ -40,7 +40,7 @@ const DateFilter = ({
   };
 
   const dateInputClass =
-    "h-9 flex w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
+    "h-9 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
 
   return (
     <div

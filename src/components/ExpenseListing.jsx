@@ -72,13 +72,13 @@ const StatusBadge = ({ status }) => {
 const MetricCard = ({ label, amount, highlight = false }) => (
   <div
     title={`${label}: ${inr(amount)}`}
-    className={`min-w-0 rounded-lg border px-2 py-3 ${
+    className={`min-w-0 rounded-lg border px-2 py-1 ${
       highlight
         ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/40"
         : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
     }`}
   >
-    <p className="py-1 truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
+    <p className="truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
       {label}
     </p>
     <p
@@ -236,7 +236,7 @@ const ExpenseListing = () => {
                 key={pill.label}
                 type="button"
                 onClick={() => setDateFilter(pill.value)}
-                className={`h-8cursor-pointer whitespace-nowrap rounded-lg px-2 text-xs font-medium ${
+                className={`h-8 cursor-pointer whitespace-nowrap rounded-lg px-2 text-xs font-medium ${
                   active
                     ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                     : "bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"

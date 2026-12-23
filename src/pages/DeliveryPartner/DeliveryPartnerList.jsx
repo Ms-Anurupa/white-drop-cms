@@ -9,6 +9,10 @@ import {
   ChevronRight,
   Bike,
   UserRound,
+  Users,
+  CheckCircle2,
+  XCircle,
+  ShieldCheck,
   MapPin,
   Plus,
 } from "lucide-react";
@@ -18,6 +22,7 @@ import noDoc from "../../assets/images/nodoc.svg";
 import Loader from "../../components/Loader";
 import useSignedImages from "../../hooks/useSignedImages";
 import { toast } from "react-toastify";
+import DateFilter from "../../components/DateFilter";
 import { SplitButton, SplitButtonItem } from "../../components/SplitButton";
 import {
   DataTable,
@@ -30,15 +35,14 @@ import {
 
 const PAGE_LIMIT = 10;
 
-const CONTROL =
-  "h-8 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
-
-const getFullName = (p) =>
-  [p?.firstName, p?.lastName].filter(Boolean).join(" ") || "Not Provided";
+const getFullName = (p) => {
+  const name = [p?.firstName, p?.lastName].filter(Boolean).join(" ");
+  return name || "Not Provided";
+};
 
 const getInitials = (p) => {
   const name = [p?.firstName, p?.lastName].filter(Boolean).join(" ");
-  if (!name) return <UserRound size={14} />;
+  if (!name) return <UserRound size={16} />;
   return name
     .split(" ")
     .map((n) => n[0])
@@ -46,14 +50,14 @@ const getInitials = (p) => {
     .toUpperCase();
 };
 
-const formatDate = (dateStr) =>
-  dateStr
-    ? new Date(dateStr).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+const formatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  return new Date(dateStr).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
 
 const getPageNumbers = (current, total) => {
   if (total <= 1) return [1];
@@ -69,7 +73,7 @@ const getPageNumbers = (current, total) => {
   if (current - delta > 2) range.unshift("...");
   if (current + delta < total - 1) range.push("...");
   range.unshift(1);
-  range.push(total);
+  if (total > 1) range.push(total);
   return range;
 };
 
@@ -87,18 +91,28 @@ const matchesJoinFilter = (partner, filter) => {
   if (Number.isNaN(joined.getTime())) return false;
 
   const now = new Date();
-  if (filter === "today") return joined.toDateString() === now.toDateString();
+
+  if (filter === "today") {
+    return joined.toDateString() === now.toDateString();
+  }
+
   if (filter === "week") {
     const weekAgo = new Date();
     weekAgo.setDate(now.getDate() - 7);
     return joined >= weekAgo;
   }
+
   if (filter === "month") {
     return (
       joined.getMonth() === now.getMonth() &&
       joined.getFullYear() === now.getFullYear()
     );
   }
+
+  if (filter === "year") {
+    return joined.getFullYear() === now.getFullYear();
+  }
+
   return true;
 };
 
@@ -125,17 +139,18 @@ const AreaCoverCell = ({ text }) => {
   const handleMouseEnter = () => {
     if (!isTruncated || !textRef.current) return;
     const rect = textRef.current.getBoundingClientRect();
-    const left = Math.min(rect.left, window.innerWidth - 256 - 16);
+    const tooltipWidth = 256;
+    const left = Math.min(rect.left, window.innerWidth - tooltipWidth - 16);
     setTooltipPos({ top: rect.bottom + 8, left: Math.max(left, 8) });
     setShowTooltip(true);
   };
 
   return (
     <>
-      <span className="flex max-w-[180px] items-center gap-1.5 text-gray-600 dark:text-slate-300">
+      <span className="flex items-center gap-1.5 text-gray-600 dark:text-slate-300 max-w-[180px]">
         <MapPin
           size={14}
-          className="shrink-0 text-gray-400 dark:text-slate-500"
+          className="text-gray-400 dark:text-slate-500 shrink-0"
         />
         <span
           ref={textRef}
@@ -151,7 +166,7 @@ const AreaCoverCell = ({ text }) => {
         createPortal(
           <div
             style={{ top: tooltipPos.top, left: tooltipPos.left }}
-            className="pointer-events-none fixed z-100 w-64 break-words rounded-lg bg-white px-3 py-2 text-xs leading-relaxed text-gray-950 shadow-lg shadow-gray-500 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:shadow-black/50"
+            className="fixed z-100 w-64 text-gray-950 dark:text-slate-100 bg-white dark:bg-slate-800 dark:border dark:border-slate-700 text-xs shadow-gray-500 dark:shadow-black/50 rounded-lg px-3 py-2 shadow-lg leading-relaxed pointer-events-none break-words"
           >
             {text}
           </div>,
@@ -176,9 +191,7 @@ const DeliveryPartnerList = () => {
     "delPersonDocs",
     "deliveryPersonId",
   );
-
   const [loading, setLoading] = useState(true);
-  const [hasLoaded, setHasLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [joinFilter, setJoinFilter] = useState("all");
@@ -187,13 +200,13 @@ const DeliveryPartnerList = () => {
   const navigate = useNavigate();
 
   const joinCounts = useMemo(
-    () =>
-      Object.fromEntries(
-        JOIN_FILTERS.map(({ key }) => [
-          key,
-          partners.filter((p) => matchesJoinFilter(p, key)).length,
-        ]),
-      ),
+    () => ({
+      all: partners.length,
+      today: partners.filter((p) => matchesJoinFilter(p, "today")).length,
+      week: partners.filter((p) => matchesJoinFilter(p, "week")).length,
+      month: partners.filter((p) => matchesJoinFilter(p, "month")).length,
+      year: partners.filter((p) => matchesJoinFilter(p, "year")).length,
+    }),
     [partners],
   );
 
@@ -205,8 +218,22 @@ const DeliveryPartnerList = () => {
   const totalPages = pagination.totalPages || 1;
   const total = pagination.total ?? partners.length;
 
+  const buildQueryParams = () => ({
+    search: search.trim(),
+    page,
+    limit: PAGE_LIMIT,
+    fromDate,
+    toDate,
+  });
+
+  // useEffect(() => {
+  //   setPage(1);
+  // }, [search, fromDate, toDate, joinFilter]);
+
   useEffect(() => {
-    if (Boolean(fromDate) !== Boolean(toDate)) {
+    const isPartialDate = Boolean(fromDate) !== Boolean(toDate);
+
+    if (isPartialDate) {
       setLoading(false);
       return;
     }
@@ -227,168 +254,156 @@ const DeliveryPartnerList = () => {
         toast.error("Failed to load delivery partners");
       } finally {
         setLoading(false);
-        setHasLoaded(true);
       }
     }, 400);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [search, page, fromDate, toDate, getDeliveryPersons]);
 
   const handleStatusChange = async (active, deliveryPersonId) => {
     try {
       await updateStatusDelPerson({ deliveryPersonId, status: active });
       toast.success("Status updated successfully");
-      if (Boolean(fromDate) === Boolean(toDate)) {
-        await getDeliveryPersons({
-          search: search.trim(),
-          page,
-          limit: PAGE_LIMIT,
-          fromDate,
-          toDate,
-        });
+      const isPartialDate = Boolean(fromDate) !== Boolean(toDate);
+      if (!isPartialDate) {
+        await getDeliveryPersons(buildQueryParams());
       }
     } catch {
       toast.error("Failed to update status");
     }
   };
 
-  const viewPartner = (id) =>
-    navigate(`/dashboard/deliveryPartnerDetails/${id}`);
+  const clearDateFilter = () => {
+    setFromDate("");
+    setToDate("");
+  };
 
   const activeOnPage = filteredPartners.filter((p) => p?.active).length;
   const verifiedOnPage = filteredPartners.filter(
     (p) => p?.documentsVerified,
   ).length;
 
-  // Full-page loader on the first load only, so the search box keeps focus while typing.
-  if (loading && !hasLoaded) {
+  if (loading) {
     return <Loader text="Loading delivery partners..." />;
   }
 
-  const stats = [
-    ["Total partners", total],
-    ["Active (this page)", activeOnPage],
-    ["Inactive (this page)", filteredPartners.length - activeOnPage],
-    ["Docs verified (this page)", verifiedOnPage],
-  ];
-
   return (
     <div className="cms-page-locked">
-      {/* Single header row: title, stats, search, add */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div title="Manage riders, verify documents, and track onboarding.">
-          <h1 className="cms-page-title">Delivery Partners</h1>
-          <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
-            {JOIN_FILTERS.find((f) => f.key === joinFilter)?.countLabel}:{" "}
-            {joinCounts[joinFilter]}
+      {/* HEADER */}
+      <div className="flex shrink-0 flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 className="cms-page-title">
+            Delivery Partners
+          </h1>
+          <p className="cms-page-subtitle flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>Manage riders, verify documents, and track onboarding.</span>
+            <span className="text-blue-600 dark:text-blue-400 font-medium">
+              {JOIN_FILTERS.find((f) => f.key === joinFilter)?.countLabel}:{" "}
+              {joinCounts[joinFilter]}
+            </span>
           </p>
         </div>
 
-        <div className="order-last grid w-full grid-cols-2 gap-1.5 sm:grid-cols-4 xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
-          {stats.map(([label, value]) => (
-            <div
-              key={label}
-              title={`${label}: ${value}`}
-              className="min-w-0 py-2 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 dark:border-slate-800 dark:bg-slate-900"
-            >
-              <p className="py-2 truncate text-[10px] leading-3 text-slate-500 dark:text-slate-400">
-                {label}
-              </p>
-              <p className="text-sm font-bold leading-4 tabular-nums text-slate-900 dark:text-slate-100">
-                {value}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="ml-auto flex items-center gap-1.5">
-          <div className="relative w-44">
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <div className="relative flex-1 md:w-72">
             <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500"
+              size={16}
             />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search partners..."
-              className={`${CONTROL} w-full pl-8 pr-2`}
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500 shadow-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 dark:focus:border-blue-500 transition"
             />
           </div>
+
           <button
-            type="button"
             onClick={() => navigate("/dashboard/createDeliveryPartner")}
-            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-medium text-white shadow-sm hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium shadow-sm hover:bg-blue-700 active:scale-[0.98] transition shrink-0 cursor-pointer"
           >
-            <Plus size={14} />
+            <Plus size={16} />
             Add Partner
           </button>
         </div>
       </div>
 
-      {/* Single filter row */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        {JOIN_FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => {
-              setJoinFilter(f.key);
-              setPage(1);
-            }}
-            className={`h-8 cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-xs font-medium ${
-              joinFilter === f.key
-                ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                : "bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300"
-            }`}
+      {/* STATS STRIP */}
+      <div className="grid shrink-0 grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          {
+            label: "Total partners",
+            value: total,
+            icon: Users,
+            iconBg: "bg-blue-50 dark:bg-blue-950/60",
+            iconColor: "text-blue-600 dark:text-blue-400",
+          },
+          {
+            label: "Active (this page)",
+            value: activeOnPage,
+            icon: CheckCircle2,
+            iconBg: "bg-emerald-50 dark:bg-emerald-950/60",
+            iconColor: "text-emerald-600 dark:text-emerald-400",
+          },
+          {
+            label: "Inactive (this page)",
+            value: filteredPartners.length - activeOnPage,
+            icon: XCircle,
+            iconBg: "bg-gray-100 dark:bg-slate-800",
+            iconColor: "text-gray-500 dark:text-slate-400",
+          },
+          {
+            label: "Docs verified (this page)",
+            value: verifiedOnPage,
+            icon: ShieldCheck,
+            iconBg: "bg-purple-50 dark:bg-purple-950/60",
+            iconColor: "text-purple-600 dark:text-purple-400",
+          },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-4 flex items-center gap-3 hover:shadow-md transition-shadow"
           >
-            {f.label} ({joinCounts[f.key]})
-          </button>
+            <div
+              className={`w-10 h-10 rounded-xl ${stat.iconBg} ${stat.iconColor} flex items-center justify-center shrink-0`}
+            >
+              <stat.icon size={18} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xl font-semibold text-gray-900 dark:text-slate-100 leading-none">
+                {stat.value}
+              </p>
+              <p className="text-xs text-gray-500 dark:text-slate-400 mt-1.5 truncate">
+                {stat.label}
+              </p>
+            </div>
+          </div>
         ))}
+      </div>
 
-        <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-          Joined date
-        </span>
-        <input
-          type="date"
-          aria-label="Joined from"
-          value={fromDate}
-          max={toDate || undefined}
-          onChange={(e) => setFromDate(e.target.value)}
-          onClick={(e) => e.currentTarget.showPicker()}
-          className={`${CONTROL} cursor-pointer w-36 px-2 dark:[color-scheme:dark]`}
+      {/* DATE FILTER */}
+      <div className="shrink-0">
+        <DateFilter
+          filters={JOIN_FILTERS.map((f) => ({ ...f, count: joinCounts[f.key] }))}
+          activeFilter={joinFilter}
+          onFilterChange={(key) => {
+            setJoinFilter(key);
+            setPage(1);
+          }}
+          rangeLabel="Joined date"
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromDateChange={setFromDate}
+          onToDateChange={setToDate}
+          onClear={clearDateFilter}
+          trailingText={`${total} partner${total === 1 ? "" : "s"} found`}
         />
-        <span className="text-xs text-slate-400">to</span>
-        <input
-          type="date"
-          aria-label="Joined to"
-          value={toDate}
-          min={fromDate || undefined}
-          onChange={(e) => setToDate(e.target.value)}
-          onClick={(e) => e.currentTarget.showPicker()}
-          className={`${CONTROL} cursor-pointer w-36 px-2 dark:[color-scheme:dark]`}
-        />
-        {(fromDate || toDate) && (
-          <button
-            type="button"
-            onClick={() => {
-              setFromDate("");
-              setToDate("");
-            }}
-            className={`${CONTROL} cursor-pointer px-2.5`}
-          >
-            Clear
-          </button>
-        )}
-
-        <span className="ml-auto pr-1 text-xs text-slate-500 dark:text-slate-400">
-          {loading
-            ? "Loading..."
-            : `${total} partner${total === 1 ? "" : "s"} found`}
-        </span>
       </div>
 
       {filteredPartners.length === 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-10 text-center text-gray-500 dark:text-slate-400 text-sm">
           No delivery partners match these filters.
         </div>
       )}
@@ -398,113 +413,126 @@ const DeliveryPartnerList = () => {
           fillHeight
           stickyHeader
           mobileBreakpoint="md"
-          className="lg:min-h-0 lg:flex-1 [&_.cms-table-scroll]:lg:min-h-0 [&_.cms-table-scroll]:lg:flex-1 [&_th]:!h-auto [&_th]:!py-2 [&_td]:!py-2.5"
-          mobileView={filteredPartners.map((p, idx) => (
-            <div key={p?.deliveryPersonId} className="space-y-3 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-400">
-                  SL.NO. {(page - 1) * PAGE_LIMIT + idx + 1}
-                </span>
-                <span
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                    p?.active
-                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                      : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${p?.active ? "bg-emerald-500" : "bg-slate-400"}`}
-                  />
-                  {p?.active ? "Active" : "Inactive"}
-                </span>
-              </div>
+          mobileView={filteredPartners.map((p, idx) => {
+            const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;
 
-              <div className="flex items-center gap-3">
-                <Avatar
-                  partner={p}
-                  url={imageUrls[p.deliveryPersonId]}
-                  size="h-11 w-11"
-                />
-                <div className="min-w-0">
-                  <p
-                    className={
-                      p?.firstName
-                        ? "text-sm font-medium text-slate-800 dark:text-slate-100"
-                        : "text-sm italic text-slate-400"
-                    }
+            return (
+              <div key={p?.deliveryPersonId} className="p-4 space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-xs text-slate-400 dark:text-slate-500">
+                    SL.NO. {serialNo}
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
+                      p?.active
+                        ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                    }`}
                   >
-                    {getFullName(p)}
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        p?.active ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    {p?.active ? "Active" : "Inactive"}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0">
+                    {p?.photo?.length > 0 ? (
+                      <img
+                        src={imageUrls[p.deliveryPersonId] || noDoc}
+                        alt={getFullName(p)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      getInitials(p)
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className={
+                        p?.firstName
+                          ? "font-medium text-sm text-slate-800 dark:text-slate-100"
+                          : "italic text-slate-400 dark:text-slate-500 text-sm"
+                      }
+                    >
+                      {getFullName(p)}
+                    </p>
+                    <p className="text-slate-500 dark:text-slate-400 flex items-center gap-1 text-xs mt-0.5">
+                      <Bike size={12} />
+                      {p?.vehicleNumber || "No vehicle on file"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                  <p className="flex items-center gap-1.5">
+                    <Phone size={12} /> {p?.phoneNo || "Not Provided"}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                    <Bike size={12} />
-                    {p?.vehicleNumber || "No vehicle on file"}
+                  <p className="text-slate-400 dark:text-slate-500">
+                    Joined {formatDate(p?.createdAt)}
+                  </p>
+                  <p className="flex items-start gap-1.5">
+                    <MapPin size={12} className="mt-0.5 shrink-0" />
+                    {p?.areaCovered ? (
+                      <span className="text-sm text-slate-700 dark:text-slate-200">
+                        {p.areaCovered}
+                      </span>
+                    ) : (
+                      <span className="italic text-slate-400 dark:text-slate-500">
+                        Area not assigned
+                      </span>
+                    )}
                   </p>
                 </div>
-              </div>
 
-              <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                <p className="flex items-center gap-1.5">
-                  <Phone size={12} /> {p?.phoneNo || "Not Provided"}
-                </p>
-                <p className="text-slate-400">
-                  Joined {formatDate(p?.createdAt)}
-                </p>
-                <p className="flex items-start gap-1.5">
-                  <MapPin size={12} className="mt-0.5 shrink-0" />
-                  {p?.areaCovered ? (
-                    <span className="text-sm">{p.areaCovered}</span>
-                  ) : (
-                    <span className="italic text-slate-400">
-                      Area not assigned
-                    </span>
-                  )}
-                </p>
+                <button
+                  onClick={() =>
+                    navigate(
+                      `/dashboard/deliveryPartnerDetails/${p?.deliveryPersonId}`,
+                    )
+                  }
+                  className="w-full mt-1 py-2 cursor-pointer rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Eye size={14} />
+                  View
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => viewPartner(p?.deliveryPersonId)}
-                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-50 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-400"
-              >
-                <Eye size={14} />
-                View
-              </button>
-            </div>
-          ))}
+            );
+          })}
           footer={
-            <div className="flex flex-col items-center justify-between gap-2 px-3 py-1.5 sm:flex-row">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                 Showing page {page} of {totalPages} · {total} total
               </p>
 
               <div className="flex items-center gap-1.5">
                 <button
-                  type="button"
-                  aria-label="Previous page"
                   onClick={() => setPage((p) => Math.max(p - 1, 1))}
                   disabled={!pagination.hasPreviousPage && page === 1}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 disabled:opacity-40 dark:border-slate-700"
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer transition"
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={16} />
                 </button>
 
                 {getPageNumbers(page, totalPages).map((num, i) =>
                   num === "..." ? (
                     <span
                       key={`ellipsis-${i}`}
-                      className="px-1 text-xs text-slate-400"
+                      className="px-2 text-sm text-slate-400 dark:text-slate-500"
                     >
                       ...
                     </span>
                   ) : (
                     <button
                       key={num}
-                      type="button"
                       onClick={() => setPage(num)}
-                      className={`h-7 w-7 cursor-pointer rounded-lg text-xs font-medium ${
+                      className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
                         num === page
                           ? "bg-blue-600 text-white"
-                          : "border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                          : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       }`}
                     >
                       {num}
@@ -513,13 +541,11 @@ const DeliveryPartnerList = () => {
                 )}
 
                 <button
-                  type="button"
-                  aria-label="Next page"
                   onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
                   disabled={!pagination.hasNextPage && page === totalPages}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 disabled:opacity-40 dark:border-slate-700"
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer transition"
                 >
-                  <ChevronRight size={14} />
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -539,87 +565,89 @@ const DeliveryPartnerList = () => {
           </TableHeader>
 
           <TableBody>
-            {filteredPartners.map((p, idx) => (
-              <TableRow key={p?.deliveryPersonId}>
-                <TableCell numeric muted className="font-medium">
-                  {(page - 1) * PAGE_LIMIT + idx + 1}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2.5">
-                    <Avatar
-                      partner={p}
-                      url={imageUrls[p.deliveryPersonId]}
-                      size="h-7 w-7"
-                    />
-                    <span
-                      className={
-                        p?.firstName
-                          ? "font-medium text-slate-800 dark:text-slate-100"
-                          : "italic text-slate-400"
-                      }
-                    >
-                      {getFullName(p)}
+            {filteredPartners.map((p, idx) => {
+              const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;
+
+              return (
+                <TableRow key={p?.deliveryPersonId}>
+                  <TableCell numeric muted className="font-medium">
+                    {serialNo}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0">
+                        {p?.photo?.length > 0 ? (
+                          <img
+                            src={imageUrls[p.deliveryPersonId] || noDoc}
+                            alt={getFullName(p)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          getInitials(p)
+                        )}
+                      </div>
+                      <span
+                        className={
+                          p?.firstName
+                            ? "font-medium text-slate-800 dark:text-slate-100"
+                            : "italic text-slate-400 dark:text-slate-500"
+                        }
+                      >
+                        {getFullName(p)}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5">
+                      <Bike
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      {p?.vehicleNumber || "Not Provided"}
                     </span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-1.5">
-                    <Bike size={14} className="text-slate-400" />
-                    {p?.vehicleNumber || "Not Provided"}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-1.5">
-                    <Phone size={14} className="text-slate-400" />
-                    {p?.phoneNo || "Not Provided"}
-                  </span>
-                </TableCell>
-                <TableCell>{formatDate(p?.createdAt)}</TableCell>
-                <TableCell>
-                  <div className="[&_button]:!h-7 [&_button]:!py-0 [&_button]:!text-xs">
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5">
+                      <Phone
+                        size={14}
+                        className="text-slate-400 dark:text-slate-500"
+                      />
+                      {p?.phoneNo || "Not Provided"}
+                    </span>
+                  </TableCell>
+                  <TableCell>{formatDate(p?.createdAt)}</TableCell>
+                  <TableCell>
                     <DeliveryStatusSelect
                       person={p}
                       onChange={handleStatusChange}
+                      className="w-28"
                     />
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <AreaCoverCell text={p?.areaCovered} />
-                </TableCell>
-                <TableCell>
-                  <button
-                    type="button"
-                    onClick={() => viewPartner(p?.deliveryPersonId)}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50/50 px-2.5 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-400"
-                  >
-                    <Eye size={13} />
-                    View
-                  </button>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell>
+                    <AreaCoverCell text={p?.areaCovered} />
+                  </TableCell>
+                  <TableCell>
+                    <button
+                      onClick={() =>
+                        navigate(
+                          `/dashboard/deliveryPartnerDetails/${p?.deliveryPersonId}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/50 hover:bg-blue-50 dark:hover:bg-blue-950/80 px-2.5 py-1.5 rounded-lg cursor-pointer transition"
+                    >
+                      <Eye size={14} />
+                      View
+                    </button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </DataTable>
       )}
     </div>
   );
 };
-
-const Avatar = ({ partner, url, size }) => (
-  <div
-    className={`${size} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/70 dark:text-blue-300`}
-  >
-    {partner?.photo?.length > 0 ? (
-      <img
-        src={url || noDoc}
-        alt={getFullName(partner)}
-        className="h-full w-full object-cover"
-      />
-    ) : (
-      getInitials(partner)
-    )}
-  </div>
-);
 
 const DeliveryStatusSelect = ({
   person,
@@ -631,28 +659,40 @@ const DeliveryStatusSelect = ({
 
   return (
     <SplitButton
-      variant="blue"
+      variant={isActive ? "success" : "danger"}
       disabled={disabled}
       className={className}
       onClick={() => {}}
-      menuContent={[true, false].map((status) => (
-        <SplitButtonItem
-          key={String(status)}
-          onClick={() => onChange(status, person.deliveryPersonId)}
-        >
-          <div className="flex w-full items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${status ? "bg-emerald-500" : "bg-red-500"}`}
-              />
-              <span>{status ? "Active" : "Inactive"}</span>
+      menuContent={
+        <>
+          <SplitButtonItem
+            onClick={() => onChange(true, person.deliveryPersonId)}
+          >
+            <div className="flex w-full items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span>Active</span>
+              </div>
+              {isActive && (
+                <span className="text-blue-600 dark:text-blue-400">✓</span>
+              )}
             </div>
-            {Boolean(isActive) === status && (
-              <span className="text-blue-600 dark:text-blue-400">✓</span>
-            )}
-          </div>
-        </SplitButtonItem>
-      ))}
+          </SplitButtonItem>
+          <SplitButtonItem
+            onClick={() => onChange(false, person.deliveryPersonId)}
+          >
+            <div className="flex w-full items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                <span>Inactive</span>
+              </div>
+              {!isActive && (
+                <span className="text-blue-600 dark:text-blue-400">✓</span>
+              )}
+            </div>
+          </SplitButtonItem>
+        </>
+      }
     >
       <div className="flex items-center gap-2">
         <span

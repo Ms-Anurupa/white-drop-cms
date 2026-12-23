@@ -233,9 +233,6 @@ export function SplitButton({
 
     outline:
       "border border-zinc-300 bg-white text-zinc-700 shadow-sm hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-100",
-
-    blue:
-      "border border-blue-100 bg-blue-50/50 text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-400 dark:hover:bg-blue-950/80",
   };
 
   const variantStyle = variants[variant] || variants.primary;
@@ -243,9 +240,7 @@ export function SplitButton({
   const dividerStyle =
     variant === "outline"
       ? "border-l-zinc-200 dark:border-l-zinc-700"
-      : variant === "blue"
-        ? "border-l-blue-200 dark:border-l-blue-800"
-        : "border-l-zinc-700 dark:border-l-zinc-300";
+      : "border-l-zinc-700 dark:border-l-zinc-300";
 
   return (
     <div

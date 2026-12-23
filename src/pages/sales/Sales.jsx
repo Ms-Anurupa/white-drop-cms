@@ -11,6 +11,7 @@ import {
   ClipboardList,
   RefreshCw,
   X,
+  IndianRupee,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
@@ -18,6 +19,7 @@ import {
   Phone,
 } from "lucide-react";
 import salesJobStore from "@/zustand/Store/salesJobStore";
+import ExportModal from "@/components/ExportExcelButton";
 import ExportExcelButton from "@/components/ExportExcelButton";
 import {
   DataTable,
@@ -90,9 +92,6 @@ const SALE_TYPES = [
   { value: "SUBSCRIPTION", label: "Subscription" },
 ];
 
-const CONTROL =
-  "h-8 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-500/20";
-
 const typeMeta = (type) => TYPE_META[type] ?? DEFAULT_META;
 
 const formatCurrency = (value) =>
@@ -104,8 +103,13 @@ const formatCurrency = (value) =>
 
 const formatDate = (date) => {
   if (!date) return "Not available";
+
   const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "Not available";
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "Not available";
+  }
+
   return parsed.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -115,8 +119,13 @@ const formatDate = (date) => {
 
 const formatTime = (date) => {
   if (!date) return "";
+
   const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "";
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "";
+  }
+
   return parsed.toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
@@ -125,8 +134,13 @@ const formatTime = (date) => {
 
 const getInitials = (name) => {
   if (!name) return "?";
+
   const parts = String(name).trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
@@ -141,6 +155,7 @@ const displayValue = (value) => {
       <span className="text-slate-300 dark:text-slate-600">Not available</span>
     );
   }
+
   return value;
 };
 
@@ -165,39 +180,6 @@ const getSearchText = (sale) => {
     .toLowerCase();
 };
 
-const openPicker = (event) => {
-  try {
-    event.currentTarget.showPicker?.();
-  } catch {
-    event.currentTarget.focus();
-  }
-};
-
-const MetricCard = ({ label, value, count, highlight = false, title }) => (
-  <div
-    title={title ?? `${label}: ${value}`}
-    className={`min-w-0 rounded-lg border px-2 py-3 ${
-      highlight
-        ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/40"
-        : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
-    }`}
-  >
-    <p className="truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
-      {label}
-      {count !== undefined && ` (${count})`}
-    </p>
-    <p
-      className={`pt-1 truncate text-[13px] font-bold leading-4 tabular-nums ${
-        highlight
-          ? "text-blue-600 dark:text-blue-400"
-          : "text-slate-900 dark:text-slate-100"
-      }`}
-    >
-      {value}
-    </p>
-  </div>
-);
-
 const Sales = () => {
   const [search, setSearch] = useState("");
   const [saleType, setSaleType] = useState("ALL");
@@ -210,7 +192,11 @@ const Sales = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [selectedSale, setSelectedSale] = useState(null);
-  const [sort, setSort] = useState({ key: null, direction: "desc" });
+
+  const [sort, setSort] = useState({
+    key: null,
+    direction: "desc",
+  });
 
   const {
     salesJobList = [],
@@ -220,9 +206,11 @@ const Sales = () => {
   } = salesJobStore();
 
   const hasCustomRange = Boolean(customFrom) && Boolean(customTo);
+
   const isCustomRangeInvalid =
-    hasCustomRange && new Date(customFrom) > new Date(customTo);
-  const isCustomRangeIncomplete = Boolean(customFrom) !== Boolean(customTo);
+    Boolean(customFrom) &&
+    Boolean(customTo) &&
+    new Date(customFrom) > new Date(customTo);
 
   const fetchSales = async () => {
     if (isCustomRangeInvalid) return;
@@ -231,11 +219,21 @@ const Sales = () => {
       await getSalesJobListing({
         page,
         limit,
-        ...(saleType !== "ALL" && { saleType }),
+
+        ...(saleType !== "ALL" && {
+          saleType,
+        }),
+
         ...(hasCustomRange
-          ? { dateFilter: "custom", fromDate: customFrom, toDate: customTo }
+          ? {
+            dateFilter: "custom",
+            fromDate: customFrom,
+            toDate: customTo,
+          }
           : dateFilter !== "ALL"
-            ? { dateFilter: dateFilter.toLowerCase() }
+            ? {
+              dateFilter: dateFilter.toLowerCase(),
+            }
             : {}),
       });
     } catch (error) {
@@ -244,29 +242,50 @@ const Sales = () => {
   };
 
   useEffect(() => {
-    if (isCustomRangeIncomplete) return;
+    if ((customFrom && !customTo) || (!customFrom && customTo)) {
+      return;
+    }
+
     fetchSales();
   }, [page, limit, saleType, dateFilter, customFrom, customTo]);
-
+  
   const filteredSales = useMemo(() => {
     let rows = [...salesJobList];
 
-    // Search is client-side (the API has no search parameter),
-    // so it only covers the currently loaded page.
+    /*
+     * Search is intentionally client-side because the current API
+     * does not accept a search parameter.
+     *
+     * This searches the currently loaded API page.
+     */
     if (search.trim()) {
       const query = search.trim().toLowerCase();
+
       rows = rows.filter((sale) => getSearchText(sale).includes(query));
     }
 
     if (sort.key) {
-      const read = (sale) =>
-        sort.key === "date"
-          ? new Date(sale.occurredAt ?? sale.saleDate ?? 0).getTime()
-          : Number(sale.saleValue) || 0;
+      rows.sort((a, b) => {
+        let aValue;
+        let bValue;
 
-      rows.sort((a, b) =>
-        sort.direction === "asc" ? read(a) - read(b) : read(b) - read(a),
-      );
+        if (sort.key === "date") {
+          aValue = new Date(a.occurredAt ?? a.saleDate ?? 0).getTime();
+
+          bValue = new Date(b.occurredAt ?? b.saleDate ?? 0).getTime();
+        }
+
+        if (sort.key === "value") {
+          aValue = Number(a.saleValue) || 0;
+          bValue = Number(b.saleValue) || 0;
+        }
+
+        if (sort.direction === "asc") {
+          return aValue - bValue;
+        }
+
+        return bValue - aValue;
+      });
     }
 
     return rows;
@@ -274,9 +293,24 @@ const Sales = () => {
 
   const toggleSort = (key) => {
     setSort((previous) => {
-      if (previous.key !== key) return { key, direction: "desc" };
-      if (previous.direction === "desc") return { key, direction: "asc" };
-      return { key: null, direction: "desc" };
+      if (previous.key !== key) {
+        return {
+          key,
+          direction: "desc",
+        };
+      }
+
+      if (previous.direction === "desc") {
+        return {
+          key,
+          direction: "asc",
+        };
+      }
+
+      return {
+        key: null,
+        direction: "desc",
+      };
     });
   };
 
@@ -290,7 +324,9 @@ const Sales = () => {
     setSearch("");
     setSaleType("ALL");
     setDateFilter("ALL");
-    clearCustomDateRange();
+    setCustomFrom("");
+    setCustomTo("");
+    setPage(1);
   };
 
   const hasActiveFilters =
@@ -301,224 +337,381 @@ const Sales = () => {
     Boolean(customTo);
 
   const summary = salesJobData?.summary ?? {};
-  const periods = salesJobData?.meta ?? {};
+  const meta = salesJobData?.meta ?? {};
   const pagination = salesJobData?.pagination ?? {};
 
   const totalRevenue = Number(summary.totalRevenue) || 0;
   const totalTransactions = Number(pagination.totalCount) || 0;
   const totalPages = Math.max(Number(pagination.totalPages) || 1, 1);
 
+  const currentPageCount = filteredSales.length;
+
+  const rangeStart = currentPageCount > 0 ? (page - 1) * limit + 1 : 0;
+
+  const rangeEnd =
+    currentPageCount > 0 ? (page - 1) * limit + currentPageCount : 0;
+
   const periodCards = [
-    { key: "today", label: "Today" },
-    { key: "yesterday", label: "Yesterday" },
-    { key: "this_week", label: "This Week" },
-    { key: "this_month", label: "This Month" },
+    {
+      key: "today",
+      label: "Today",
+      data: meta.today,
+    },
+    {
+      key: "yesterday",
+      label: "Yesterday",
+      data: meta.yesterday,
+    },
+    {
+      key: "this_week",
+      label: "This Week",
+      data: meta.this_week,
+    },
+    {
+      key: "this_month",
+      label: "This Month",
+      data: meta.this_month,
+    },
   ];
 
   return (
     <div className="cms-page-locked">
-      {/* Single header row: title, totals, actions */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div
-          className="flex items-center gap-2"
-          title="Track and monitor sales across all channels."
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <TrendingUp size={16} />
+      {/* HEADER */}
+      <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+            <TrendingUp size={19} />
           </div>
-          <h1 className="cms-page-title">Sales</h1>
+
+          <div>
+            <h1 className="cms-page-title">
+              Sales
+            </h1>
+
+            <p className="cms-page-subtitle">
+              Track and monitor sales across all channels.
+            </p>
+          </div>
         </div>
 
-        <div className="order-last grid w-full grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6 xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
-          <MetricCard
-            label="Total Sales"
-            value={salesJobLoading ? "..." : formatCurrency(totalRevenue)}
-            title={`Total revenue for the current filter: ${formatCurrency(totalRevenue)}`}
-            highlight
-          />
-          <MetricCard
-            label="Transactions"
-            value={salesJobLoading ? "..." : totalTransactions}
-          />
-          {periodCards.map((card) => (
-            <MetricCard
-              key={card.key}
-              label={card.label}
-              count={
-                salesJobLoading ? "..." : (periods[card.key]?.totalCount ?? 0)
-              }
-              value={
-                salesJobLoading
-                  ? "..."
-                  : formatCurrency(periods[card.key]?.totalRevenue)
-              }
-            />
-          ))}
-        </div>
-
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={fetchSales}
             disabled={salesJobLoading}
-            title="Refresh"
-            aria-label="Refresh"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw
-              size={14}
+              size={16}
               className={salesJobLoading ? "animate-spin" : ""}
             />
+            Refresh
           </button>
+
           <ExportExcelButton type="sales" />
         </div>
       </div>
 
-      {/* Single filter row */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="relative min-w-[180px] flex-1">
-          <Search
-            size={14}
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search loaded results..."
-            title="Search applies to the currently loaded page."
-            className={`${CONTROL} w-full pl-8 pr-8`}
-          />
+      {/* MAIN SUMMARY */}
+      <div className="grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr]">
+        {/* TOTAL REVENUE */}
+        <div className="relative overflow-hidden rounded-2xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 p-3.5 sm:p-4 shadow-sm">
+          <div className="relative z-10">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                  Total Sales
+                </p>
+
+                <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+                  {salesJobLoading
+                    ? "Loading..."
+                    : formatCurrency(totalRevenue)}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Total revenue for the current filter
+                </p>
+              </div>
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <IndianRupee size={19} />
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-900/60 px-2 py-0.5 font-semibold text-blue-600 dark:text-blue-300 tabular-nums">
+                <TrendingUp size={12} />
+                {totalTransactions}
+              </span>
+
+              <span>recorded transactions</span>
+            </div>
+          </div>
+
+          <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-blue-100/50 dark:bg-blue-900/20" />
+          <div className="absolute -bottom-14 right-20 h-28 w-28 rounded-full bg-blue-100/40 dark:bg-blue-900/15" />
+        </div>
+
+        {/* TRANSACTIONS */}
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Transactions
+              </p>
+
+              <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+                {salesJobLoading ? "..." : totalTransactions}
+              </p>
+
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Total recorded sales
+              </p>
+            </div>
+
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <ShoppingBag size={20} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* PERIOD SUMMARY */}
+      <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {periodCards.map((card) => (
+          <div
+            key={card.key}
+            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {card.label}
+                </p>
+
+                <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {salesJobLoading
+                    ? "..."
+                    : formatCurrency(card.data?.totalRevenue)}
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-slate-100 dark:bg-slate-800 p-2 text-slate-500 dark:text-slate-400">
+                <IndianRupee size={15} />
+              </div>
+            </div>
+
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+              {salesJobLoading
+                ? "Loading..."
+                : `${card.data?.totalCount ?? 0} transactions`}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* FILTERS + TABLE */}
+      <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        {/* FILTER BAR */}
+        <div className="shrink-0 border-b border-slate-100 dark:border-slate-800 p-3 sm:p-4">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            {/* SEARCH + CUSTOM DATE RANGE */}
+            <div className="flex w-full flex-col gap-2 sm:flex-row xl:max-w-3xl">
+              {/* SEARCH */}
+              <div className="relative w-full sm:max-w-md">
+                <Search
+                  size={17}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                />
+
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search loaded results..."
+                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-9 text-sm text-slate-700 dark:text-slate-100 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20"
+                />
+
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* CUSTOM FROM DATE */}
+              <div className="relative w-full sm:w-auto">
+                <CalendarDays
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                />
+
+                <div
+                  onClick={(e) => {
+                    const input =
+                      e.currentTarget.querySelector('input[type="date"]');
+                    try {
+                      input?.showPicker?.();
+                    } catch {
+                      input?.focus();
+                    }
+                  }}
+                >
+                  <input
+                    type="date"
+                    value={customFrom}
+                    max={customTo || undefined}
+                    onChange={(e) => {
+                      setCustomFrom(e.target.value);
+                      setDateFilter("ALL");
+                      setPage(1);
+                    }}
+                    className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 text-sm font-medium text-slate-600 dark:text-slate-200 dark:[color-scheme:dark] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-40"
+                  />
+                </div>
+              </div>
+
+              <span className="hidden items-center text-xs text-slate-400 dark:text-slate-500 sm:flex">
+                to
+              </span>
+
+              {/* CUSTOM TO DATE */}
+              <div className="relative w-full sm:w-auto"
+              onClick={(e) => {
+                const input = e.currentTarget.querySelector('input[type="date"]');
+                try{
+                  input?.showPicker?.()
+                }catch{
+                  input?.focus()
+                }
+              }}>
+                <input
+                  type="date"
+                  value={customTo}
+                  min={customFrom || undefined}
+                  onChange={(e) => {
+                    setCustomTo(e.target.value);
+                    setDateFilter("ALL");
+                    setPage(1);
+                  }}
+                  className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-medium text-slate-600 dark:text-slate-200 dark:[color-scheme:dark] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-40"
+                />
+              </div>
+
+              {/* CLEAR CUSTOM RANGE */}
+              {(customFrom || customTo) && (
+                <button
+                  type="button"
+                  onClick={clearCustomDateRange}
+                  title="Clear date range"
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 transition hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
+            {/* FILTERS */}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {/* DATE PRESET */}
+              <div className="relative">
+                <CalendarDays
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                />
+
+                <select
+                  value={dateFilter}
+                  onChange={(e) => {
+                    const nextFilter = e.target.value;
+
+                    setDateFilter(nextFilter);
+                    setCustomFrom("");
+                    setCustomTo("");
+                    setPage(1);
+                  }}
+                  className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-9 text-sm font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-44"
+                >
+                  {DATE_FILTERS.map((filter) => (
+                    <option key={filter.value} value={filter.value}>
+                      {filter.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* SALE TYPE */}
+              <div className="relative">
+                <Filter
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                />
+
+                <select
+                  value={saleType}
+                  onChange={(e) => {
+                    setSaleType(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-9 text-sm font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-44"
+                >
+                  {SALE_TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* CLEAR ALL */}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700"
+                >
+                  <X size={15} />
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* CUSTOM RANGE VALIDATION */}
+          {isCustomRangeInvalid && (
+            <p className="mt-2 text-xs font-medium text-red-500 dark:text-red-400">
+              "From" date cannot be after "To" date.
+            </p>
+          )}
+
+          {/* CUSTOM RANGE INCOMPLETE */}
+          {!isCustomRangeInvalid &&
+            ((customFrom && !customTo) || (!customFrom && customTo)) && (
+              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                Pick both a "from" and "to" date to apply the custom range.
+              </p>
+            )}
+
+          {/* SEARCH INFO */}
           {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
-            >
-              <X size={13} />
-            </button>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              Search applies to the currently loaded page.
+            </p>
           )}
         </div>
 
-        <input
-          type="date"
-          aria-label="From date"
-          value={customFrom}
-          max={customTo || undefined}
-          onClick={openPicker}
-          onChange={(e) => {
-            setCustomFrom(e.target.value);
-            setDateFilter("ALL");
-            setPage(1);
-          }}
-          className={`${CONTROL} w-36 cursor-pointer px-2 dark:[color-scheme:dark]`}
-        />
-        <span className="text-xs text-slate-400">to</span>
-        <input
-          type="date"
-          aria-label="To date"
-          value={customTo}
-          min={customFrom || undefined}
-          onClick={openPicker}
-          onChange={(e) => {
-            setCustomTo(e.target.value);
-            setDateFilter("ALL");
-            setPage(1);
-          }}
-          className={`${CONTROL} w-36 cursor-pointer px-2 dark:[color-scheme:dark]`}
-        />
-
-        {(customFrom || customTo) && (
-          <button
-            type="button"
-            onClick={clearCustomDateRange}
-            title="Clear date range"
-            aria-label="Clear date range"
-            className={`${CONTROL} flex w-8 cursor-pointer items-center justify-center`}
-          >
-            <X size={14} />
-          </button>
-        )}
-
-        <div className="relative">
-          <CalendarDays
-            size={14}
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <select
-            value={dateFilter}
-            onChange={(e) => {
-              setDateFilter(e.target.value);
-              clearCustomDateRange();
-            }}
-            className={`${CONTROL} w-36 cursor-pointer appearance-none pl-8 pr-2`}
-          >
-            {DATE_FILTERS.map((filter) => (
-              <option key={filter.value} value={filter.value}>
-                {filter.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="relative">
-          <Filter
-            size={14}
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <select
-            value={saleType}
-            onChange={(e) => {
-              setSaleType(e.target.value);
-              setPage(1);
-            }}
-            className={`${CONTROL} w-40 cursor-pointer appearance-none pl-8 pr-2`}
-          >
-            {SALE_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className={`${CONTROL} inline-flex cursor-pointer items-center gap-1 px-2.5`}
-          >
-            <X size={14} />
-            Clear
-          </button>
-        )}
-
-        {isCustomRangeInvalid && (
-          <p className="w-full text-xs font-medium text-red-500">
-            "From" date cannot be after "To" date.
-          </p>
-        )}
-        {isCustomRangeIncomplete && (
-          <p className="w-full text-xs text-slate-400">
-            Pick both a "from" and "to" date to apply the custom range.
-          </p>
-        )}
-        {search && (
-          <p className="w-full text-xs text-slate-400">
-            Search applies to the currently loaded page.
-          </p>
-        )}
-      </div>
-
-      {/* TABLE */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        {/* TABLE */}
         <DataTable
           fillHeight
           stickyHeader
           bordered={false}
           minWidth="min-w-[850px]"
-          className="rounded-none border-0 shadow-none lg:min-h-0 lg:flex-1 [&_.cms-table-scroll]:lg:min-h-0 [&_.cms-table-scroll]:lg:flex-1 [&_th]:!h-auto [&_th]:!py-2 [&_td]:!py-1.5"
+          className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
           footer={
             <TablePagination
               page={page}
@@ -542,25 +735,30 @@ const Sales = () => {
                 <button
                   type="button"
                   onClick={() => toggleSort("date")}
-                  className="flex cursor-pointer items-center gap-1"
+                  className="flex cursor-pointer items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   Sale Date
                   <SortIcon column="date" sort={sort} />
                 </button>
               </TableHead>
+
               <TableHead>Sale Type</TableHead>
+
               <TableHead>Customer</TableHead>
+
               <TableHead align="center">Items</TableHead>
+
               <TableHead align="right">
                 <button
                   type="button"
                   onClick={() => toggleSort("value")}
-                  className="ml-auto flex cursor-pointer items-center gap-1"
+                  className="ml-auto flex cursor-pointer items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   Sale Value
                   <SortIcon column="value" sort={sort} />
                 </button>
               </TableHead>
+
               <TableHead align="center">View</TableHead>
             </TableRow>
           </TableHeader>
@@ -569,13 +767,41 @@ const Sales = () => {
             {salesJobLoading ? (
               Array.from({ length: 6 }).map((_, index) => (
                 <TableRow key={index} noHover>
-                  {["w-20", "w-24", "w-32", "w-8", "w-20", "w-8"].map(
-                    (width, cell) => (
-                      <TableCell key={cell}>
-                        <Skeleton width={width} className="my-2" />
-                      </TableCell>
-                    ),
-                  )}
+                  <TableCell>
+                    <Skeleton width="w-20" />
+                    <Skeleton width="w-12" className="mt-2" />
+                  </TableCell>
+
+                  <TableCell>
+                    <Skeleton width="w-24" />
+                  </TableCell>
+
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-8 w-8 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
+
+                      <div>
+                        <Skeleton width="w-28" />
+                        <Skeleton width="w-20" className="mt-1.5" />
+                      </div>
+                    </div>
+                  </TableCell>
+
+                  <TableCell align="center">
+                    <Skeleton width="w-8" />
+                  </TableCell>
+
+                  <TableCell align="right">
+                    <div className="ml-auto w-fit">
+                      <Skeleton width="w-20" />
+                    </div>
+                  </TableCell>
+
+                  <TableCell align="center">
+                    <div className="flex justify-center">
+                      <Skeleton width="w-8" />
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))
             ) : filteredSales.length > 0 ? (
@@ -593,40 +819,46 @@ const Sales = () => {
                     onClick={() => setSelectedSale(sale)}
                     className="group"
                   >
+                    {/* DATE */}
                     <TableCell>
-                      <p className="font-medium leading-4 text-slate-700 dark:text-slate-200">
+                      <p className="font-medium text-slate-700 dark:text-slate-200">
                         {formatDate(sale.occurredAt ?? sale.saleDate)}
                       </p>
+
                       {sale.occurredAt && (
-                        <p className="flex items-center gap-1 text-[11px] leading-4 text-slate-400">
-                          <Clock3 size={10} />
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                          <Clock3 size={11} />
                           {formatTime(sale.occurredAt)}
                         </p>
                       )}
                     </TableCell>
 
+                    {/* TYPE */}
                     <TableCell>
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.badge}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.badge}`}
                       >
                         <Icon size={12} />
                         {sale.saleType || "Unknown"}
                       </span>
                     </TableCell>
 
+                    {/* CUSTOMER */}
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         <div
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${meta.avatar}`}
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${meta.avatar}`}
                         >
                           {getInitials(customerName)}
                         </div>
+
                         <div className="min-w-0">
-                          <p className="max-w-[180px] truncate font-medium leading-4 text-slate-700 dark:text-slate-200">
+                          <p className="max-w-[180px] truncate font-medium text-slate-700 dark:text-slate-200">
                             {displayValue(customerName)}
                           </p>
+
                           {customerPhone && (
-                            <p className="flex items-center gap-1 text-[11px] leading-4 text-slate-400">
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                               <Phone size={10} />
                               {customerPhone}
                             </p>
@@ -635,18 +867,21 @@ const Sales = () => {
                       </div>
                     </TableCell>
 
+                    {/* ITEMS */}
                     <TableCell align="center">
-                      <span className="inline-flex min-w-8 items-center justify-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                         {sale.details?.itemCount ?? 0}
                       </span>
                     </TableCell>
 
+                    {/* VALUE */}
                     <TableCell align="right">
-                      <span className="font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                      <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
                         {formatCurrency(sale.saleValue)}
                       </span>
                     </TableCell>
 
+                    {/* VIEW */}
                     <TableCell align="center">
                       <button
                         type="button"
@@ -654,10 +889,10 @@ const Sales = () => {
                           event.stopPropagation();
                           setSelectedSale(sale);
                         }}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition hover:border-blue-200 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400"
                         title="View sale"
-                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-blue-950/60"
                       >
-                        <Eye size={14} />
+                        <Eye size={15} />
                       </button>
                     </TableCell>
                   </TableRow>
@@ -678,7 +913,7 @@ const Sales = () => {
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className={`${CONTROL} cursor-pointer px-3.5 font-semibold`}
+                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                     >
                       Clear filters
                     </button>
@@ -690,6 +925,7 @@ const Sales = () => {
         </DataTable>
       </div>
 
+      {/* DETAIL MODAL */}
       {selectedSale && (
         <SaleDetailModal
           sale={selectedSale}
@@ -702,13 +938,14 @@ const Sales = () => {
 
 const SortIcon = ({ column, sort }) => {
   if (sort.key !== column) {
-    return (
-      <ArrowUpDown size={13} className="text-slate-300 dark:text-slate-600" />
-    );
+    return <ArrowUpDown size={13} className="text-slate-300 dark:text-slate-600" />;
   }
 
-  const Arrow = sort.direction === "asc" ? ArrowUp : ArrowDown;
-  return <Arrow size={13} className="text-blue-600 dark:text-blue-400" />;
+  return sort.direction === "asc" ? (
+    <ArrowUp size={13} className="text-blue-600 dark:text-blue-400" />
+  ) : (
+    <ArrowDown size={13} className="text-blue-600 dark:text-blue-400" />
+  );
 };
 
 const Skeleton = ({ width = "w-16", className = "" }) => (
@@ -722,16 +959,28 @@ const SaleDetailModal = ({ sale, onClose }) => {
   const Icon = meta.icon;
   const details = sale?.details ?? {};
 
+  const excludedKeys = [
+    "reference",
+    "customerName",
+    "customerPhone",
+    "itemCount",
+  ];
+
+  const additionalDetails = Object.entries(details).filter(
+    ([key]) => !excludedKeys.includes(key),
+  );
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 dark:bg-black/60"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/60 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl dark:border dark:border-slate-800 dark:bg-slate-900"
+        className="w-full max-w-lg overflow-hidden rounded-2xl bg-white dark:bg-slate-900 dark:border dark:border-slate-800 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+        {/* MODAL HEADER */}
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.badge}`}
@@ -739,6 +988,7 @@ const SaleDetailModal = ({ sale, onClose }) => {
               <Icon size={12} />
               {sale.saleType || "Unknown"}
             </span>
+
             <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
               Sale Details
             </h2>
@@ -747,33 +997,48 @@ const SaleDetailModal = ({ sale, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
           >
             <X size={16} />
           </button>
         </div>
 
+        {/* MODAL BODY */}
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">
-          <dl className="grid grid-cols-2 gap-4">
+          {/* PRIMARY DETAILS */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+            {/* <DetailItem
+              label="Reference"
+              value={
+                details.reference ?? sale.refId
+              }
+              icon={<Hash size={12} />}
+              mono
+            /> */}
+
             <DetailItem
               label="Sale Value"
               value={formatCurrency(sale.saleValue)}
               valueClass="font-bold text-slate-800 dark:text-slate-100"
             />
+
             <DetailItem
               label="Sale Date"
               value={formatDate(sale.occurredAt ?? sale.saleDate)}
             />
+
             <DetailItem
               label="Sale Time"
               value={formatTime(sale.occurredAt) || "Not available"}
             />
+
             <DetailItem label="Customer" value={details.customerName} />
+
             <DetailItem label="Phone" value={details.customerPhone} />
+
             <DetailItem label="Item Name" value={details.itemName} />
             <DetailItem label="Items" value={details.itemCount} />
-          </dl>
+          </div>
         </div>
       </div>
     </div>
@@ -783,16 +1048,40 @@ const SaleDetailModal = ({ sale, onClose }) => {
 const DetailItem = ({
   label,
   value,
+  icon,
+  mono = false,
   valueClass = "text-slate-700 dark:text-slate-200",
 }) => (
   <div className="min-w-0">
-    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+    <dt className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+      {icon}
       {label}
     </dt>
-    <dd className={`mt-1 break-words text-sm ${valueClass}`}>
+
+    <dd
+      className={`mt-1 break-words text-sm ${valueClass} ${mono ? "font-mono text-xs font-semibold" : ""
+        }`}
+    >
       {displayValue(value)}
     </dd>
   </div>
 );
+
+const formatLabel = (key) =>
+  String(key)
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (char) => char.toUpperCase());
+
+const formatDetailValue = (value) => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+
+  return String(value);
+};
 
 export default Sales;
