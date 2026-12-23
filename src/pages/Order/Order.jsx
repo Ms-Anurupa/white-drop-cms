@@ -780,8 +780,8 @@ const Order = () => {
       </div>
 
       {/* DATE FILTER + STATUS */}
-      <div className="relative z-40 shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm px-3 py-2">
-        <div className="flex flex-wrap items-center gap-2 futuristic-scroll">
+      <div className="relative z-40 shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm p-2 sm:px-3 sm:py-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 futuristic-scroll">
           {/* display:contents keeps layout identical; the wrapper only listens
               for clicks so the whole From / To field opens the calendar */}
           <div className="contents date-click-area" onClick={openDatePicker}>
@@ -807,93 +807,93 @@ const Order = () => {
                 { value: "deliveryDate", label: "Delivery Date" },
               ]}
               bare
-            />
-          </div>
+            >
+              <div className="order-2 flex min-w-0 flex-1 items-center gap-2 sm:order-none sm:ml-auto sm:flex-initial">
+                <div className="hidden h-6 w-px shrink-0 bg-gray-100 dark:bg-slate-800 sm:block" />
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <div className="w-px h-6 shrink-0 bg-gray-100 dark:bg-slate-800" />
+                {/* STATUS FILTER */}
+                <div className="relative z-100 min-w-0 flex-1 sm:flex-initial">
+                  <SplitButton
+                    variant="outline"
+                    label="Filter by order status"
+                    className="w-full sm:w-auto sm:min-w-[144px] [&_button]:h-7 sm:[&_button]:h-8 [&_button]:py-0 [&_button]:text-[11px] sm:[&_button]:text-xs"
+                    onClick={() => {}}
+                    menuContent={
+                      <>
+                        <SplitButtonItem
+                          onClick={() => {
+                            setStatus("");
+                            setPage(1);
+                          }}
+                        >
+                          <div className="flex w-full h-full items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
 
-            {/* STATUS FILTER */}
-            <div className="relative z-100 shrink-0">
-              <SplitButton
-                variant="outline"
-                label="Filter by order status"
-                className="min-w-[144px] [&_button]:h-8 [&_button]:py-0 [&_button]:text-xs"
-                onClick={() => {}}
-                menuContent={
-                  <>
-                    <SplitButtonItem
-                      onClick={() => {
-                        setStatus("");
-                        setPage(1);
-                      }}
-                    >
-                      <div className="flex w-full h-full items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+                              <span>All Statuses</span>
+                            </div>
 
-                          <span>All Statuses</span>
-                        </div>
-
-                        {status === "" && (
-                          <span className="text-blue-600 dark:text-blue-400">✓</span>
-                        )}
-                      </div>
-                    </SplitButtonItem>
-
-                    {ORDER_STATUSES.map((item) => (
-                      <SplitButtonItem
-                        key={item}
-                        onClick={() => {
-                          setStatus(item);
-                          setPage(1);
-                        }}
-                      >
-                        <div className="flex w-full h-full items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                STATUS_DOT[item] || "bg-gray-400"
-                              }`}
-                            />
-
-                            <span>
-                              {item
-                                .replaceAll("_", " ")
-                                .toLowerCase()
-                                .replace(/\b\w/g, (c) => c.toUpperCase())}
-                            </span>
+                            {status === "" && (
+                              <span className="text-blue-600 dark:text-blue-400">✓</span>
+                            )}
                           </div>
+                        </SplitButtonItem>
 
-                          {status === item && (
-                            <span className="text-blue-600 dark:text-blue-400">✓</span>
-                          )}
-                        </div>
-                      </SplitButtonItem>
-                    ))}
-                  </>
-                }
-              >
-                <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      status
-                        ? STATUS_DOT[status] || "bg-gray-400"
-                        : "bg-gray-400"
-                    }`}
-                  />
+                        {ORDER_STATUSES.map((item) => (
+                          <SplitButtonItem
+                            key={item}
+                            onClick={() => {
+                              setStatus(item);
+                              setPage(1);
+                            }}
+                          >
+                            <div className="flex w-full h-full items-center justify-between gap-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    STATUS_DOT[item] || "bg-gray-400"
+                                  }`}
+                                />
 
-                  <span className="truncate">
-                    {status
-                      ? status
-                          .replaceAll("_", " ")
-                          .toLowerCase()
-                          .replace(/\b\w/g, (c) => c.toUpperCase())
-                      : "All Statuses"}
-                  </span>
+                                <span>
+                                  {item
+                                    .replaceAll("_", " ")
+                                    .toLowerCase()
+                                    .replace(/\b\w/g, (c) => c.toUpperCase())}
+                                </span>
+                              </div>
+
+                              {status === item && (
+                                <span className="text-blue-600 dark:text-blue-400">✓</span>
+                              )}
+                            </div>
+                          </SplitButtonItem>
+                        ))}
+                      </>
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          status
+                            ? STATUS_DOT[status] || "bg-gray-400"
+                            : "bg-gray-400"
+                        }`}
+                      />
+
+                      <span className="truncate">
+                        {status
+                          ? status
+                              .replaceAll("_", " ")
+                              .toLowerCase()
+                              .replace(/\b\w/g, (c) => c.toUpperCase())
+                          : "All Statuses"}
+                      </span>
+                    </div>
+                  </SplitButton>
                 </div>
-              </SplitButton>
-            </div>
+              </div>
+            </DateFilter>
           </div>
         </div>
       </div>
@@ -904,86 +904,13 @@ const Order = () => {
         stickyHeader
         fixed
         density="compact"
+        minWidth="min-w-[1220px]"
         loadingOverlay={loading}
         loadingText="Loading orders..."
-        scrollClassName="futuristic-scroll"
+        scrollClassName={`futuristic-scroll ${
+          paginated.length >= 5 ? "lg:min-h-[220px]" : ""
+        }`}
         className="order-table-card"
-        mobileBreakpoint="sm"
-        mobileView={
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {paginated.length === 0 ? (
-              <EmptyState />
-            ) : (
-              paginated.map((o, idx) => (
-                <div
-                  key={o.orderId}
-                  className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                >
-                  <div className="flex justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-slate-400 dark:text-slate-500 shrink-0">
-                          #{start + idx + 1}
-                        </span>
-
-                        <h3 className="font-medium text-slate-900 dark:text-slate-100 truncate">
-                          {o.orderId}
-                        </h3>
-                      </div>
-
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {formatDate(o.deliveryDate)}
-                      </p>
-
-                      <div className="mt-2 flex items-center gap-2 flex-wrap">
-                        <StatusSelect
-                          order={o}
-                          onChange={handleStatusChange}
-                          disabled={updatingId === o.id}
-                          className="w-36"
-                        />
-                      </div>
-                    </div>
-
-                    <img
-                      src={resolveFirebaseUrl({
-                        folderName: "productImages",
-                        fileName:
-                          o?.orderItems?.[0]?.product?.product_images?.[0],
-                      })}
-                      alt="Product"
-                      className="w-14 h-14 rounded-lg object-cover shrink-0 border border-slate-100 dark:border-slate-800"
-                    />
-                  </div>
-
-                  <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    <p className="font-medium text-slate-700 dark:text-slate-300">
-                      {o.user?.customer_name}
-                    </p>
-
-                    <p>{o.user?.phone_num}</p>
-
-                    <p>
-                      {[o.shippingAddress?.apartment, o.shippingAddress?.locality]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() =>
-                      navigate(`/dashboard/orders/orderDetails/${o.id}`)
-                    }
-                    className="mt-3 w-full py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1.5"
-                  >
-                    <Eye size={13} />
-                    View details
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        }
         footer={
           <TablePagination
             page={currentPage}
@@ -1086,7 +1013,6 @@ const Order = () => {
                     order={o}
                     onChange={handleStatusChange}
                     disabled={updatingId === o.id}
-                    className="w-36"
                   />
                 </TableCell>
 
@@ -1308,7 +1234,7 @@ const StatusSelect = ({
   order,
   onChange,
   disabled,
-  className = "w-36",
+  className = "w-36 [&_button]:h-8 [&_button]:py-0 [&_button]:text-xs",
 }) => {
   return (
     <SplitButton
@@ -1345,18 +1271,21 @@ const StatusSelect = ({
         </>
       }
     >
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
         {disabled ? (
-          <Loader2 size={11} className="animate-spin text-gray-500 dark:text-slate-400" />
+          <Loader2
+            size={11}
+            className="shrink-0 animate-spin text-gray-500 dark:text-slate-400"
+          />
         ) : (
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
               STATUS_DOT[order.orderStatus] || "bg-gray-400"
             }`}
           />
         )}
 
-        <span>
+        <span className="truncate">
           {order.orderStatus
             ?.replaceAll("_", " ")
             .toLowerCase()
