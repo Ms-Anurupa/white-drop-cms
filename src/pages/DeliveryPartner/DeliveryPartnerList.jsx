@@ -331,7 +331,7 @@ const DeliveryPartnerList = () => {
       </div>
 
       {/* STATS STRIP */}
-      <div className="grid shrink-0 grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid shrink-0 grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
         {[
           {
             label: "Total partners",
@@ -364,19 +364,19 @@ const DeliveryPartnerList = () => {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-4 flex items-center gap-3 hover:shadow-md transition-shadow"
+            className="bg-white dark:bg-slate-900 rounded-lg border border-gray-100 dark:border-slate-800 shadow-xs px-2.5 py-1.5 flex items-center gap-2.5"
           >
             <div
-              className={`w-10 h-10 rounded-xl ${stat.iconBg} ${stat.iconColor} flex items-center justify-center shrink-0`}
+              className={`w-7 h-7 rounded-md ${stat.iconBg} ${stat.iconColor} flex items-center justify-center shrink-0`}
             >
-              <stat.icon size={18} />
+              <stat.icon size={14} />
             </div>
             <div className="min-w-0">
-              <p className="text-xl font-semibold text-gray-900 dark:text-slate-100 leading-none">
-                {stat.value}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-slate-400 mt-1.5 truncate">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400 truncate leading-tight">
                 {stat.label}
+              </p>
+              <p className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-slate-100 leading-snug tabular-nums">
+                {stat.value}
               </p>
             </div>
           </div>
@@ -412,6 +412,8 @@ const DeliveryPartnerList = () => {
         <DataTable
           fillHeight
           stickyHeader
+          density="compact"
+          scrollClassName={filteredPartners.length >= 5 ? "lg:min-h-[220px]" : ""}
           mobileBreakpoint="md"
           mobileView={filteredPartners.map((p, idx) => {
             const serialNo = (page - 1) * PAGE_LIMIT + idx + 1;

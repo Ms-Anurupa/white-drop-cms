@@ -1,11 +1,31 @@
 import useDueRegisterStore from "@/zustand/Store/dueRegisterStore";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Calendar,
+  Download,
+  Inbox,
   RefreshCw,
-  RotateCcw
+  RotateCcw,
+  Search,
+  Send,
+  X,
 } from "lucide-react";
 import ExportExcelButton from "./ExportExcelButton";
 import { SplitButton, SplitButtonItem } from "./SplitButton";
+import {
+  DataTable,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableSkeletonRows,
+} from "@/components/ui/DataTable";
+import TablePagination from "@/components/ui/TablePagination";
+
 const inr = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -79,140 +99,104 @@ const getInitials = (name = "") => {
 
 const normalizeRow = (row) => {
   const currentDue = Number(row?.currentMonthDue ?? row?.dueAmount ?? 0);
-
   const previousDue = Number(row?.previousMonthDue ?? 0);
-
   const cumulativeDue = Number(
     row?.cumulativeDueAmount ?? previousDue + currentDue,
   );
 
   return {
     ...row,
-
     displayName: getAccountName(row),
     displayId: getAccountId(row),
     accountType: getAccountType(row),
-
     currentDue,
     previousDue,
     cumulativeDue,
   };
 };
 
-const ICONS = {
-  search: (
-    <>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </>
-  ),
-
-  refresh: (
-    <>
-      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-      <path d="M20 4v7h-7" />
-    </>
-  ),
-
-  download: (
-    <>
-      <path d="M12 4v11" />
-      <path d="m7 11 5 5 5-5" />
-      <path d="M5 20h14" />
-    </>
-  ),
-
-  close: (
-    <>
-      <path d="M6 6l12 12" />
-      <path d="M18 6 6 18" />
-    </>
-  ),
-
-  left: <path d="m15 18-6-6 6-6" />,
-
-  right: <path d="m9 18 6-6-6-6" />,
-
-  up: <path d="m6 15 6-6 6 6" />,
-
-  down: <path d="m6 9 6 6 6-6" />,
-
-  sort: (
-    <>
-      <path d="m8 10 4-4 4 4" />
-      <path d="m8 14 4 4 4-4" />
-    </>
-  ),
-
-  send: (
-    <>
-      <path d="M21 3 10 14" />
-      <path d="M21 3 14 21l-4-7-7-4z" />
-    </>
-  ),
-};
-
-const Icon = ({ name, size = 16 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {ICONS[name]}
-  </svg>
-);
-
-const SortButton = ({ field, label, sortBy, sortOrder, onSort }) => {
+const SortButton = ({ field, label, sortBy, sortOrder, onSort, align = "left" }) => {
   const active = sortBy === field;
 
   return (
     <button
       type="button"
-      className={`dt-sortbtn ${active ? "active" : ""}`}
       onClick={() => onSort(field)}
+      className={`inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold uppercase tracking-wider transition-colors hover:text-slate-800 dark:hover:text-slate-200 ${
+        align === "right" ? "ml-auto justify-end" : ""
+      } ${
+        active
+          ? "text-blue-600 dark:text-blue-400"
+          : "text-slate-500 dark:text-slate-400"
+      }`}
     >
       <span>{label}</span>
-
-      <Icon
-        name={active ? (sortOrder === "asc" ? "up" : "down") : "sort"}
-        size={13}
-      />
+      {active ? (
+        sortOrder === "asc" ? (
+          <ArrowUp size={12} />
+        ) : (
+          <ArrowDown size={12} />
+        )
+      ) : (
+        <ArrowUpDown size={12} className="opacity-60" />
+      )}
     </button>
   );
 };
 
 const TypeBadge = ({ type }) => {
   if (type === "USER") {
-    return <span className="dt-type user">Customer</span>;
+    return (
+      <span className="inline-flex items-center rounded-full border border-blue-200/80 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+        Customer
+      </span>
+    );
   }
 
   if (type === "CORPORATE") {
-    return <span className="dt-type corporate">Corporate</span>;
+    return (
+      <span className="inline-flex items-center rounded-full border border-amber-200/80 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+        Corporate
+      </span>
+    );
   }
 
-  return <span className="dt-type">—</span>;
+  return (
+    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+      —
+    </span>
+  );
 };
 
 const AmountCell = ({ value, max }) => {
   const amount = Number(value) || 0;
-
   const ratio = max > 0 ? Math.min(1, Math.max(0, amount / max)) : 0;
 
-  const level =
-    amount <= 0 ? "zero" : ratio > 0.66 ? "high" : ratio > 0.33 ? "mid" : "low";
+  const barClass =
+    amount <= 0
+      ? "bg-transparent"
+      : ratio > 0.66
+        ? "bg-rose-500 dark:bg-rose-400"
+        : ratio > 0.33
+          ? "bg-amber-500 dark:bg-amber-400"
+          : "bg-blue-500 dark:bg-blue-400";
 
   return (
-    <div className="dt-amount">
-      <strong className={amount <= 0 ? "zero" : ""}>{inr(amount)}</strong>
-
-      <span className="dt-amount-bar">
-        <i className={level} style={{ width: `${ratio * 100}%` }} />
+    <div className="inline-flex min-w-[78px] flex-col items-end gap-1">
+      <strong
+        className={`font-semibold tabular-nums ${
+          amount <= 0
+            ? "font-normal text-slate-400 dark:text-slate-500"
+            : "text-slate-900 dark:text-slate-100"
+        }`}
+      >
+        {inr(amount)}
+      </strong>
+      <span className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <span
+          className={`block h-full rounded-full transition-all ${barClass}`}
+          style={{ width: `${ratio * 100}%` }}
+        />
       </span>
     </div>
   );
@@ -222,7 +206,6 @@ export default function DueTrackerPro({
   onOpenAccount,
   onSendReminder,
   onRecordPayment,
-  theme = "auto",
 }) {
   const {
     rows,
@@ -233,17 +216,14 @@ export default function DueTrackerPro({
     error,
 
     fetchDueRegister,
-
     manuallySyncDues,
 
     setMonth,
     setType,
     setSearch,
+    setPage,
     setLimit,
     setSort,
-
-    nextPage,
-    previousPage,
   } = useDueRegisterStore();
 
   const { month, type, search, page, limit, sortBy, sortOrder } = filters;
@@ -251,7 +231,6 @@ export default function DueTrackerPro({
   const [query, setQuery] = useState(search || "");
   const [selected, setSelected] = useState(() => new Set());
   const [activeId, setActiveId] = useState(null);
-  const [density, setDensity] = useState("comfortable");
   const [toast, setToast] = useState(null);
 
   const searchRef = useRef(null);
@@ -296,37 +275,17 @@ export default function DueTrackerPro({
     [selectedRows],
   );
 
-  const allOnPage =
-    normalizedRows.length > 0 &&
-    normalizedRows.every((row) => selected.has(row.id));
-
-
-  // True while the user's typing hasn't been sent to the server yet (debounce) or is loading
+  // True while typing hasn't synced to server yet or search fetch is running
   const searching = query.trim() !== (search || "") || (loading && !!search);
 
   const notify = (message, tone = "ok") => {
-    setToast({
-      message,
-      tone,
-    });
+    setToast({ message, tone });
   };
 
-  /*
-   * Initial API call
-   */
-  useEffect(() => {
-    fetchDueRegister();
-  }, []);
-
-  /*
-   * Debounced search
-   */
+  /* Debounced search */
   useEffect(() => {
     const currentSearch = search || "";
-
-    if (query === currentSearch) {
-      return;
-    }
+    if (query === currentSearch) return;
 
     const timer = setTimeout(() => {
       setSearch(query.trim());
@@ -335,50 +294,41 @@ export default function DueTrackerPro({
     return () => clearTimeout(timer);
   }, [query, search, setSearch]);
 
-  /*
-   * Fetch whenever server-side filters change.
-   *
-   * The initial request is handled separately above.
-   */
+  /* Fetch whenever server-side filters change (covers initial mount too) */
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchDueRegister();
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [month, type, search, page, limit, sortBy, sortOrder]);
+  }, [month, type, search, page, limit, sortBy, sortOrder, fetchDueRegister]);
 
-  /*
-   * Clear selected rows whenever server-side page/filter changes.
-   */
+  /* Clear selection / open drawer on filter/page change */
   useEffect(() => {
     setSelected(new Set());
     setActiveId(null);
   }, [month, type, search, page, limit, sortBy, sortOrder]);
 
-  /*
-   * Keep local search synchronized with store.
-   */
+  /* Sync local input with store */
   useEffect(() => {
     setQuery(search || "");
   }, [search]);
 
-  /*
-   * Toast auto-hide
-   */
+  /* Toast auto-hide */
   useEffect(() => {
     if (!toast) return;
-
-    const timer = setTimeout(() => {
-      setToast(null);
-    }, 3200);
-
+    const timer = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(timer);
   }, [toast]);
 
-  /*
-   * Keyboard shortcuts
-   */
+  const closeDrawer = useCallback(() => {
+    setActiveId(null);
+    requestAnimationFrame(() => {
+      lastFocusRef.current?.focus?.();
+    });
+  }, []);
+
+  /* Keyboard shortcuts (/ to focus search, Esc to close drawer) */
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (
@@ -395,25 +345,8 @@ export default function DueTrackerPro({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeId]);
-
-  const handleTypeChange = (value) => {
-    setType(value);
-  };
-
-  const handleMonthChange = (event) => {
-    setMonth(event.target.value);
-  };
-
-  const handleSort = (field) => {
-    setSort(field);
-  };
-
-  const handleLimitChange = (event) => {
-    setLimit(Number(event.target.value));
-  };
+  }, [activeId, closeDrawer]);
 
   const handleRefresh = async () => {
     try {
@@ -434,38 +367,6 @@ export default function DueTrackerPro({
     }
   };
 
-  const toggleRow = (id) => {
-    setSelected((current) => {
-      const next = new Set(current);
-
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-
-      return next;
-    });
-  };
-
-  const togglePage = () => {
-    setSelected((current) => {
-      const next = new Set(current);
-
-      if (allOnPage) {
-        normalizedRows.forEach((row) => {
-          next.delete(row.id);
-        });
-      } else {
-        normalizedRows.forEach((row) => {
-          next.add(row.id);
-        });
-      }
-
-      return next;
-    });
-  };
-
   const clearSelection = () => {
     setSelected(new Set());
   };
@@ -473,14 +374,6 @@ export default function DueTrackerPro({
   const openDrawer = (row, element) => {
     lastFocusRef.current = element;
     setActiveId(row.id);
-  };
-
-  const closeDrawer = () => {
-    setActiveId(null);
-
-    requestAnimationFrame(() => {
-      lastFocusRef.current?.focus?.();
-    });
   };
 
   const handleReminder = async (rowsToRemind) => {
@@ -491,7 +384,6 @@ export default function DueTrackerPro({
 
     try {
       await onSendReminder(rowsToRemind);
-
       notify(
         `Reminder sent for ${rowsToRemind.length} ${
           rowsToRemind.length === 1 ? "account" : "accounts"
@@ -507,7 +399,6 @@ export default function DueTrackerPro({
       notify("Record payment action is not configured", "error");
       return;
     }
-
     onRecordPayment(row);
   };
 
@@ -516,7 +407,6 @@ export default function DueTrackerPro({
       notify("Open account action is not configured", "error");
       return;
     }
-
     onOpenAccount(row);
   };
 
@@ -557,13 +447,8 @@ export default function DueTrackerPro({
     );
 
     const csv = [header.join(","), ...body].join("\n");
-
-    const blob = new Blob([csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-
     const anchor = document.createElement("a");
 
     anchor.href = url;
@@ -572,7 +457,6 @@ export default function DueTrackerPro({
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-
     URL.revokeObjectURL(url);
 
     notify(
@@ -599,7 +483,6 @@ export default function DueTrackerPro({
       }
     }
 
-    // Enter applies the search immediately without waiting for the debounce
     if (event.key === "Enter") {
       event.preventDefault();
       setSearch(query.trim());
@@ -607,9 +490,7 @@ export default function DueTrackerPro({
   };
 
   const trapDrawerTab = (event) => {
-    if (event.key !== "Tab" || !drawerRef.current) {
-      return;
-    }
+    if (event.key !== "Tab" || !drawerRef.current) return;
 
     const elements = [
       ...drawerRef.current.querySelectorAll(
@@ -639,324 +520,475 @@ export default function DueTrackerPro({
     }
   }, [activeId]);
 
-  const currentStart =
-    pagination.totalRecords === 0
-      ? 0
-      : (pagination.currentPage - 1) * pagination.pageSize + 1;
-
-  const currentEnd =
-    pagination.totalRecords === 0
-      ? 0
-      : Math.min(
-          pagination.currentPage * pagination.pageSize,
-          pagination.totalRecords,
-        );
-
   return (
-    <section className="dt" data-theme={theme}>
-      <style>{CSS}</style>
-
+    <section className="cms-page-locked gap-2 sm:gap-2.5">
       {/* HEADER */}
-      <header className="dt-head">
-        <div>
-          <div className="dt-title-row">
-            <h2>Due Register</h2>
-            <span className="dt-record-count">
+      <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="cms-page-title">Due Register</h1>
+            <span className="inline-flex items-center rounded-full border border-blue-200/80 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 tabular-nums dark:border-blue-800/80 dark:bg-blue-950/60 dark:text-blue-300">
               {pagination.totalRecords} records
             </span>
           </div>
-
-          <p className="dt-lead">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Track current, previous and cumulative outstanding dues for{" "}
-            <strong>{monthLabel(month)}</strong>.
+            <span className="font-medium text-slate-700 dark:text-slate-300">
+              {monthLabel(month)}
+            </span>
+            .
           </p>
         </div>
 
-        <div className="dt-actions flex flex-wrap items-center gap-3">
-          <label className="dt-field">
-            <span className="dt-sr">Month</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            onClick={(e) => {
+              const input = e.currentTarget.querySelector('input[type="month"]');
+              try {
+                input?.showPicker?.();
+              } catch {
+                input?.focus?.();
+              }
+            }}
+            className="relative"
+          >
+            <Calendar
+              size={14}
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+            />
             <input
               type="month"
+              aria-label="Month"
               value={month}
-              onChange={handleMonthChange}
-              onClick={(e) => {
-                try {
-                  e.currentTarget?.showPicker?.();
-                } catch {
-                  e.currentTarget?.focus?.();
-                }
-              }}
+              onChange={(e) => setMonth(e.target.value)}
+              className="h-8 cursor-pointer rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs font-medium text-slate-700 shadow-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:[color-scheme:dark]"
             />
-          </label>
+          </div>
 
           <ExportExcelButton type="due" />
         </div>
       </header>
 
-      {/* ACCOUNT TYPE */}
-      <div className="dt-tabs" role="tablist" aria-label="Account type">
-        {[
-          ["ALL", "All accounts"],
-          ["USER", "Customers"],
-          ["CORPORATE", "Corporate"],
-        ].map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={type === value}
-            className={type === value ? "on" : ""}
-            onClick={() => handleTypeChange(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* SUMMARY */}
-      <div className="dt-summary-grid">
-        <div className="dt-card dt-summary-card highlight">
-          <span className="dt-label">Cumulative due</span>
-
-          <strong>{loading ? "—" : inr(pageCumulativeTotal)}</strong>
-
-          <small>Previous + current due on this page</small>
+      {/* DENSE SUMMARY STRIP */}
+      <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:grid-cols-4">
+        <div className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-2.5 py-1.5 shadow-xs dark:border-blue-900/60 dark:bg-blue-950/30">
+          <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+            <span className="truncate font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              Cumulative due
+            </span>
+            <span className="shrink-0 font-medium text-blue-600/80 dark:text-blue-300/80">
+              This page
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 tabular-nums dark:text-slate-100">
+            {loading ? "—" : inr(pageCumulativeTotal)}
+          </p>
         </div>
 
-        <div className="dt-card dt-summary-card">
-          <span className="dt-label">
-            <i className="dt-dot current" />
-            Current month
-          </span>
-
-          <strong>{loading ? "—" : inr(pageCurrentTotal)}</strong>
-
-          <small>{pagination.pageSize} records per page</small>
+        <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+            <span className="inline-flex items-center gap-1 truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+              Current month
+            </span>
+            <span className="shrink-0 font-medium text-slate-400 tabular-nums dark:text-slate-500">
+              {pagination.pageSize}/pg
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 tabular-nums dark:text-slate-100">
+            {loading ? "—" : inr(pageCurrentTotal)}
+          </p>
         </div>
 
-        <div className="dt-card dt-summary-card">
-          <span className="dt-label">
-            <i className="dt-dot previous" />
-            Previous dues
-          </span>
-
-          <strong>{loading ? "—" : inr(pagePreviousTotal)}</strong>
-
-          <small>Before {monthLabel(month)}</small>
+        <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+            <span className="inline-flex items-center gap-1 truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+              Previous dues
+            </span>
+            <span className="shrink-0 truncate font-medium text-slate-400 dark:text-slate-500">
+              Prior
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 tabular-nums dark:text-slate-100">
+            {loading ? "—" : inr(pagePreviousTotal)}
+          </p>
         </div>
 
-        <div className="dt-card dt-summary-card">
-          <span className="dt-label">
-            <i className="dt-dot total" />
-            Total records
-          </span>
-
-          <strong>{loading ? "—" : pagination.totalRecords}</strong>
-
-          <small>Matching current filters</small>
+        <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+            <span className="inline-flex items-center gap-1 truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+              Total records
+            </span>
+            <span className="shrink-0 font-medium text-slate-400 dark:text-slate-500">
+              Filtered
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 tabular-nums dark:text-slate-100">
+            {loading ? "—" : pagination.totalRecords}
+          </p>
         </div>
       </div>
 
-      {/* TOOLBAR */}
-      <div className="dt-toolbar">
-        <div className={`dt-search ${query ? "has-value" : ""}`} role="search">
-          <label htmlFor="dt-search-input" className="dt-search-icon">
-            <Icon name="search" size={17} />
-          </label>
-
-          <input
-            id="dt-search-input"
-            ref={searchRef}
-            type="text"
-            inputMode="search"
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            placeholder="Search by customer, company or phone"
-            aria-label="Search due register"
-          />
-
-          {searching && (
-            <span className="dt-search-spinner" aria-hidden="true" />
-          )}
-
-          {query && (
-            <button
-              type="button"
-              className="dt-search-clear"
-              onClick={resetSearch}
-              aria-label="Clear search"
-              title="Clear (Esc)"
-            >
-              <Icon name="close" size={13} />
-            </button>
-          )}
-        </div>
-
-        <label className="dt-field">
-          <span className="dt-sr">Rows per page</span>
-
-          <select value={limit} onChange={handleLimitChange}>
-            {[10, 25, 50, 100].map((value) => (
-              <option key={value} value={value}>
-                {value} / page
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="dt-refresh-wrap">
-          <SplitButton
-            className="shrink-0"
-            variant="outline"
-            disabled={syncing}
-            onClick={handleRefresh}
-            menuContent={
-              <SplitButtonItem onClick={handleResync} disabled={loading}>
-                <div className="flex w-full items-center gap-2">
-                  <RotateCcw size={16} className={syncing ? "dt-spin" : ""} />
-                  <span>{syncing ? "Resyncing..." : "Resync"}</span>
-                </div>
-              </SplitButtonItem>
-            }
-          >
-            <div className="flex min-w-[92px] items-center justify-center gap-2 whitespace-nowrap">
-              <RefreshCw size={14} className={loading ? "dt-spin" : ""} />
-              <span>{loading ? "Refreshing..." : "Refresh"}</span>
+      {/* UNIFIED TABLE CARD */}
+      <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        {/* TOOLBAR: Search, Account Type Tabs, Refresh/Resync */}
+        <div className="shrink-0 border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Search */}
+            <div className="relative w-full sm:w-72" role="search">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+              />
+              <input
+                id="dt-search-input"
+                ref={searchRef}
+                type="text"
+                inputMode="search"
+                autoComplete="off"
+                spellCheck={false}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Search customer, company or phone (/)"
+                aria-label="Search due register"
+                className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
+              />
+              {searching && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-7 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 dark:border-slate-600 dark:border-t-blue-400"
+                />
+              )}
+              {query && (
+                <button
+                  type="button"
+                  onClick={resetSearch}
+                  aria-label="Clear search"
+                  title="Clear (Esc)"
+                  className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
-          </SplitButton>
-        </div>
 
-        {search && !loading && (
-          <span className="dt-search-meta">
-            {pagination.totalRecords}{" "}
-            {pagination.totalRecords === 1 ? "result" : "results"} for{" "}
-            <b>"{search}"</b>
-          </span>
-        )}
-      </div>
+            {/* Account Type Tabs */}
+            <div
+              role="tablist"
+              aria-label="Account type"
+              className="flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 dark:border-slate-700 dark:bg-slate-800/70"
+            >
+              {[
+                ["ALL", "All accounts"],
+                ["USER", "Customers"],
+                ["CORPORATE", "Corporate"],
+              ].map(([value, label]) => {
+                const active = type === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setType(value)}
+                    className={`h-6.5 cursor-pointer rounded-md px-2.5 text-xs font-medium transition-all whitespace-nowrap ${
+                      active
+                        ? "bg-white text-blue-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-blue-400 dark:ring-slate-700"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* BULK ACTIONS */}
-      {selected.size > 0 && (
-        <div className="dt-bulk" role="region" aria-label="Bulk actions">
-          <span>
-            <b>{selected.size}</b> selected · {inr(selectedTotal)} due
-          </span>
-
-          <div>
-            {onSendReminder && (
-              <button
-                type="button"
-                className="dt-btn sm"
-                onClick={() =>
-                  handleReminder(
-                    selectedRows.filter((row) => row.currentDue > 0),
-                  )
-                }
-              >
-                <Icon name="send" size={14} />
-                Send reminders
-              </button>
+            {search && !loading && (
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {pagination.totalRecords}{" "}
+                {pagination.totalRecords === 1 ? "result" : "results"}
+              </span>
             )}
 
-            <button type="button" className="dt-btn sm" onClick={exportCsv}>
-              <Icon name="download" size={14} />
-              Export selected
-            </button>
+            {/* Refresh / Resync */}
+            <div className="ml-auto shrink-0">
+              <SplitButton
+                variant="outline"
+                disabled={syncing}
+                onClick={handleRefresh}
+                className="h-8 text-xs"
+                menuContent={
+                  <SplitButtonItem onClick={handleResync} disabled={loading}>
+                    <div className="flex w-full items-center gap-2 text-xs">
+                      <RotateCcw
+                        size={14}
+                        className={syncing ? "animate-spin" : ""}
+                      />
+                      <span>{syncing ? "Resyncing..." : "Resync"}</span>
+                    </div>
+                  </SplitButtonItem>
+                }
+              >
+                <div className="flex items-center justify-center gap-1.5 whitespace-nowrap px-1 text-xs">
+                  <RefreshCw
+                    size={13}
+                    className={loading ? "animate-spin" : ""}
+                  />
+                  <span>{loading ? "Refreshing..." : "Refresh"}</span>
+                </div>
+              </SplitButton>
+            </div>
+          </div>
 
+          {/* Bulk actions */}
+          {selected.size > 0 && (
+            <div
+              role="region"
+              aria-label="Bulk actions"
+              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-white dark:bg-slate-800"
+            >
+              <span>
+                <b>{selected.size}</b> selected · {inr(selectedTotal)} due
+              </span>
+              <div className="flex items-center gap-1.5">
+                {onSendReminder && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleReminder(
+                        selectedRows.filter((row) => row.currentDue > 0),
+                      )
+                    }
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md bg-blue-600 px-2.5 font-medium text-white hover:bg-blue-700"
+                  >
+                    <Send size={12} />
+                    Send reminders
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={exportCsv}
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md bg-white/10 px-2.5 font-medium text-white hover:bg-white/20"
+                >
+                  <Download size={12} />
+                  Export selected
+                </button>
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="inline-flex h-7 cursor-pointer items-center rounded-md px-2 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* DATA TABLE */}
+        {!loading && error ? (
+          <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
+            <strong className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+              Couldn&apos;t load due register
+            </strong>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{error}</p>
             <button
               type="button"
-              className="dt-btn sm ghost"
-              onClick={clearSelection}
+              onClick={handleRefresh}
+              className="mt-1 inline-flex h-8 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              Clear
+              Try again
             </button>
           </div>
-        </div>
-      )}
+        ) : (
+          <DataTable
+            fillHeight
+            stickyHeader
+            density="compact"
+            bordered={false}
+            minWidth="min-w-[820px]"
+            scrollClassName={normalizedRows.length >= 5 ? "lg:min-h-[220px]" : ""}
+            className="rounded-none border-0 shadow-none"
+            mobileBreakpoint="md"
+            mobileView={
+              loading ? (
+                <div className="space-y-2 p-3">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <div
+                      key={i}
+                      className="h-20 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800"
+                    />
+                  ))}
+                </div>
+              ) : normalizedRows.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-1.5 px-4 py-10 text-center">
+                  <Inbox size={26} className="text-slate-300 dark:text-slate-600" />
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    No due-register records
+                  </p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                    No records for {monthLabel(month)}
+                    {search ? ` matching "${search}"` : ""}.
+                  </p>
+                </div>
+              ) : (
+                normalizedRows.map((row) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={(event) => openDrawer(row, event.currentTarget)}
+                    className="block w-full cursor-pointer p-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${
+                            row.accountType === "CORPORATE"
+                              ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                              : "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+                          }`}
+                        >
+                          {getInitials(row.displayName)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            {row.displayName}
+                          </p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {row.displayId}
+                          </p>
+                        </div>
+                      </div>
+                      <TypeBadge type={row.accountType} />
+                    </div>
 
-      {/* TABLE */}
-      <div className="dt-card dt-tablecard">
-        <div className="dt-tablewrap">
-          <table className={`dt-table ${density}`}>
-            <thead>
-              <tr>
-                {/* <th className="c-check">
-                  <input
-                    type="checkbox"
-                    checked={allOnPage}
-                    ref={(element) => {
-                      if (element) {
-                        element.indeterminate = someOnPage && !allOnPage;
-                      }
-                    }}
-                    onChange={togglePage}
-                    disabled={loading || normalizedRows.length === 0}
-                    aria-label="Select all"
-                  />
-                </th> */}
-
-                <th>
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                          Current
+                        </p>
+                        <p className="font-semibold text-slate-800 tabular-nums dark:text-slate-200">
+                          {inr(row.currentDue)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                          Previous
+                        </p>
+                        <p className="font-medium text-slate-600 tabular-nums dark:text-slate-300">
+                          {inr(row.previousDue)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                          Cumulative
+                        </p>
+                        <p className="font-bold text-blue-600 tabular-nums dark:text-blue-400">
+                          {inr(row.cumulativeDue)}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )
+            }
+            footer={
+              pagination.totalRecords > 0 ? (
+                <TablePagination
+                  page={pagination.currentPage || page}
+                  totalPages={Math.max(1, pagination.totalPages || 1)}
+                  totalItems={pagination.totalRecords}
+                  pageSize={limit}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                  hasPrevPage={pagination.hasPrevPage}
+                  hasNextPage={pagination.hasNextPage}
+                  loading={loading}
+                  itemLabel="records"
+                  onPageChange={(nextPage) => setPage(nextPage)}
+                  onPageSizeChange={(nextLimit) => setLimit(nextLimit)}
+                />
+              ) : null
+            }
+          >
+            <TableHeader>
+              <TableRow noHover>
+                <TableHead>
                   <SortButton
                     field="createdAt"
                     label="Account"
                     sortBy={sortBy}
                     sortOrder={sortOrder}
-                    onSort={handleSort}
+                    onSort={setSort}
                   />
-                </th>
-
-                <th>Type</th>
-
-                <th>
+                </TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>
                   <SortButton
                     field="month"
                     label="Month"
                     sortBy={sortBy}
                     sortOrder={sortOrder}
-                    onSort={handleSort}
+                    onSort={setSort}
                   />
-                </th>
-
-                <th className="num">
+                </TableHead>
+                <TableHead align="right">
                   <SortButton
                     field="dueAmount"
                     label="Current due"
                     sortBy={sortBy}
                     sortOrder={sortOrder}
-                    onSort={handleSort}
+                    onSort={setSort}
+                    align="right"
                   />
-                </th>
+                </TableHead>
+                <TableHead align="right">Previous due</TableHead>
+                <TableHead align="right">Cumulative due</TableHead>
+                <TableHead>Updated</TableHead>
+              </TableRow>
+            </TableHeader>
 
-                <th className="num hide-sm">Previous due</th>
-
-                <th className="num">Cumulative due</th>
-
-                <th className="hide-md">Updated</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {loading &&
-                Array.from({ length: 7 }, (_, index) => (
-                  <tr key={`loading-${index}`} className="dt-skeleton-row">
-                    <td colSpan={8}>
-                      <span />
-                    </td>
-                  </tr>
-                ))}
-
-              {!loading &&
-                !error &&
+            <TableBody>
+              {loading ? (
+                <TableSkeletonRows cols={7} rows={6} />
+              ) : normalizedRows.length === 0 ? (
+                <TableRow noHover>
+                  <TableCell colSpan={7} className="py-12 text-center">
+                    <div className="mx-auto flex flex-col items-center gap-1.5">
+                      <Inbox
+                        size={28}
+                        className="text-slate-300 dark:text-slate-600"
+                      />
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        No due-register records
+                      </p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">
+                        No records were found for {monthLabel(month)}
+                        {search ? ` matching "${search}"` : ""}.
+                      </p>
+                      {search && (
+                        <button
+                          type="button"
+                          onClick={resetSearch}
+                          className="mt-1 inline-flex h-8 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          Clear search
+                        </button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
                 normalizedRows.map((row) => {
                   const isSelected = selected.has(row.id);
 
                   return (
-                    <tr
+                    <TableRow
                       key={row.id}
-                      className={isSelected ? "selected" : ""}
+                      clickable
+                      selected={isSelected}
                       tabIndex={0}
                       onClick={(event) => openDrawer(row, event.currentTarget)}
                       onKeyDown={(event) => {
@@ -968,1566 +1000,362 @@ export default function DueTrackerPro({
                         }
                       }}
                     >
-                      {/* <td
-                        className="c-check"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleRow(row.id)}
-                          aria-label={`Select ${row.displayName}`}
-                        />
-                      </td> */}
-
-                      <td>
-                        <div className="dt-account-cell">
+                      <TableCell>
+                        <div className="flex items-center gap-2.5">
                           <span
-                            className={`dt-avatar ${row.accountType.toLowerCase()}`}
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold ${
+                              row.accountType === "CORPORATE"
+                                ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                                : "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+                            }`}
                           >
                             {getInitials(row.displayName)}
                           </span>
-
-                          <div className="dt-account">
-                            <strong>{row.displayName}</strong>
-
-                            <small>{row.displayId}</small>
+                          <div className="min-w-0">
+                            <p className="max-w-[220px] truncate font-medium text-slate-900 dark:text-slate-100">
+                              {row.displayName}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-400 dark:text-slate-500">
+                              {row.displayId}
+                            </p>
                           </div>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      <td>
+                      <TableCell>
                         <TypeBadge type={row.accountType} />
-                      </td>
+                      </TableCell>
 
-                      <td>
-                        <span className="dt-month">
-                          {monthLabel(row.month)}
-                        </span>
-                      </td>
+                      <TableCell className="whitespace-nowrap text-slate-600 dark:text-slate-300">
+                        {monthLabel(row.month)}
+                      </TableCell>
 
-                      <td className="num">
+                      <TableCell align="right">
                         <AmountCell
                           value={row.currentDue}
                           max={maxCurrentDue}
                         />
-                      </td>
+                      </TableCell>
 
-                      <td className="num hide-sm">
-                        <span className="dt-money">{inr(row.previousDue)}</span>
-                      </td>
+                      <TableCell align="right" numeric>
+                        {inr(row.previousDue)}
+                      </TableCell>
 
-                      <td className="num">
-                        <strong className="dt-cumulative">
+                      <TableCell align="right" numeric>
+                        <strong className="font-semibold text-blue-600 dark:text-blue-400">
                           {inr(row.cumulativeDue)}
                         </strong>
-                      </td>
+                      </TableCell>
 
-                      <td className="hide-md">
-                        <span className="dt-muted">
-                          {formatDate(row.updatedAt || row.createdAt)}
-                        </span>
-                      </td>
-                    </tr>
+                      <TableCell muted className="whitespace-nowrap text-xs">
+                        {formatDate(row.updatedAt || row.createdAt)}
+                      </TableCell>
+                    </TableRow>
                   );
-                })}
-            </tbody>
-          </table>
-
-          {!loading && error && (
-            <div className="dt-state">
-              <strong>Couldn't load due register</strong>
-
-              <p>{error}</p>
-
-              <button type="button" className="dt-btn" onClick={handleRefresh}>
-                Try again
-              </button>
-            </div>
-          )}
-
-          {!loading && !error && normalizedRows.length === 0 && (
-            <div className="dt-state">
-              <strong>No due-register records</strong>
-
-              <p>
-                No records were found for {monthLabel(month)}
-                {search ? ` matching "${search}"` : ""}.
-              </p>
-
-              {search && (
-                <button type="button" className="dt-btn" onClick={resetSearch}>
-                  Clear search
-                </button>
+                })
               )}
-            </div>
-          )}
-        </div>
-
-        {/* PAGINATION */}
-        {!loading && !error && pagination.totalRecords > 0 && (
-          <div className="dt-pager">
-            <span>
-              Showing{" "}
-              <b>
-                {currentStart}–{currentEnd}
-              </b>{" "}
-              of <b>{pagination.totalRecords}</b> records
-            </span>
-
-            <div className="dt-pager-actions">
-              <button
-                type="button"
-                className="dt-btn sm icon"
-                onClick={previousPage}
-                disabled={!pagination.hasPrevPage || loading}
-                aria-label="Previous page"
-              >
-                <Icon name="left" />
-              </button>
-
-              <span className="dt-page-number">
-                Page <b>{pagination.currentPage}</b> of{" "}
-                <b>{pagination.totalPages}</b>
-              </span>
-
-              <button
-                type="button"
-                className="dt-btn sm icon"
-                onClick={nextPage}
-                disabled={!pagination.hasNextPage || loading}
-                aria-label="Next page"
-              >
-                <Icon name="right" />
-              </button>
-            </div>
-          </div>
+            </TableBody>
+          </DataTable>
         )}
       </div>
 
-      {/* DETAIL DRAWER */}
+      {/* DETAIL MODAL */}
       {activeRow && (
-        <>
-          <div
-            onClick={closeDrawer}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 1000000,
-              background: "rgba(8,18,22,.58)",
-              backdropFilter: "blur(3px)",
-            }}
-          />
-
+        <div
+          onClick={closeDrawer}
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs dark:bg-black/70"
+        >
           <aside
-            style={{
-              position: "fixed",
-              top: "50%",
-              left: "50%",
-              zIndex: 1000001,
-              width: "min(620px, calc(100vw - 32px))",
-              height: "min(760px, calc(100vh - 32px))",
-              display: "flex",
-              flexDirection: "column",
-              overflow: "hidden",
-              border: "1px solid var(--line)",
-              borderRadius: 16,
-              background: "var(--surface)",
-              color: "var(--ink)",
-              boxShadow: "0 24px 80px rgba(8,18,22,.35)",
-              transform: "translate(-50%, -50%)",
-            }}
+            ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="dt-drawer-title"
-            ref={drawerRef}
+            onClick={(e) => e.stopPropagation()}
             onKeyDown={trapDrawerTab}
+            className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
           >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                flex: "0 0 auto",
-                minHeight: 72,
-                padding: "12px 18px",
-                borderBottom: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
+            {/* Modal header */}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
-                  className={`dt-avatar lg ${activeRow.accountType.toLowerCase()}`}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${
+                    activeRow.accountType === "CORPORATE"
+                      ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                      : "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+                  }`}
                 >
                   {getInitials(activeRow.displayName)}
                 </span>
-
-                <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, lineHeight: 1.15 }}>
-                  <span className="dt-label" style={{ marginBottom: 2 }}>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     {activeRow.accountType === "CORPORATE"
                       ? "Corporate account"
                       : "Customer account"}
-                  </span>
-
+                  </p>
                   <h3
                     id="dt-drawer-title"
                     title={activeRow.displayName}
-                    style={{
-                      margin: 0,
-                      maxWidth: "100%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      fontSize: 18,
-                    }}
+                    className="truncate text-base font-semibold text-slate-900 dark:text-slate-100"
                   >
                     {activeRow.displayName}
                   </h3>
-
-                  <small
+                  <p
                     title={activeRow.displayId}
-                    style={{
-                      maxWidth: "100%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      color: "var(--mut)",
-                    }}
+                    className="truncate text-xs text-slate-500 dark:text-slate-400"
                   >
                     {activeRow.displayId}
-                  </small>
+                  </p>
                 </div>
               </div>
 
               <button
                 ref={closeRef}
                 type="button"
-                className="dt-btn icon sm"
                 onClick={closeDrawer}
                 aria-label="Close details"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
               >
-                <Icon name="close" />
+                <X size={16} />
               </button>
             </div>
 
-            <div
-              style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "14px 18px" }}
-            >
-              <div className="dt-detail-month">
-                <span className="dt-label">Register month</span>
-
-                <strong>{monthLabel(activeRow.month)}</strong>
-              </div>
-
-              <div className="dt-detail-hero">
-                <span className="dt-label">Current month due</span>
-
-                <strong className={activeRow.currentDue > 0 ? "" : "zero"}>
-                  {inr(activeRow.currentDue)}
+            {/* Modal body */}
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Register month
+                </span>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {monthLabel(activeRow.month)}
                 </strong>
               </div>
 
-              <div className="dt-detail-grid">
-                <div className="dt-detail-card">
-                  <span>Previous due</span>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Current month due
+                </p>
+                <p
+                  className={`mt-1 text-2xl font-bold tabular-nums ${
+                    activeRow.currentDue > 0
+                      ? "text-slate-900 dark:text-slate-100"
+                      : "text-slate-400 dark:text-slate-500"
+                  }`}
+                >
+                  {inr(activeRow.currentDue)}
+                </p>
+              </div>
 
-                  <strong>{inr(activeRow.previousDue)}</strong>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Previous due
+                  </span>
+                  <strong className="mt-0.5 block text-base font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                    {inr(activeRow.previousDue)}
+                  </strong>
                 </div>
 
-                <div className="dt-detail-card highlight">
-                  <span>Cumulative due</span>
-
-                  <strong>{inr(activeRow.cumulativeDue)}</strong>
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <span className="text-xs text-blue-700 dark:text-blue-300">
+                    Cumulative due
+                  </span>
+                  <strong className="mt-0.5 block text-base font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                    {inr(activeRow.cumulativeDue)}
+                  </strong>
                 </div>
               </div>
 
-              <div className="dt-detail-section">
-                <h4>Account information</h4>
-
-                <div className="dt-info-list">
-                  <div>
-                    <span>Account type</span>
-
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Account information
+                </h4>
+                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center justify-between px-3.5 py-2">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Account type
+                    </span>
                     <TypeBadge type={activeRow.accountType} />
                   </div>
-
                   {activeRow.userId && (
                     <>
-                      <div>
-                        <span>Customer</span>
-
-                        <b>{activeRow.user?.customer_name}</b>
+                      <div className="flex items-center justify-between px-3.5 py-2">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Customer
+                        </span>
+                        <b className="font-semibold text-slate-800 dark:text-slate-200">
+                          {activeRow.user?.customer_name}
+                        </b>
                       </div>
-
-                      <div>
-                        <span>Phone</span>
-
-                        <b>{activeRow.user?.phone_num}</b>
+                      <div className="flex items-center justify-between px-3.5 py-2">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Phone
+                        </span>
+                        <b className="font-semibold text-slate-800 dark:text-slate-200">
+                          {activeRow.user?.phone_num}
+                        </b>
                       </div>
                     </>
                   )}
-
                   {activeRow.corpoAccId && (
                     <>
-                      <div>
-                        <span>Company</span>
-
-                        <b>{activeRow.corpAcc?.businessName}</b>
+                      <div className="flex items-center justify-between px-3.5 py-2">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Company
+                        </span>
+                        <b className="font-semibold text-slate-800 dark:text-slate-200">
+                          {activeRow.corpAcc?.businessName}
+                        </b>
                       </div>
-
-                      <div>
-                        <span>Contact</span>
-
-                        <b>{activeRow.corpAcc?.contactNo}</b>
+                      <div className="flex items-center justify-between px-3.5 py-2">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Contact
+                        </span>
+                        <b className="font-semibold text-slate-800 dark:text-slate-200">
+                          {activeRow.corpAcc?.contactNo}
+                        </b>
                       </div>
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="dt-detail-section">
-                <h4>Breakdown</h4>
-
-                <div className="dt-timeline">
-                  <div>
-                    <span className="dot current" />
-
-                    <div>
-                      <strong>Current month</strong>
-
-                      <small>{monthLabel(activeRow.month)}</small>
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Breakdown
+                </h4>
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-blue-500" />
+                      <div>
+                        <p className="font-semibold text-slate-800 dark:text-slate-200">
+                          Current month
+                        </p>
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                          {monthLabel(activeRow.month)}
+                        </p>
+                      </div>
                     </div>
-
-                    <b>{inr(activeRow.currentDue)}</b>
+                    <b className="font-semibold tabular-nums">
+                      {inr(activeRow.currentDue)}
+                    </b>
                   </div>
 
-                  <div>
-                    <span className="dot previous" />
-
-                    <div>
-                      <strong>Previous dues</strong>
-
-                      <small>Before {monthLabel(activeRow.month)}</small>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-amber-500" />
+                      <div>
+                        <p className="font-semibold text-slate-800 dark:text-slate-200">
+                          Previous dues
+                        </p>
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                          Before {monthLabel(activeRow.month)}
+                        </p>
+                      </div>
                     </div>
-
-                    <b>{inr(activeRow.previousDue)}</b>
+                    <b className="font-semibold tabular-nums">
+                      {inr(activeRow.previousDue)}
+                    </b>
                   </div>
 
-                  <div>
-                    <span className="dot cumulative" />
-
-                    <div>
-                      <strong>Cumulative</strong>
-
-                      <small>Total outstanding</small>
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <div>
+                        <p className="font-semibold text-slate-800 dark:text-slate-200">
+                          Cumulative
+                        </p>
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                          Total outstanding
+                        </p>
+                      </div>
                     </div>
-
-                    <b>{inr(activeRow.cumulativeDue)}</b>
+                    <b className="font-bold text-blue-600 tabular-nums dark:text-blue-400">
+                      {inr(activeRow.cumulativeDue)}
+                    </b>
                   </div>
                 </div>
               </div>
 
-              <div className="dt-detail-section">
-                <h4>Record information</h4>
-
-                <div className="dt-info-list">
-                  <div>
-                    <span>Created</span>
-                    <b>{formatDate(activeRow.createdAt)}</b>
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Record information
+                </h4>
+                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center justify-between px-3.5 py-2">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Created
+                    </span>
+                    <b className="font-medium text-slate-700 dark:text-slate-300">
+                      {formatDate(activeRow.createdAt)}
+                    </b>
                   </div>
-
-                  <div>
-                    <span>Updated</span>
-                    <b>{formatDate(activeRow.updatedAt)}</b>
+                  <div className="flex items-center justify-between px-3.5 py-2">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Updated
+                    </span>
+                    <b className="font-medium text-slate-700 dark:text-slate-300">
+                      {formatDate(activeRow.updatedAt)}
+                    </b>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                flex: "0 0 auto",
-                flexWrap: "wrap",
-                gap: 8,
-                padding: "10px 14px",
-                borderTop: "1px solid var(--line)",
-                background: "var(--raise)",
-              }}
-            >
-              {onRecordPayment && (
-                <button
-                  type="button"
-                  className="dt-btn primary"
-                  disabled={activeRow.currentDue <= 0}
-                  onClick={() => handleRecordPayment(activeRow)}
-                >
-                  Record payment
-                </button>
-              )}
+            {/* Modal footer */}
+            {(onRecordPayment || onSendReminder || onOpenAccount) && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-800/50">
+                {onRecordPayment && (
+                  <button
+                    type="button"
+                    disabled={activeRow.currentDue <= 0}
+                    onClick={() => handleRecordPayment(activeRow)}
+                    className="h-8 cursor-pointer rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Record payment
+                  </button>
+                )}
 
-              {onSendReminder && (
-                <button
-                  type="button"
-                  className="dt-btn"
-                  disabled={activeRow.currentDue <= 0}
-                  onClick={() => handleReminder([activeRow])}
-                >
-                  <Icon name="send" size={14} />
-                  Send reminder
-                </button>
-              )}
+                {onSendReminder && (
+                  <button
+                    type="button"
+                    disabled={activeRow.currentDue <= 0}
+                    onClick={() => handleReminder([activeRow])}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <Send size={13} />
+                    Send reminder
+                  </button>
+                )}
 
-              {onOpenAccount && (
-                <button
-                  type="button"
-                  className="dt-btn ghost"
-                  onClick={() => handleOpenAccount(activeRow)}
-                >
-                  Open account
-                </button>
-              )}
-            </div>
+                {onOpenAccount && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAccount(activeRow)}
+                    className="h-8 cursor-pointer rounded-lg px-3 text-xs font-medium text-slate-600 transition hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    Open account
+                  </button>
+                )}
+              </div>
+            )}
           </aside>
-        </>
+        </div>
       )}
 
       {/* TOAST */}
       {toast && (
-        <div className={`dt-toast ${toast.tone}`} role="status">
+        <div
+          role="status"
+          className={`fixed bottom-5 left-1/2 z-[10050] max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg px-4 py-2 text-xs font-medium shadow-lg ${
+            toast.tone === "error"
+              ? "bg-red-600 text-white"
+              : "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+          }`}
+        >
           {toast.message}
         </div>
       )}
     </section>
   );
 }
-
-const DARK_VARS = `
-  --bg:#0a1216;
-  --surface:#111c22;
-  --raise:#16252d;
-  --ink:#e6eef0;
-  --mut:#8ea3aa;
-  --line:#233640;
-  --line2:#1a2a32;
-  --focus:#4fd1c1;
-  --accent:#4fd1c1;
-  --accent-soft:rgba(79,209,193,.14);
-  --warn:#f0a35e;
-  --danger:#f0776b;
-  --success:#5ad39a;
-  --shadow:0 16px 48px rgba(0,0,0,.55);
-`;
-
-const CSS = `
-.dt {
-  --bg:#f3f6f6;
-  --surface:#ffffff;
-  --raise:#f8fafa;
-  --ink:#10222a;
-  --mut:#5b6e75;
-  --line:#dde5e7;
-  --line2:#ebf0f1;
-  --focus:#0f766e;
-  --accent:#0f766e;
-  --accent-soft:rgba(15,118,110,.10);
-  --warn:#b45309;
-  --danger:#c2410c;
-  --success:#067647;
-  --shadow:0 16px 48px rgba(16,34,42,.20);
-
-  position:relative;
-  width:100%;
-  min-height:100%;
-  display:flex;
-  flex-direction:column;
-  padding:18px 24px;
-  color:var(--ink);
-  background:var(--bg);
-  font-size:14px;
-  line-height:1.45;
-  font-variant-numeric:tabular-nums;
-}
-
-@media (min-width:1024px) {
-  .dt {
-    height:100%;
-    overflow-y:auto;
-  }
-}
-
-@media (prefers-color-scheme:dark) {
-  .dt[data-theme="auto"] {
-    ${DARK_VARS}
-  }
-}
-
-.dt[data-theme="dark"] {
-  ${DARK_VARS}
-}
-
-.dt * {
-  box-sizing:border-box;
-}
-
-.dt button,
-.dt input,
-.dt select {
-  font:inherit;
-  color:inherit;
-}
-
-/* ---------- Cursor: everything clickable gets a pointer ---------- */
-.dt button,
-.dt [role="tab"],
-.dt select,
-.dt label,
-.dt input[type="checkbox"],
-.dt input[type="month"],
-.dt input[type="month"]::-webkit-calendar-picker-indicator,
-.dt-scrim,
-.dt-table tbody tr:not(.dt-skeleton-row),
-.dt-sortbtn {
-  cursor:pointer;
-}
-
-.dt input[type="text"],
-.dt input[type="search"] {
-  cursor:text;
-}
-
-.dt button:disabled,
-.dt input:disabled,
-.dt select:disabled {
-  cursor:not-allowed;
-}
-
-.dt-search-icon {
-  cursor:text;
-}
-
-.dt :focus-visible {
-  outline-offset:2px;
-}
-
-.dt-sr {
-  position:absolute;
-  width:1px;
-  height:1px;
-  overflow:hidden;
-  clip:rect(0 0 0 0);
-  white-space:nowrap;
-}
-
-/* ---------- Header ---------- */
-.dt-head {
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-end;
-  gap:20px;
-  flex-wrap:wrap;
-}
-
-.dt-title-row {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.dt-head h2 {
-  margin:0;
-  font-size:26px;
-  line-height:1.2;
-  letter-spacing:-.03em;
-}
-
-.dt-record-count {
-  padding:3px 10px;
-  border-radius:999px;
-  background:var(--accent-soft);
-  color:var(--accent);
-  font-size:12px;
-  font-weight:600;
-}
-
-.dt-lead {
-  margin:6px 0 0;
-  color:var(--mut);
-}
-
-.dt-lead strong {
-  color:var(--ink);
-}
-
-.dt-actions {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-}
-
-.dt-field {
-  position:relative;
-}
-
-.dt-field input,
-.dt-field select {
-  height:38px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  border-radius:10px;
-  padding:0 12px;
-  outline:none;
-  transition:border-color .15s, box-shadow .15s;
-}
-
-.dt-field input:hover,
-.dt-field select:hover {
-  border-color:var(--mut);
-}
-
-.dt-field input:focus,
-.dt-field select:focus {
-  border-color:var(--focus);
-  box-shadow:0 0 0 3px var(--accent-soft);
-}
-
-/* ---------- Buttons ---------- */
-.dt-btn {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  height:38px;
-  padding:0 14px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  border-radius:10px;
-  white-space:nowrap;
-  transition:border-color .15s, background .15s, transform .05s;
-}
-
-.dt-btn:hover:not(:disabled) {
-  border-color:var(--mut);
-  background:var(--raise);
-}
-
-.dt-btn:active:not(:disabled) {
-  transform:translateY(1px);
-}
-
-.dt-btn:disabled {
-  opacity:.45;
-}
-
-.dt-btn.icon {
-  width:38px;
-  padding:0;
-}
-
-.dt-btn.sm {
-  height:32px;
-  padding:0 10px;
-  border-radius:8px;
-}
-
-.dt-btn.icon.sm {
-  width:32px;
-  padding:0;
-}
-
-.dt-btn.primary {
-  color:#fff;
-  background:var(--accent);
-  border-color:var(--accent);
-  font-weight:600;
-}
-
-.dt-btn.primary:hover:not(:disabled) {
-  background:var(--accent);
-  border-color:var(--accent);
-  filter:brightness(1.1);
-}
-
-.dt[data-theme="dark"] .dt-btn.primary,
-.dt[data-theme="auto"] .dt-btn.primary {
-  color:#06211e;
-}
-
-.dt-btn.ghost {
-  background:transparent;
-  border-color:transparent;
-  color:var(--mut);
-}
-
-.dt-btn.ghost:hover:not(:disabled) {
-  background:var(--line2);
-  border-color:transparent;
-  color:var(--ink);
-}
-
-.dt-spin {
-  display:inline-flex;
-  animation:dt-rotate .8s linear infinite;
-}
-
-@keyframes dt-rotate {
-  to { transform:rotate(360deg); }
-}
-
-/* ---------- Tabs ---------- */
-.dt-tabs {
-  display:inline-flex;
-  align-self:flex-start;
-  flex-shrink:0;
-  gap:2px;
-  margin:14px 0 12px;
-  padding:3px;
-  background:var(--line2);
-  border-radius:11px;
-}
-
-.dt-tabs button {
-  height:34px;
-  padding:0 16px;
-  border:0;
-  border-radius:8px;
-  background:none;
-  color:var(--mut);
-  transition:background .15s, color .15s;
-}
-
-.dt-tabs button:hover {
-  color:var(--ink);
-}
-
-.dt-tabs button.on {
-  color:var(--ink);
-  background:var(--surface);
-  box-shadow:0 1px 2px rgba(0,0,0,.08);
-  font-weight:600;
-}
-
-/* ---------- Summary ---------- */
-.dt-summary-grid {
-  display:grid;
-  flex-shrink:0;
-  grid-template-columns:1.5fr 1fr 1fr 1fr;
-  gap:12px;
-  margin-bottom:14px;
-}
-
-.dt-card {
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:14px;
-}
-
-.dt-summary-card {
-  min-height:92px;
-  padding:12px 16px;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:4px;
-}
-
-.dt-summary-card.highlight {
-  background:var(--accent);
-  border-color:var(--accent);
-  color:#fff;
-}
-
-.dt[data-theme="dark"] .dt-summary-card.highlight {
-  color:#06211e;
-}
-
-@media (prefers-color-scheme:dark) {
-  .dt[data-theme="auto"] .dt-summary-card.highlight {
-    color:#06211e;
-  }
-}
-
-.dt-summary-card.highlight .dt-label,
-.dt-summary-card.highlight small {
-  color:inherit;
-  opacity:.75;
-}
-
-.dt-summary-card strong {
-  font-size:26px;
-  line-height:1.15;
-  letter-spacing:-.03em;
-}
-
-.dt-summary-card.highlight strong {
-  font-size:32px;
-}
-
-.dt-summary-card small,
-.dt-label {
-  color:var(--mut);
-  font-size:12.5px;
-}
-
-.dt-label {
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-}
-
-.dt-dot {
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  background:var(--mut);
-  display:inline-block;
-}
-
-.dt-dot.current { background:var(--accent); }
-.dt-dot.previous { background:var(--warn); }
-.dt-dot.total { background:var(--mut); }
-
-/* ---------- Toolbar / Search ---------- */
-.dt-toolbar {
-  display:flex;
-  flex-shrink:0;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:0 0 12px;
-}
-
-.dt-refresh-wrap {
-  margin-left:auto;
-  flex:0 0 auto;
-  min-width:max-content;
-}
-
-.dt-search {
-  position:relative;
-  height:42px;
-  flex:1 1 320px;
-  max-width:460px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:0 10px 0 14px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  border-radius:12px;
-  color:var(--mut);
-  box-shadow:0 1px 2px rgba(16,34,42,.04);
-  transition:border-color .15s, box-shadow .15s, color .15s;
-}
-
-.dt-search:hover {
-  border-color:var(--mut);
-}
-
-.dt-search:focus-within {
-  border-color:var(--focus);
-  color:var(--accent);
-  box-shadow:0 0 0 4px var(--accent-soft);
-}
-
-.dt-search-icon {
-  display:inline-flex;
-  align-items:center;
-  color:inherit;
-}
-
-.dt-search input {
-  flex:1;
-  min-width:0;
-  height:100%;
-  border:0;
-  outline:0;
-  background:none;
-  color:var(--ink);
-  font-size:14px;
-}
-
-.dt-search input::placeholder {
-  color:var(--mut);
-  opacity:.85;
-}
-
-.dt-search kbd {
-  padding:1px 7px;
-  border:1px solid var(--line);
-  border-bottom-width:2px;
-  border-radius:6px;
-  background:var(--raise);
-  color:var(--mut);
-  font:inherit;
-  font-size:11.5px;
-  line-height:1.5;
-}
-
-.dt-search:focus-within kbd {
-  display:none;
-}
-
-.dt-search-clear {
-  width:24px;
-  height:24px;
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  padding:0;
-  border:0;
-  border-radius:50%;
-  background:var(--line2);
-  color:var(--mut);
-  transition:background .15s, color .15s;
-}
-
-.dt-search-clear:hover {
-  background:var(--mut);
-  color:var(--surface);
-}
-
-.dt-search-spinner {
-  width:15px;
-  height:15px;
-  flex:none;
-  border:2px solid var(--line);
-  border-top-color:var(--accent);
-  border-radius:50%;
-  animation:dt-rotate .7s linear infinite;
-}
-
-.dt-search-meta {
-  color:var(--mut);
-  font-size:13px;
-}
-
-.dt-search-meta b {
-  color:var(--ink);
-  font-weight:600;
-}
-
-/* ---------- Bulk bar ---------- */
-.dt-bulk {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  padding:8px 8px 8px 16px;
-  margin-bottom:12px;
-  background:var(--ink);
-  color:var(--surface);
-  border-radius:12px;
-}
-
-.dt-bulk > div {
-  display:flex;
-  gap:6px;
-  flex-wrap:wrap;
-}
-
-.dt-bulk .dt-btn {
-  background:transparent;
-  color:var(--surface);
-  border-color:rgba(255,255,255,.25);
-}
-
-.dt-bulk .dt-btn:hover:not(:disabled) {
-  background:rgba(255,255,255,.12);
-  border-color:rgba(255,255,255,.5);
-}
-
-.dt-bulk .dt-btn.ghost {
-  border-color:transparent;
-  opacity:.8;
-}
-
-/* ---------- Table ---------- */
-.dt-tablecard {
-  display:flex;
-  flex:0 1 auto;
-  min-height:0;
-  flex-direction:column;
-  overflow:hidden;
-}
-
-.dt-tablewrap {
-  width:100%;
-  flex:0 1 auto;
-  min-height:0;
-  max-height:62dvh;
-  overflow:auto;
-}
-
-@media (min-width:1024px) {
-  .dt-tablewrap {
-    max-height:none;
-  }
-}
-
-.dt-table {
-  width:100%;
-  border-collapse:separate;
-  border-spacing:0;
-}
-
-.dt-table th {
-  position:sticky;
-  top:0;
-  z-index:2;
-  height:40px;
-  padding:12px 16px;
-  text-align:left;
-  background:var(--raise);
-  border-bottom:1px solid var(--line);
-  color:var(--mut);
-  font-size:11px;
-  font-weight:600;
-  text-transform:uppercase;
-  letter-spacing:0.05em;
-  white-space:nowrap;
-}
-
-.dt-table td {
-  padding:12px 16px;
-  font-size:13px;
-  border-bottom:1px solid var(--line2);
-  vertical-align:middle;
-}
-
-.dt-table tbody tr:last-child td {
-  border-bottom:0;
-}
-
-.dt-table.compact td {
-  padding:8px 14px;
-}
-
-.dt-table .num {
-  text-align:right;
-}
-
-.dt-table .num .dt-sortbtn {
-  margin-left:auto;
-}
-
-.dt-table .c-check {
-  width:44px;
-  padding-right:0;
-}
-
-.dt-table tbody tr:not(.dt-skeleton-row) {
-  transition:background .12s;
-}
-
-.dt-table tbody tr:not(.dt-skeleton-row):hover {
-  background:var(--raise);
-}
-
-.dt-table tbody tr.selected {
-  background:var(--accent-soft);
-}
-
-.dt-table tbody tr:focus-visible {
-  outline-offset:-2px;
-}
-
-.dt-table input[type="checkbox"] {
-  width:16px;
-  height:16px;
-  accent-color:var(--accent);
-}
-
-.dt-sortbtn {
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  height:100%;
-  padding:0;
-  border:0;
-  background:none;
-  color:inherit;
-  font-weight:inherit;
-}
-
-.dt-sortbtn:hover {
-  color:var(--ink);
-}
-
-.dt-sortbtn.active {
-  color:var(--accent);
-}
-
-.dt-account-cell {
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.dt-avatar {
-  width:34px;
-  height:34px;
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:50%;
-  background:var(--line2);
-  color:var(--mut);
-  font-size:12px;
-  font-weight:700;
-  letter-spacing:.02em;
-}
-
-.dt-avatar.user {
-  background:rgba(37,99,235,.12);
-  color:#2557c4;
-}
-
-.dt-avatar.corporate {
-  background:rgba(180,83,9,.13);
-  color:#a34a08;
-}
-
-.dt-avatar.lg {
-  width:44px;
-  height:44px;
-  font-size:14px;
-}
-
-.dt-account {
-  display:flex;
-  flex-direction:column;
-  min-width:150px;
-}
-
-.dt-account strong {
-  font-weight:600;
-}
-
-.dt-account small {
-  margin-top:1px;
-  color:var(--mut);
-  font-size:12px;
-}
-
-.dt-type {
-  display:inline-flex;
-  align-items:center;
-  padding:3px 10px;
-  border-radius:999px;
-  background:var(--raise);
-  border:1px solid var(--line);
-  color:var(--mut);
-  font-size:12px;
-  white-space:nowrap;
-}
-
-.dt-type.user {
-  color:#2457a6;
-  background:#eaf2ff;
-  border-color:#d6e5ff;
-}
-
-.dt-type.corporate {
-  color:#7a4a00;
-  background:#fff3d6;
-  border-color:#f5dfaa;
-}
-
-.dt-month {
-  color:var(--mut);
-  white-space:nowrap;
-}
-
-.dt-amount {
-  min-width:130px;
-  display:flex;
-  flex-direction:column;
-  align-items:flex-end;
-  gap:5px;
-}
-
-.dt-amount strong {
-  font-size:14px;
-}
-
-.dt-amount strong.zero {
-  color:var(--success);
-}
-
-.dt-amount-bar {
-  width:100%;
-  max-width:130px;
-  height:4px;
-  overflow:hidden;
-  background:var(--line2);
-  border-radius:4px;
-}
-
-.dt-amount-bar i {
-  display:block;
-  height:100%;
-  background:var(--accent);
-  border-radius:4px;
-  transition:width .3s ease;
-}
-
-.dt-amount-bar i.mid { background:var(--warn); }
-.dt-amount-bar i.high { background:var(--danger); }
-
-.dt-money {
-  color:var(--mut);
-}
-
-.dt-cumulative {
-  font-size:14px;
-}
-
-.dt-muted {
-  color:var(--mut);
-  font-size:12px;
-  white-space:nowrap;
-}
-
-.dt-skeleton-row td {
-  padding:10px 14px;
-}
-
-.dt-skeleton-row span {
-  display:block;
-  height:38px;
-  border-radius:8px;
-  background:
-    linear-gradient(
-      90deg,
-      var(--line2) 25%,
-      var(--raise) 50%,
-      var(--line2) 75%
-    );
-  background-size:200% 100%;
-  animation:dt-skeleton 1.3s linear infinite;
-}
-
-@keyframes dt-skeleton {
-  to {
-    background-position:-200% 0;
-  }
-}
-
-.dt-state {
-  display:grid;
-  justify-items:center;
-  gap:8px;
-  padding:56px 16px;
-  text-align:center;
-}
-
-.dt-state strong {
-  font-size:15px;
-}
-
-.dt-state p {
-  max-width:45ch;
-  margin:0 0 6px;
-  color:var(--mut);
-}
-
-.dt-pager {
-  display:flex;
-  flex-shrink:0;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  padding:12px 14px;
-  color:var(--mut);
-  border-top:1px solid var(--line);
-  background:var(--raise);
-}
-
-.dt-pager-actions {
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-
-.dt-page-number {
-  min-width:105px;
-  text-align:center;
-  font-size:12.5px;
-}
-
-.dt-detail-month {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  padding-bottom:10px;
-  border-bottom:1px solid var(--line2);
-}
-
-.dt-detail-month strong {
-  font-size:13px;
-}
-
-.dt-detail-hero {
-  display:flex;
-  flex-direction:column;
-  gap:5px;
-  padding:12px 0;
-}
-
-.dt-detail-hero strong {
-  font-size:32px;
-  line-height:1.05;
-  letter-spacing:-.03em;
-}
-
-.dt-detail-hero strong.zero {
-  color:var(--success);
-}
-
-.dt-detail-grid {
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-
-.dt-detail-card {
-  padding:10px 12px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:var(--raise);
-}
-
-.dt-detail-card.highlight {
-  border-color:var(--accent);
-  background:var(--accent-soft);
-}
-
-.dt-detail-card span {
-  display:block;
-  color:var(--mut);
-  font-size:12px;
-  margin-bottom:5px;
-}
-
-.dt-detail-card strong {
-  font-size:17px;
-}
-
-.dt-detail-section {
-  margin-top:12px;
-}
-
-.dt-detail-section h4 {
-  margin:0 0 6px;
-  font-size:12.5px;
-}
-
-.dt-info-list {
-  overflow:hidden;
-  border:1px solid var(--line);
-  border-radius:12px;
-}
-
-.dt-info-list > div {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:15px;
-  padding:7px 10px;
-}
-
-.dt-info-list > div + div {
-  border-top:1px solid var(--line2);
-}
-
-.dt-info-list span {
-  color:var(--mut);
-  font-size:12.5px;
-}
-
-.dt-info-list b {
-  max-width:60%;
-  text-align:right;
-  overflow-wrap:anywhere;
-  font-size:12.5px;
-}
-
-.dt-timeline {
-  display:flex;
-  flex-direction:column;
-}
-
-.dt-timeline > div {
-  position:relative;
-  display:grid;
-  grid-template-columns:18px 1fr auto;
-  gap:10px;
-  align-items:start;
-  padding:5px 0;
-}
-
-.dt-timeline .dot {
-  width:9px;
-  height:9px;
-  margin-top:5px;
-  border-radius:50%;
-  background:var(--mut);
-}
-
-.dt-timeline .dot.current {
-  background:var(--accent);
-}
-
-.dt-timeline .dot.previous {
-  background:var(--warn);
-}
-
-.dt-timeline .dot.cumulative {
-  background:var(--success);
-}
-
-.dt-timeline strong,
-.dt-timeline small {
-  display:block;
-}
-
-.dt-timeline strong {
-  font-size:13px;
-}
-
-.dt-timeline small {
-  color:var(--mut);
-  font-size:11.5px;
-  margin-top:2px;
-}
-
-.dt-timeline b {
-  font-size:12.5px;
-}
-
-
-.dt-toast {
-  position:fixed;
-  left:50%;
-  bottom:24px;
-  z-index:60;
-  transform:translateX(-50%);
-  max-width:calc(100vw - 32px);
-  padding:11px 18px;
-  border-radius:10px;
-  background:var(--ink);
-  color:var(--surface);
-  box-shadow:var(--shadow);
-}
-
-.dt-toast.error {
-  background:#b42318;
-  color:#fff;
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width:1050px) {
-  .dt-summary-grid {
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .hide-md {
-    display:none;
-  }
-}
-
-@media (max-width:700px) {
-  .dt {
-    padding:14px;
-    border-radius:0;
-  }
-
-  .dt-actions {
-    width:100%;
-  }
-
-  .dt-actions .dt-field {
-    flex:1;
-  }
-
-  .dt-actions .dt-field input {
-    width:100%;
-  }
-
-  .dt-tabs {
-    display:flex;
-    width:100%;
-  }
-
-  .dt-tabs button {
-    flex:1;
-    padding:0 8px;
-  }
-
-  .dt-toolbar {
-    align-items:stretch;
-  }
-
-  .dt-search {
-    max-width:none;
-    flex-basis:100%;
-  }
-
-  .hide-sm {
-    display:none;
-  }
-
-  .dt-pager {
-    align-items:flex-start;
-    flex-direction:column;
-  }
-
-  .dt-pager-actions {
-    width:100%;
-    justify-content:space-between;
-  }
-}
-
-@media (max-width:480px) {
-  .dt-summary-grid {
-    grid-template-columns:1fr;
-  }
-
-  .dt-head h2 {
-    font-size:22px;
-  }
-
-  .dt-detail-grid {
-    grid-template-columns:1fr 1fr;
-  }
-
-
-  .dt-refresh-wrap {
-    width:100%;
-    margin-left:0;
-  }
-
-  .dt-refresh-wrap > div {
-    width:100%;
-  }
-
-  .dt-refresh-wrap > div > button:first-child {
-    flex:1;
-  }
-}
-
-@media (prefers-reduced-motion:reduce) {
-  .dt * {
-    animation:none!important;
-    transition:none!important;
-  }
-}
-`;

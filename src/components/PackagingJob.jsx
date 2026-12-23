@@ -79,27 +79,30 @@ function SummaryStrip({ summary, loading }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
       {cards.map(({ key, label }) => {
         const s = summary?.[key];
         return (
           <div
             key={key}
-            className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900"
           >
-            <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
+            <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+              <span className="truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {label}
+              </span>
+              {!loading && s && (
+                <span className="shrink-0 truncate font-medium text-slate-400 dark:text-slate-500 tabular-nums">
+                  {fmtNum(s.jobsDone)} {s.jobsDone === 1 ? "job" : "jobs"} ·{" "}
+                  {fmtNum(s.totalOrders)} ord · {fmtNum(s.totalSubscriptions)} sub
+                </span>
+              )}
+            </div>
             {loading || !s ? (
-              <div className="mt-2 h-7 w-16 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+              <div className="mt-1 h-5 w-14 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
             ) : (
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+              <p className="mt-0.5 font-mono text-sm sm:text-[15px] font-bold leading-snug tabular-nums text-slate-900 dark:text-slate-100">
                 {fmtNum(s.totalCount)}
-              </p>
-            )}
-            {!loading && s && (
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                {fmtNum(s.jobsDone)} {s.jobsDone === 1 ? "job" : "jobs"} ·{" "}
-                {fmtNum(s.totalOrders)} orders · {fmtNum(s.totalSubscriptions)}{" "}
-                subs
               </p>
             )}
           </div>
@@ -114,7 +117,7 @@ function SummaryStrip({ summary, loading }) {
 // -----------------------------------------------------------------------
 function FilterBar({ filters, onChange, onReset, onRefresh, refreshing, onGenerate }) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex flex-wrap items-end gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-slate-500 dark:text-slate-400">From</label>
         <div className="relative">
@@ -392,7 +395,13 @@ function JobsTable({ jobs, loading, filters, onChange, onSelect, footer }) {
   }
 
   return (
-    <DataTable fillHeight stickyHeader footer={footer}>
+    <DataTable
+      fillHeight
+      stickyHeader
+      density="compact"
+      scrollClassName={jobs.length >= 5 ? "lg:min-h-[220px]" : ""}
+      footer={footer}
+    >
       <TableHeader>
         <TableRow noHover>
           <TableHead>
@@ -684,8 +693,8 @@ export default function PackagingJob() {
   }
 
   return (
-    <div className="cms-page-locked">
-      <div className="flex min-h-0 w-full flex-initial flex-col gap-4">
+    <div className="cms-page-locked gap-2 sm:gap-2.5">
+      <div className="flex min-h-0 w-full flex-initial flex-col gap-2 sm:gap-2.5">
         <div className="flex shrink-0 items-center justify-between">
           <div>
             <h1 className="cms-page-title">

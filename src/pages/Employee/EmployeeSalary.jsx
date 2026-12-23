@@ -345,40 +345,50 @@ const EmployeeSalary = () => {
       ) : (
         <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           {/* Summary */}
-          <dl className="grid shrink-0 grid-cols-1 gap-px bg-stone-200 dark:bg-slate-800 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="bg-white px-5 py-4 dark:bg-slate-900 sm:px-6">
-              <dt className="text-sm text-stone-500 dark:text-slate-400">
-                {fy ? `Total paid out (FY ${fy})` : "Total paid out"}
-              </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-teal-700 dark:text-teal-400">
+          <dl className="grid shrink-0 grid-cols-1 gap-px bg-stone-200 dark:bg-slate-800 sm:grid-cols-3">
+            <div className="bg-white px-3.5 py-2 dark:bg-slate-900 sm:px-4">
+              <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
+                <dt className="truncate font-medium text-stone-500 dark:text-slate-400">
+                  {fy ? `Total paid (FY ${fy})` : "Total paid out"}
+                </dt>
+                <dd className="shrink-0 text-stone-400 dark:text-slate-500 tabular-nums">
+                  {totalRecords} {totalRecords === 1 ? "pmt" : "pmts"}
+                  {totalIsPartial ? " · partial" : ""}
+                </dd>
+              </div>
+              <dd className="mt-0.5 text-base sm:text-lg font-bold leading-snug tabular-nums tracking-tight text-teal-700 dark:text-teal-400">
                 {money(totalPayout)}
               </dd>
-              <dd className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
-                {totalRecords} {totalRecords === 1 ? "payment" : "payments"}
-                {totalIsPartial ? " · loaded so far" : ""}
-              </dd>
             </div>
 
-            <div className="bg-white px-5 py-4 dark:bg-slate-900 sm:px-6">
-              <dt className="text-sm text-stone-500 dark:text-slate-400">Latest payment</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900 dark:text-slate-100">
+            <div className="bg-white px-3.5 py-2 dark:bg-slate-900 sm:px-4">
+              <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
+                <dt className="truncate font-medium text-stone-500 dark:text-slate-400">
+                  Latest payment
+                </dt>
+                <dd className="shrink-0 text-stone-400 dark:text-slate-500">
+                  {getMonthName(latest.month)} {latest.fy}
+                </dd>
+              </div>
+              <dd className="mt-0.5 text-base sm:text-lg font-bold leading-snug tabular-nums tracking-tight text-stone-900 dark:text-slate-100">
                 {money(payoutOf(latest))}
               </dd>
-              <dd className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
-                {getMonthName(latest.month)} {latest.fy}
-              </dd>
             </div>
 
-            <div className="bg-white px-5 py-4 dark:bg-slate-900 sm:px-6">
-              <dt className="text-sm text-stone-500 dark:text-slate-400">Current base pay</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900 dark:text-slate-100">
+            <div className="bg-white px-3.5 py-2 dark:bg-slate-900 sm:px-4">
+              <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
+                <dt className="truncate font-medium text-stone-500 dark:text-slate-400">
+                  Current base pay
+                </dt>
+                {salary?.finalPay != null && (
+                  <dd className="shrink-0 text-stone-400 dark:text-slate-500 tabular-nums">
+                    Net {money(salary.finalPay)}/mo
+                  </dd>
+                )}
+              </div>
+              <dd className="mt-0.5 text-base sm:text-lg font-bold leading-snug tabular-nums tracking-tight text-stone-900 dark:text-slate-100">
                 {salary?.basePay != null ? money(salary.basePay) : "Not set"}
               </dd>
-              {salary?.finalPay != null && (
-                <dd className="mt-0.5 text-xs tabular-nums text-stone-500 dark:text-slate-400">
-                  Net {money(salary.finalPay)} a month
-                </dd>
-              )}
             </div>
           </dl>
 
@@ -386,8 +396,10 @@ const EmployeeSalary = () => {
           <DataTable
             fillHeight
             stickyHeader
+            density="compact"
             bordered={false}
             minWidth="min-w-[1000px]"
+            scrollClassName={records.length >= 5 ? "lg:min-h-[220px]" : ""}
             className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
             footer={
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm text-stone-600 dark:text-slate-400 sm:px-6">

@@ -72,18 +72,22 @@ const statusColor = {
 };
 
 const StatCard = ({ label, value, Icon, iconColor, bg }) => (
-  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 px-5 py-2">
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex items-center gap-3 min-w-0">
+  <div className="bg-white dark:bg-slate-900 rounded-lg shadow-xs border border-slate-200/80 dark:border-slate-800 px-3 py-1.5">
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2 min-w-0">
         <div
-          className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center shrink-0`}
+          className={`w-7 h-7 rounded-md ${bg} flex items-center justify-center shrink-0`}
         >
-          <Icon className={iconColor} size={20} />
+          <Icon className={iconColor} size={14} />
         </div>
-        <p className="text-sm font-medium text-gray-600 dark:text-slate-400 truncate">{label}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400 truncate">
+          {label}
+        </p>
       </div>
 
-      <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 shrink-0">{value}</h3>
+      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 shrink-0 tabular-nums">
+        {value}
+      </h3>
     </div>
   </div>
 );
@@ -116,7 +120,7 @@ export default function Production() {
   };
 
   return (
-    <div className="cms-page-locked">
+    <div className="cms-page-locked gap-2 sm:gap-2.5">
       {/* ── HEADER (LEFT) + TOOLBAR (RIGHT) ── */}
       <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* LEFT */}
@@ -163,7 +167,7 @@ export default function Production() {
       </div>
 
       {/* STATS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid shrink-0 grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-2">
         <StatCard
           label="Total Items"
           value={stats.total}
@@ -218,6 +222,8 @@ export default function Production() {
       <DataTable
         fillHeight
         stickyHeader
+        density="compact"
+        scrollClassName={currentData.length >= 5 ? "lg:min-h-[220px]" : ""}
         mobileBreakpoint="xl"
         footer={
           <TablePagination
