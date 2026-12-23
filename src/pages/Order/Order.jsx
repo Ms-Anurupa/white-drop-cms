@@ -906,10 +906,8 @@ const Order = () => {
       <DataTable
         fillHeight
         stickyHeader
-        headerZIndex={1000}
         fixed
         density="compact"
-        overflowVisible
         loadingOverlay={loading}
         loadingText="Loading orders..."
         scrollClassName="futuristic-scroll"

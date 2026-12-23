@@ -72,17 +72,17 @@ const StatusBadge = ({ status }) => {
 const MetricCard = ({ label, amount, highlight = false }) => (
   <div
     title={`${label}: ${inr(amount)}`}
-    className={`min-w-0 rounded-lg border px-2 py-3 ${
+    className={`min-w-0 rounded-lg border px-2.5 py-1.5 ${
       highlight
         ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/40"
         : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
     }`}
   >
-    <p className="py-1 truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
+    <p className="truncate text-[10px] font-medium leading-3 text-slate-500 dark:text-slate-400">
       {label}
     </p>
     <p
-      className={`truncate text-[13px] font-bold leading-4 tabular-nums ${
+      className={`mt-0.5 truncate text-[13px] font-bold leading-4 tabular-nums ${
         highlight
           ? "text-blue-600 dark:text-blue-400"
           : "text-slate-900 dark:text-slate-100"
@@ -174,7 +174,7 @@ const ExpenseListing = () => {
     ) : null;
 
   return (
-    <div className="cms-page-locked">
+    <div className="cms-page-locked gap-2 sm:gap-2.5">
       {/* Single header row: title, totals, actions */}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <div
@@ -205,10 +205,10 @@ const ExpenseListing = () => {
             onClick={handleRefresh}
             disabled={loading}
             title="Refresh"
-            aria-label="Refresh"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+            Refresh
           </button>
 
           {(!selectedCategory || exportType === "salary") && (
@@ -236,7 +236,7 @@ const ExpenseListing = () => {
                 key={pill.label}
                 type="button"
                 onClick={() => setDateFilter(pill.value)}
-                className={`h-8cursor-pointer whitespace-nowrap rounded-lg px-2 text-xs font-medium ${
+                className={`h-8 cursor-pointer whitespace-nowrap rounded-lg px-2 text-xs font-medium ${
                   active
                     ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                     : "bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -308,7 +308,8 @@ const ExpenseListing = () => {
         stickyHeader
         nowrap
         footer={paginationFooter}
-        className="expense-table-card lg:flex-1 lg:min-h-0 [&_.cms-table-scroll]:lg:flex-1 [&_.cms-table-scroll]:lg:min-h-0 [&_th]:!h-auto [&_th]:!py-1.5 [&_td]:!py-1.5"
+        scrollClassName={expenses.length >= 5 ? "lg:min-h-[220px]" : ""}
+        className="expense-table-card [&_th]:!h-auto [&_th]:!py-1.5 [&_td]:!py-1.5"
       >
         <TableHeader>
           {/* Categorized Column Headers */}
