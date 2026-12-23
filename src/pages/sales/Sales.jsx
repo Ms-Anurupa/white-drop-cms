@@ -11,7 +11,6 @@ import {
   ClipboardList,
   RefreshCw,
   X,
-  IndianRupee,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
@@ -375,20 +374,20 @@ const Sales = () => {
   ];
 
   return (
-    <div className="cms-page-locked">
+    <div className="cms-page-locked gap-2 sm:gap-2.5">
       {/* HEADER */}
-      <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-            <TrendingUp size={19} />
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
+            <TrendingUp size={16} />
           </div>
 
-          <div>
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <h1 className="cms-page-title">
               Sales
             </h1>
 
-            <p className="cms-page-subtitle">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Track and monitor sales across all channels.
             </p>
           </div>
@@ -399,10 +398,10 @@ const Sales = () => {
             type="button"
             onClick={fetchSales}
             disabled={salesJobLoading}
-            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw
-              size={16}
+              size={13}
               className={salesJobLoading ? "animate-spin" : ""}
             />
             Refresh
@@ -412,116 +411,73 @@ const Sales = () => {
         </div>
       </div>
 
-      {/* MAIN SUMMARY */}
-      <div className="grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr]">
+      {/* DENSE SUMMARY STRIP */}
+      <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
         {/* TOTAL REVENUE */}
-        <div className="relative overflow-hidden rounded-2xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 p-3.5 sm:p-4 shadow-sm">
-          <div className="relative z-10">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                  Total Sales
-                </p>
-
-                <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-                  {salesJobLoading
-                    ? "Loading..."
-                    : formatCurrency(totalRevenue)}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Total revenue for the current filter
-                </p>
-              </div>
-
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                <IndianRupee size={19} />
-              </div>
-            </div>
-
-            <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-900/60 px-2 py-0.5 font-semibold text-blue-600 dark:text-blue-300 tabular-nums">
-                <TrendingUp size={12} />
-                {totalTransactions}
-              </span>
-
-              <span>recorded transactions</span>
-            </div>
+        <div className="rounded-lg border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 px-2.5 py-1.5 shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+            <span className="truncate font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              Total Sales
+            </span>
+            <span className="shrink-0 font-medium text-blue-600/80 dark:text-blue-300/80 tabular-nums">
+              {totalTransactions} txns
+            </span>
           </div>
-
-          <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-blue-100/50 dark:bg-blue-900/20" />
-          <div className="absolute -bottom-14 right-20 h-28 w-28 rounded-full bg-blue-100/40 dark:bg-blue-900/15" />
+          <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+            {salesJobLoading ? "Loading..." : formatCurrency(totalRevenue)}
+          </p>
         </div>
 
         {/* TRANSACTIONS */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Transactions
-              </p>
-
-              <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-                {salesJobLoading ? "..." : totalTransactions}
-              </p>
-
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Total recorded sales
-              </p>
-            </div>
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <ShoppingBag size={20} />
-            </div>
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+            <span className="truncate font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Transactions
+            </span>
+            <ShoppingBag
+              size={11}
+              className="shrink-0 text-slate-400 dark:text-slate-500"
+            />
           </div>
+          <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
+            {salesJobLoading ? "..." : totalTransactions}
+          </p>
         </div>
-      </div>
 
-      {/* PERIOD SUMMARY */}
-      <div className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {/* PERIOD CARDS */}
         {periodCards.map((card) => (
           <div
             key={card.key}
-            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm"
+            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 shadow-xs"
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  {card.label}
-                </p>
-
-                <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                  {salesJobLoading
-                    ? "..."
-                    : formatCurrency(card.data?.totalRevenue)}
-                </p>
-              </div>
-
-              <div className="rounded-lg bg-slate-100 dark:bg-slate-800 p-2 text-slate-500 dark:text-slate-400">
-                <IndianRupee size={15} />
-              </div>
+            <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+              <span className="truncate font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                {card.label}
+              </span>
+              <span className="shrink-0 font-medium text-slate-400 dark:text-slate-500 tabular-nums">
+                {salesJobLoading ? "..." : `${card.data?.totalCount ?? 0} txns`}
+              </span>
             </div>
-
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 truncate text-sm sm:text-[15px] font-bold leading-snug tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
               {salesJobLoading
-                ? "Loading..."
-                : `${card.data?.totalCount ?? 0} transactions`}
+                ? "..."
+                : formatCurrency(card.data?.totalRevenue)}
             </p>
           </div>
         ))}
       </div>
 
       {/* FILTERS + TABLE */}
-      <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <div className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
         {/* FILTER BAR */}
-        <div className="shrink-0 border-b border-slate-100 dark:border-slate-800 p-3 sm:p-4">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="shrink-0 border-b border-slate-100 dark:border-slate-800 px-3 py-2">
+          <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
             {/* SEARCH + CUSTOM DATE RANGE */}
             <div className="flex w-full flex-col gap-2 sm:flex-row xl:max-w-3xl">
               {/* SEARCH */}
               <div className="relative w-full sm:max-w-md">
                 <Search
-                  size={17}
+                  size={15}
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                 />
 
@@ -530,16 +486,16 @@ const Sales = () => {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search loaded results..."
-                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-10 pr-9 text-sm text-slate-700 dark:text-slate-100 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20"
+                  className="h-9 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-8 text-xs text-slate-700 dark:text-slate-100 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20"
                 />
 
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch("")}
-                    className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200"
+                    className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200"
                   >
-                    <X size={14} />
+                    <X size={13} />
                   </button>
                 )}
               </div>
@@ -547,8 +503,8 @@ const Sales = () => {
               {/* CUSTOM FROM DATE */}
               <div className="relative w-full sm:w-auto">
                 <CalendarDays
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                  size={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                 />
 
                 <div
@@ -571,7 +527,7 @@ const Sales = () => {
                       setDateFilter("ALL");
                       setPage(1);
                     }}
-                    className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 text-sm font-medium text-slate-600 dark:text-slate-200 dark:[color-scheme:dark] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-40"
+                    className="h-9 w-full cursor-pointer rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-2.5 text-xs font-medium text-slate-600 dark:text-slate-200 dark:[color-scheme:dark] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-36"
                   />
                 </div>
               </div>
@@ -599,7 +555,7 @@ const Sales = () => {
                     setDateFilter("ALL");
                     setPage(1);
                   }}
-                  className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-medium text-slate-600 dark:text-slate-200 dark:[color-scheme:dark] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-40"
+                  className="h-9 w-full cursor-pointer rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs font-medium text-slate-600 dark:text-slate-200 dark:[color-scheme:dark] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-36"
                 />
               </div>
 
@@ -609,9 +565,9 @@ const Sales = () => {
                   type="button"
                   onClick={clearCustomDateRange}
                   title="Clear date range"
-                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 transition hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 transition hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200"
                 >
-                  <X size={15} />
+                  <X size={14} />
                 </button>
               )}
             </div>
@@ -621,8 +577,8 @@ const Sales = () => {
               {/* DATE PRESET */}
               <div className="relative">
                 <CalendarDays
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                  size={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                 />
 
                 <select
@@ -635,7 +591,7 @@ const Sales = () => {
                     setCustomTo("");
                     setPage(1);
                   }}
-                  className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-9 text-sm font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-44"
+                  className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-8 text-xs font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-40"
                 >
                   {DATE_FILTERS.map((filter) => (
                     <option key={filter.value} value={filter.value}>
@@ -648,8 +604,8 @@ const Sales = () => {
               {/* SALE TYPE */}
               <div className="relative">
                 <Filter
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                  size={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                 />
 
                 <select
@@ -658,7 +614,7 @@ const Sales = () => {
                     setSaleType(e.target.value);
                     setPage(1);
                   }}
-                  className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-9 text-sm font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-44"
+                  className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-8 text-xs font-medium text-slate-600 dark:text-slate-200 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 dark:focus:ring-blue-500/20 sm:w-40"
                 >
                   {SALE_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
@@ -673,9 +629,9 @@ const Sales = () => {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700"
+                  className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700"
                 >
-                  <X size={15} />
+                  <X size={14} />
                   Clear
                 </button>
               )}
@@ -709,8 +665,10 @@ const Sales = () => {
         <DataTable
           fillHeight
           stickyHeader
+          density="compact"
           bordered={false}
           minWidth="min-w-[850px]"
+          scrollClassName={filteredSales.length >= 5 ? "lg:min-h-[220px]" : ""}
           className="rounded-none border-0 border-t border-slate-200 shadow-none dark:border-slate-800"
           footer={
             <TablePagination
