@@ -263,6 +263,61 @@ const AdhocOrders = () => {
         </div>
       </div>
 
+      {/* SUMMARY */}
+      <div className="flex shrink-0 flex-wrap items-center gap-4 px-1 py-0.5">
+        <div className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+
+          <span className="text-[11px] text-gray-500 dark:text-slate-400">
+            Today
+          </span>
+
+          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
+            {meta?.today ?? 0}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+
+          <span className="text-[11px] text-gray-500 dark:text-slate-400">
+            Yesterday
+          </span>
+
+          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
+            {meta?.yesterday ?? 0}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+
+          <span className="text-[11px] text-gray-500 dark:text-slate-400">
+            This Week
+          </span>
+
+          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
+            {meta?.thisWeek ?? 0}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+
+          <span className="text-[11px] text-gray-500 dark:text-slate-400">
+            This Month
+          </span>
+
+          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
+            {meta?.thisMonth ?? 0}
+          </span>
+        </div>
+
+        <span className="ml-auto text-[11px] text-gray-400 dark:text-slate-500">
+          Showing {orders.length} of {totalCount}
+        </span>
+      </div>
+
       {/* FILTER BAR */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-gray-100 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex shrink-0 items-center gap-1.5">
@@ -380,61 +435,6 @@ const AdhocOrders = () => {
             Clear Filters
           </button>
         )}
-      </div>
-
-      {/* SUMMARY */}
-      <div className="flex shrink-0 flex-wrap items-center gap-4 px-1 py-0.5">
-        <div className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-
-          <span className="text-[11px] text-gray-500 dark:text-slate-400">
-            Today
-          </span>
-
-          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
-            {meta?.today ?? 0}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-
-          <span className="text-[11px] text-gray-500 dark:text-slate-400">
-            Yesterday
-          </span>
-
-          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
-            {meta?.yesterday ?? 0}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-
-          <span className="text-[11px] text-gray-500 dark:text-slate-400">
-            This Week
-          </span>
-
-          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
-            {meta?.thisWeek ?? 0}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-
-          <span className="text-[11px] text-gray-500 dark:text-slate-400">
-            This Month
-          </span>
-
-          <span className="text-[11px] font-semibold text-gray-700 dark:text-slate-200">
-            {meta?.thisMonth ?? 0}
-          </span>
-        </div>
-
-        <span className="ml-auto text-[11px] text-gray-400 dark:text-slate-500">
-          Showing {orders.length} of {totalCount}
-        </span>
       </div>
 
       {/* TABLE */}
