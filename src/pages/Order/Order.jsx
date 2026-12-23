@@ -717,7 +717,7 @@ const Order = () => {
       <PageStyles />
 
       {/* HEADER */}
-      <div className="relative z-[10000] shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div className="shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <h1 className="cms-page-title">
             Order Management
@@ -780,7 +780,7 @@ const Order = () => {
       </div>
 
       {/* DATE FILTER + STATUS */}
-      <div className="relative z-40 shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm p-2 sm:px-3 sm:py-2">
+      <div className="shrink-0 bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm p-2 sm:px-3 sm:py-2">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 futuristic-scroll">
           {/* display:contents keeps layout identical; the wrapper only listens
               for clicks so the whole From / To field opens the calendar */}
@@ -812,7 +812,7 @@ const Order = () => {
                 <div className="hidden h-6 w-px shrink-0 bg-gray-100 dark:bg-slate-800 sm:block" />
 
                 {/* STATUS FILTER */}
-                <div className="relative z-100 min-w-0 flex-1 sm:flex-initial">
+                <div className="min-w-0 flex-1 sm:flex-initial">
                   <SplitButton
                     variant="outline"
                     label="Filter by order status"
